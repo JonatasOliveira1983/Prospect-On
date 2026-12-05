@@ -1,0 +1,177 @@
+{
+  "pintura": [
+    {
+      "pncp_id": "05587519000131-1-000050/2026",
+      "orgao": "PMSP -  SUBPREFEITURA ARICANDUVA/FORMOSA/CARRAO",
+      "municipio": "São Paulo",
+      "valor": 18122.64,
+      "fim": "2026-11-13T08:00:00",
+      "obj": "Aquisição de materiais para pintura predial",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "05655070000100-1-000043/2026",
+      "orgao": "SUBPREFEITURA DE JACANA-TREMEMBE - SUB-JT",
+      "municipio": "São Paulo",
+      "valor": 5934.64,
+      "fim": "2026-11-13T08:00:00",
+      "obj": "Aquisição de Tinta Acrílica látex - 1ª linha - Categoria: PREMIUM e acessórios de !ª linha para pintura.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "63025530000104-1-004535/2026",
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": "São Paulo",
+      "valor": 7906.51,
+      "fim": "2026-11-16T08:00:00",
+      "obj": " Aquisição de artigos e utensílios de escritório e pintura manual: Quadro branco magnético com cavalete, cavalete flip-chart com quadro branco magnético e quadro de aviso em cortiça, visando a adequação das salas de aula Prof. Dr. Odair Pacheco e Prof. Dr. Pedro Egídio, com verba do Projeto de Aperfeiçoamento da Graduação.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "46384111000140-1-001280/2026",
+      "orgao": "SAO PAULO SECRETARIA DA EDUCACAO",
+      "municipio": "São Paulo",
+      "valor": 15200.0,
+      "fim": "2026-11-17T08:00:00",
+      "obj": "Limpeza e impermeabilização de piso granilite 450 m², com remoção dos móveis.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "45743580000145-1-000128/2026",
+      "orgao": "SAAE - SANEAMENTO AMBIENTAL DE ATIBAIA",
+      "municipio": "São Paulo",
+      "valor": 20563.5,
+      "fim": "2026-11-13T18:00:00",
+      "obj": "DISPENSABILIDADE 78/2026 - CONTRATAÇÃO DE EMPRESA PARA PROJETO E EXECUÇÃO DE IMPERMEABILIZAÇÃO DE LAJE ATRAVÉS DE APLICAÇÃO DE MANTA ASFÁLTICA PARA CESSAR VAZAMENTOS INTERNOS NA CABINE PRIMÁRIA",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "05579739000113-1-000039/2026",
+      "orgao": "SUBPREFEITURA DO ITAIM PAULISTA",
+      "municipio": "São Paulo",
+      "valor": 8920.4,
+      "fim": "2026-11-17T08:00:00",
+      "obj": "Aquisição de Impermeabilizante Asfáltico, cujas quantidades, características, especificações técnicas e condições de fornecimento encontram-se descritas no Anexo I do Aviso de Dispensa.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "96291141000180-1-007750/2026",
+      "orgao": "SAO PAULO SECRETARIA DA ADMINISTRACAO PENITENCIARIA",
+      "municipio": "São Paulo",
+      "valor": 14845.77,
+      "fim": "2026-11-16T08:59:00",
+      "obj": "Visando Aquisição de Materiais de Pintura para adequação do HCTP I",
+      "modalidade": "Dispensa"
+    }
+  ],
+  "telecom": [
+    {
+      "pncp_id": "46377800000127-1-004873/2026",
+      "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+      "municipio": "São Paulo",
+      "valor": 87000.0,
+      "fim": "2026-11-16T08:00:00",
+      "obj": "Contratação de serviços de reparo, adequação e recuperação das instalações elétricas do prédio do Estado-Maior do 14º Batalhão de Ações Especiais de Polícia - 14º BAEP",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "63025530000104-1-004474/2026",
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": "São Paulo",
+      "valor": 0,
+      "fim": "2026-11-24T08:00:00",
+      "obj": "MATERIAL DA AREA DE INFORMATICA (Aquisição de Nobreak, Rack de parede e Eletrocalha)",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "63025530000104-1-004499/2026",
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": "São Paulo",
+      "valor": 5264.97,
+      "fim": "2026-11-16T08:00:00",
+      "obj": "Aquisição de switcher",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "66858689000106-1-000032/2026",
+      "orgao": "SECRETARIA DE ESTADO DOS TRANSPORTES METROPOLITANOS",
+      "municipio": "São Paulo",
+      "valor": 40076.65,
+      "fim": "2026-11-13T08:00:00",
+      "obj": "A aquisição de um nobreak de 12kVA para o servidor da STM é essencial para garantir a continuidade operacional e a proteção dos equipamentos de TI contra falhas elétricas.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "63025530000104-1-004515/2026",
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": "São Paulo",
+      "valor": 7410.0,
+      "fim": "2026-11-13T08:00:00",
+      "obj": "Aquisição de telefones VoIP com fio, visando atualizar o Parque Tecnológico de Telefonia da FSP",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "43054154000179-1-000025/2026",
+      "orgao": "INSTITUTO DE MEDICINA SOCIAL E DE CRIMINOLOGIA DE SAO PAULO - IMESC",
+      "municipio": "São Paulo",
+      "valor": 22800.73,
+      "fim": "2026-11-13T09:00:00",
+      "obj": "Item 1 - Smart TV 40\nItem 2 - Mesa para escritório 1,20\nItem 3 - Balança Digital - 200 kgs.\nItem 4 - Rack (Switch)",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "46384111000140-1-001274/2026",
+      "orgao": "SAO PAULO SECRETARIA DA EDUCACAO",
+      "municipio": "São Paulo",
+      "valor": 12324.97,
+      "fim": "2026-11-16T08:00:00",
+      "obj": "Serviço de substituição de 1 porta de vidro da entrada principal da Sede, por porta de vidro, tipo esquadria, com perfil na cor preta,\nsendo porta de giro, 2 folhas, 100mm, com medidas de 2,00m x 3,20m, Incluindo fechadura elétrica e Substituição de 1 porta de vidro do corredor interno da Sede, por porta de vidro, tipo esquadria, com perfil na cor preta, sendo porta de giro, 2 folhas, 100mm, com medidas de 1,85m x 2,65m, Incluindo fechadura normal, tipo IMAB.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "96291141000180-1-007727/2026",
+      "orgao": "SAO PAULO SECRETARIA DA ADMINISTRACAO PENITENCIARIA",
+      "municipio": "São Paulo",
+      "valor": 7994.6,
+      "fim": "2026-11-17T09:00:00",
+      "obj": "AQUISIÇÃO DE LAMPADAS E APARELHOS DE ILUMINACAO ELETRICA DE USO INTERNO E EXTERNO PARA O EXERCÍCIO DE 2026.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "05652348000187-1-000051/2026",
+      "orgao": "SUBPREFEITURA SANTANA/TUCURUVI",
+      "municipio": "São Paulo",
+      "valor": 2127.4,
+      "fim": "2026-11-16T09:00:00",
+      "obj": "CAPACHOS DE FIBRA NATURAL",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "63025530000104-1-004584/2026",
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": "São Paulo",
+      "valor": 13220.0,
+      "fim": "2026-12-02T08:00:00",
+      "obj": "Guarda-chuva grande e reforçado, automático, c/proteção solar UV blackout, estrutura em metal e fibra de vidro, medindo aproximadamente 96cm fechado, 142cm de envergadura na parte superior aberto e 120cm de largura na parte inferior aberto. Com logotipo do Museu Paulista.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "46381000000180-1-000056/2026",
+      "orgao": "SECRETARIA DA JUSTICA E DA DEFESA DA CIDADANIA",
+      "municipio": "São Paulo",
+      "valor": 65055.75,
+      "fim": "2026-11-17T08:00:00",
+      "obj": "Aquisição de materiais de consumo para manutenção predial (ferragens, instalações hidráulicas, elétricas, iluminação e cobertura) das unidades dos Centros de Integração da Cidadania - CICs.",
+      "modalidade": "Dispensa"
+    },
+    {
+      "pncp_id": "49759954000171-1-000026/2026",
+      "orgao": "CARAPICUIBA CAMARA MUNICIPAL",
+      "municipio": "São Paulo",
+      "valor": 5849.0,
+      "fim": "2026-11-19T18:00:00",
+      "obj": "Aquisição de materiais elétricos e eletrônicos destinados à manutenção, reposição e adequação das instalações elétricas e de iluminação das dependências da Câmara Municipal de Carapicuíba, conforme especificações constantes no Termo de Referência.",
+      "modalidade": "Dispensa"
+    }
+  ]
+}

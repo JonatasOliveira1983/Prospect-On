@@ -1,0 +1,123 @@
+[
+  {
+    "target": {
+      "folder": "08 - SAP SP - Cabeamento Estruturado",
+      "cnpj": "96291141000180",
+      "ano": "2026",
+      "seq": "7512",
+      "tag": "SAP SP - Cabeamento de Rede"
+    },
+    "files": [
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\08 - SAP SP - Cabeamento Estruturado\\Edital_104_Cabeamento_c_1.pdf",
+        "name": "Edital_104_Cabeamento_c_1.pdf",
+        "size": 3741441,
+        "is_zip": false
+      }
+    ]
+  },
+  {
+    "target": {
+      "folder": "09 - PMESP Santo Andre - Manutencao Predial Canil BAEP",
+      "cnpj": "46377800000127",
+      "ano": "2026",
+      "seq": "4846",
+      "tag": "PMESP Santo Andre - Canil 6 BAEP"
+    },
+    "files": [
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\09 - PMESP Santo Andre - Manutencao Predial Canil BAEP\\TR_000070_2026.pdf",
+        "name": "TR_000070_2026.pdf",
+        "size": 141352,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\09 - PMESP Santo Andre - Manutencao Predial Canil BAEP\\Edital_e_anexos.pdf",
+        "name": "Edital_e_anexos.pdf",
+        "size": 3209051,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\09 - PMESP Santo Andre - Manutencao Predial Canil BAEP\\43_2026.pdf",
+        "name": "43_2026.pdf",
+        "size": 56216,
+        "is_zip": false
+      }
+    ]
+  },
+  {
+    "target": {
+      "folder": "10 - Camara Rio Grande da Serra - Pintura e Impermeabilizacao",
+      "cnpj": "53720785000133",
+      "ano": "2026",
+      "seq": "5",
+      "tag": "Camara Rio Grande da Serra"
+    },
+    "files": [
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\10 - Camara Rio Grande da Serra - Pintura e Impermeabilizacao\\EDITAL_IMPERMEABILITAO_E_PINTURA.pdf",
+        "name": "EDITAL_IMPERMEABILITAO_E_PINTURA.pdf",
+        "size": 991023,
+        "is_zip": false
+      }
+    ]
+  },
+  {
+    "target": {
+      "folder": "11 - SEDUC Osasco - Instalacao Luminarias e Eletrica",
+      "cnpj": "46384111000140",
+      "ano": "2026",
+      "seq": "1291",
+      "tag": "SEDUC Osasco - 75 Luminarias"
+    },
+    "files": [
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\11 - SEDUC Osasco - Instalacao Luminarias e Eletrica\\Aviso_de_Contratacao.pdf",
+        "name": "Aviso_de_Contratacao.pdf",
+        "size": 1031229,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\11 - SEDUC Osasco - Instalacao Luminarias e Eletrica\\SEI_0127932736_Despacho.pdf",
+        "name": "SEI_0127932736_Despacho.pdf",
+        "size": 55697,
+        "is_zip": false
+      }
+    ]
+  },
+  {
+    "target": {
+      "folder": "12 - USP SP - Diagnostico Eletrico e Termografia",
+      "cnpj": "63025530000104",
+      "ano": "2027",
+      "seq": "19",
+      "tag": "USP SP - Diagnostico Eletrico e Termografia"
+    },
+    "files": [
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\12 - USP SP - Diagnostico Eletrico e Termografia\\04._DFD102103_000900_2026.pdf",
+        "name": "04._DFD102103_000900_2026.pdf",
+        "size": 54889,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\12 - USP SP - Diagnostico Eletrico e Termografia\\01._Demanda_de_Compra_N_318796-2026.pdf",
+        "name": "01._Demanda_de_Compra_N_318796-2026.pdf",
+        "size": 906716,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\12 - USP SP - Diagnostico Eletrico e Termografia\\Edital_Pregao-Diagnostico_Eletrico-assinado.pdf",
+        "name": "Edital_Pregao-Diagnostico_Eletrico-assinado.pdf",
+        "size": 1476066,
+        "is_zip": false
+      },
+      {
+        "path": "C:\\Users\\jonat\\Desktop\\SD Infinity\\Oportunidades\\12 - USP SP - Diagnostico Eletrico e Termografia\\Autorizacao136698.pdf",
+        "name": "Autorizacao136698.pdf",
+        "size": 67626,
+        "is_zip": false
+      }
+    ]
+  }
+]

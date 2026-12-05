@@ -1,0 +1,8 @@
+{
+  "name": "prospectone-root",
+  "version": "6.0.0-CLOUD",
+  "description": "Prospect-On v6.0.0-CLOUD — Plataforma Multi-Tenant de Licitações PNCP (Cloudflare + Render + Turso)",
+  "scripts": {
+    "start": "echo 'Deploy: Frontend no Cloudflare Pages (/frontend) e Backend no Render (/backend)'"
+  }
+}

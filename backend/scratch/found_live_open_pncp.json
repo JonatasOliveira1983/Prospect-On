@@ -1,0 +1,123 @@
+{
+  "obras": [
+    {
+      "tipo": "OBRA",
+      "id_pncp": "45164654000199-1-000065/2026",
+      "cnpj": "45164654000199",
+      "ano": 2026,
+      "seq": 65,
+      "orgao": "FUNDACAO EDUCACIONAL DE VOTUPORANGA",
+      "municipio": null,
+      "objeto": "REGISTRO DE PREÇOS para eventual e futura aquisição de materiais para pintura predial",
+      "dt_enc": "2026-11-25T08:00:00",
+      "valor": 137871.76,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "45395704000149-1-000601/2026",
+      "cnpj": "45395704000149",
+      "ano": 2026,
+      "seq": 601,
+      "orgao": "FUNDACAO CULTURAL CASSIANO RICARDO",
+      "municipio": null,
+      "objeto": "Contratação de empresa especializada na prestação de serviços comuns de engenharia para execução de pintura predial interna e externa no Espaço Cine Santana (Patrimônio Histórico Cultural do Município), incluindo o tratamento de umidade e a recomposição do reboco, com fornecimento total de material, mão de obra, ferramentas e equipamentos necessários, conforme as especificações técnicas, quantitativos e diretrizes de preservação estabelecidas pelo COMPHAC constantes neste instrumento conforme especificações detalhadas no edital, termo de referência e seus anexos.",
+      "dt_enc": "2026-11-19T10:00:00",
+      "valor": 325865.24,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "46377800000127-1-004634/2026",
+      "cnpj": "46377800000127",
+      "ano": 2026,
+      "seq": 4634,
+      "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+      "municipio": null,
+      "objeto": "Aquisição de tinta para pintura predial e demais materiais para execução de manutenção de 1º Escalão",
+      "dt_enc": "2026-11-17T10:00:00",
+      "valor": 79462.95,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "46377800000127-1-004696/2026",
+      "cnpj": "46377800000127",
+      "ano": 2026,
+      "seq": 4696,
+      "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+      "municipio": null,
+      "objeto": "Contratação de Serviço de Impermeabilização das Calhas com Remoção da Cobertura do Estacionamento (conforme disposto no TR – 55/2026).",
+      "dt_enc": "2026-11-19T09:00:00",
+      "valor": 128886.47,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "43052497000102-1-000603/2026",
+      "cnpj": "43052497000102",
+      "ano": 2026,
+      "seq": 603,
+      "orgao": "DEPARTAMENTO DE ESTRADAS DE RODAGEM",
+      "municipio": null,
+      "objeto": "Contratação de empresa especializada para a execução dos serviços, não contínuos, de pintura predial externa, incluindo fachadas e muros para as dependências da Coordenadoria Geral Regional de Cubatão/CGR.5, sem regime de dedicação exclusiva – COM VISTORIA OBRIGATORIA",
+      "dt_enc": "2026-11-18T09:00:00",
+      "valor": 383775.0,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "46377800000127-1-004838/2026",
+      "cnpj": "46377800000127",
+      "ano": 2026,
+      "seq": 4838,
+      "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+      "municipio": null,
+      "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA EXECUÇÃO DE SERVIÇOS DE SUBSTITUIÇÃO INTEGRAL DAS INSTALAÇÕES PREDIAIS DE ÁGUA FRIA, ÁGUA QUENTE, ESGOTO SANITÁRIO, VENTILAÇÃO E ÁGUAS PLUVIAIS E NO REFAZIMENTO DA IMPERMEABILIZAÇÃO NA SEDE DO 9º GRUPAMENTO DE BOMBEIROS.",
+      "dt_enc": "2026-11-19T09:00:00",
+      "valor": 0.0,
+      "modalidade": "Pregão - Eletrônico"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "46384111000140-1-001280/2026",
+      "cnpj": "46384111000140",
+      "ano": 2026,
+      "seq": 1280,
+      "orgao": "SAO PAULO SECRETARIA DA EDUCACAO",
+      "municipio": null,
+      "objeto": "Limpeza e impermeabilização de piso granilite 450 m², com remoção dos móveis.",
+      "dt_enc": "2026-11-17T08:00:00",
+      "valor": 15200.0,
+      "modalidade": "Dispensa"
+    },
+    {
+      "tipo": "OBRA",
+      "id_pncp": "48031918000124-1-003324/2026",
+      "cnpj": "48031918000124",
+      "ano": 2026,
+      "seq": 3324,
+      "orgao": "UNIVERSIDADE ESTADUAL PAULISTA JULIO DE MESQUITA FILHO",
+      "municipio": null,
+      "objeto": "Contratação de empresa especializada para a prestação de serviços técnicos de engenharia civil referentes à impermeabilização de lajes das marquises dos prédios da Administração 1, 2 e Centro Jurídico Social",
+      "dt_enc": "2026-11-17T08:00:00",
+      "valor": 6654.21,
+      "modalidade": "Dispensa"
+    }
+  ],
+  "materiais": [
+    {
+      "tipo": "MATERIAL",
+      "id_pncp": "63025530000104-1-004108/2026",
+      "cnpj": "63025530000104",
+      "ano": 2026,
+      "seq": 4108,
+      "orgao": "UNIVERSIDADE DE SAO PAULO",
+      "municipio": null,
+      "objeto": "Aquisição de Tintas e Materiais Acessórios",
+      "dt_enc": "2026-11-17T10:00:00",
+      "valor": 112057.8,
+      "modalidade": "Pregão - Eletrônico"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+[
+  {
+    "tag": "SAP Cabeamento Rede SP",
+    "cnpj": "96291141000180",
+    "ano": "2026",
+    "seq": "7512",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/96291141000180/2026/7512",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "Edital_104_Cabeamento_c 1.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/96291141000180/compras/2026/7512/arquivos/1"
+      }
+    ]
+  },
+  {
+    "tag": "PMESP 6 BAEP Canil Santo Andre",
+    "cnpj": "46377800000127",
+    "ano": "2026",
+    "seq": "4846",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/46377800000127/2026/4846",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "TR_000070_2026.pdf",
+        "tipo": "Termo de Referência",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377800000127/compras/2026/4846/arquivos/1"
+      },
+      {
+        "seq": 2,
+        "titulo": "Edital e anexos.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377800000127/compras/2026/4846/arquivos/2"
+      },
+      {
+        "seq": 3,
+        "titulo": "43/2026.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377800000127/compras/2026/4846/arquivos/3"
+      }
+    ]
+  },
+  {
+    "tag": "Camara Rio Grande da Serra Pintura Predial",
+    "cnpj": "53720785000133",
+    "ano": "2026",
+    "seq": "5",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/53720785000133/2026/5",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "EDITAL_IMPERMEABILITAO_E_PINTURA",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/53720785000133/compras/2026/5/arquivos/1"
+      }
+    ]
+  },
+  {
+    "tag": "SEDUC Osasco 75 Luminarias e Eletrica",
+    "cnpj": "46384111000140",
+    "ano": "2026",
+    "seq": "1291",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/46384111000140/2026/1291",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "Aviso_de_Contratacao.pdf",
+        "tipo": "Aviso de Contratação Direta",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1291/arquivos/1"
+      },
+      {
+        "seq": 2,
+        "titulo": "SEI_0127932736_Despacho.pdf",
+        "tipo": "Ato que autoriza a Contratação Direta",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1291/arquivos/2"
+      }
+    ]
+  },
+  {
+    "tag": "USP Eletrica Termografia e Diagrama SP",
+    "cnpj": "63025530000104",
+    "ano": "2027",
+    "seq": "19",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/63025530000104/2027/19",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "04. DFD102103_000900_2026.pdf",
+        "tipo": "Documento de Formalização da Demanda - DFD",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/63025530000104/compras/2027/19/arquivos/1"
+      },
+      {
+        "seq": 2,
+        "titulo": "01. Demanda de Compra N 318796-2026.pdf",
+        "tipo": "Estudo Técnico Preliminar",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/63025530000104/compras/2027/19/arquivos/2"
+      },
+      {
+        "seq": 3,
+        "titulo": "Edital Pregao-Diagnostico Eletrico-assinado.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/63025530000104/compras/2027/19/arquivos/3"
+      },
+      {
+        "seq": 4,
+        "titulo": "Autorizacao136698.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/63025530000104/compras/2027/19/arquivos/4"
+      }
+    ]
+  },
+  {
+    "tag": "IFSP Guarulhos Predial Continuada",
+    "cnpj": "10882594000165",
+    "ano": "2026",
+    "seq": "689",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/10882594000165/2026/689",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "9.Anexo III do TR - Instrumento de Medicao de Resultado (IMR).pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/1"
+      },
+      {
+        "seq": 2,
+        "titulo": "1.Edital_PE_73_2026_Manutencao_relancamento_assinado.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/2"
+      },
+      {
+        "seq": 3,
+        "titulo": "2.Anexo_I_do_Edital_-_Termo_de_Referencia_assinado_assinado.pdf",
+        "tipo": "Termo de Referência",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/3"
+      },
+      {
+        "seq": 4,
+        "titulo": "3.Anexo II do Edital - Minuta do Termo de Contrato.pdf",
+        "tipo": "Minuta do Contrato",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/4"
+      },
+      {
+        "seq": 5,
+        "titulo": "12.Anexo I do ETP - Planilha de Custos atualizada.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/5"
+      },
+      {
+        "seq": 6,
+        "titulo": "4.Anexo III do Edital - Declaracao de responsabilidade pelo enquadramento sindical.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/6"
+      },
+      {
+        "seq": 7,
+        "titulo": "13.Apendice II do TR - Especificacoes Tecnicas e Plano de Manutencao.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/7"
+      },
+      {
+        "seq": 8,
+        "titulo": "5.Anexo IV do Edital - Modelos Vistoria Nao Vistoria.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/8"
+      },
+      {
+        "seq": 9,
+        "titulo": "6. Anexo V do Edital - Modelo Planilha de Custos.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/9"
+      },
+      {
+        "seq": 10,
+        "titulo": "7.Anexo I do TR - Modelo Ordem de Demanda.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/10"
+      },
+      {
+        "seq": 11,
+        "titulo": "8.Anexo II do TR - Modelo Formulario de Autorizacao Compra FAC.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/11"
+      },
+      {
+        "seq": 12,
+        "titulo": "10.Anexo IV do TR - Modelo-Declaracao-de-Contrato-Firmado.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/12"
+      },
+      {
+        "seq": 13,
+        "titulo": "11. Apendice I do TR - ETP_158348-000048-2025.pdf",
+        "tipo": "Estudo Técnico Preliminar",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/13"
+      },
+      {
+        "seq": 14,
+        "titulo": "14.Apendice III do TR - Lista de Equipamentos.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/14"
+      },
+      {
+        "seq": 15,
+        "titulo": "15.Apendice IV do TR - Memoria de Calculo de Areas.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10882594000165/compras/2026/689/arquivos/15"
+      }
+    ]
+  },
+  {
+    "tag": "SEDUC Mogi das Cruzes Manutencao Eletrica",
+    "cnpj": "46384111000140",
+    "ano": "2026",
+    "seq": "1300",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/46384111000140/2026/1300",
+    "arquivos": [
+      {
+        "seq": 1,
+        "titulo": "SEI_0127971628_Despacho.pdf",
+        "tipo": "Ato que autoriza a Contratação Direta",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1300/arquivos/1"
+      },
+      {
+        "seq": 2,
+        "titulo": "Aviso de Contratacao n 17-2026.pdf",
+        "tipo": "Aviso de Contratação Direta",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1300/arquivos/2"
+      },
+      {
+        "seq": 3,
+        "titulo": "Aviso de Contratacao n 17-2026.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1300/arquivos/3"
+      },
+      {
+        "seq": 4,
+        "titulo": "26/2026.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46384111000140/compras/2026/1300/arquivos/4"
+      }
+    ]
+  },
+  {
+    "tag": "SEFAZ SP Pintura Predial",
+    "cnpj": "46377222000129",
+    "ano": "2026",
+    "seq": "402",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/46377222000129/2026/402",
+    "arquivos": [
+      {
+        "seq": 2,
+        "titulo": "Anexo II - Modelo de proposta.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/2"
+      },
+      {
+        "seq": 3,
+        "titulo": "Anexo III - Modelo de execucao dos servicos.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/3"
+      },
+      {
+        "seq": 4,
+        "titulo": "Anexo IV - Modelo de Declaracao.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/4"
+      },
+      {
+        "seq": 5,
+        "titulo": "Anexo V - Modelos referentes a vistoria previda.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/5"
+      },
+      {
+        "seq": 6,
+        "titulo": "Anexo VI - Minuta de Contrato_.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/6"
+      },
+      {
+        "seq": 7,
+        "titulo": "Anexo I -  Termo de Referencia.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/7"
+      },
+      {
+        "seq": 8,
+        "titulo": "Aenxo I.1 - Estudo Tecnico Preliminar.pdf",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/8"
+      },
+      {
+        "seq": 9,
+        "titulo": "57/2026.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/9"
+      },
+      {
+        "seq": 10,
+        "titulo": "EDITAL E ANEXOS.zip",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46377222000129/compras/2026/402/arquivos/10"
+      }
+    ]
+  },
+  {
+    "tag": "MPU SP Manutencao Eletrica e Predial",
+    "cnpj": "26989715000102",
+    "ano": "2026",
+    "seq": "1354",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/26989715000102/2026/1354",
+    "arquivos": [
+      {
+        "seq": 4,
+        "titulo": "Anexo N -PLANILHADECUSTOS-ESTIMATIVAMANUTENCAO 3 -.ods",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/26989715000102/compras/2026/1354/arquivos/4"
+      },
+      {
+        "seq": 5,
+        "titulo": "Edital Completo.pdf",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/26989715000102/compras/2026/1354/arquivos/5"
+      },
+      {
+        "seq": 6,
+        "titulo": "3 ANEXO III  - Modelo de Proposta 11-11-2026.odt",
+        "tipo": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/26989715000102/compras/2026/1354/arquivos/6"
+      }
+    ]
+  },
+  {
+    "tag": "SME SP Manutencao Predial DEMO",
+    "cnpj": "46392114000125",
+    "ano": "2026",
+    "seq": "929",
+    "orgao": null,
+    "unidade": null,
+    "municipio": null,
+    "modalidade": null,
+    "numero": null,
+    "processo": null,
+    "data_abertura": null,
+    "data_encerramento": null,
+    "data_publicacao": null,
+    "valor_estimado": 0.0,
+    "objeto": null,
+    "link_origem": null,
+    "link_pncp": "https://pncp.gov.br/app/editais/46392114000125/2026/929",
+    "arquivos": [
+      {
+        "seq": 2,
+        "titulo": "PREGAO ELETRONICO 90014 2026 - MANUTENCAO PREDIAL.zip",
+        "tipo": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/46392114000125/compras/2026/929/arquivos/2"
+      }
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+{
+  "key": "base_forte_perfil_licitacoes",
+  "empresa": "BASE FORTE ENGENHARIA E PROJETOS LTDA",
+  "nome_fantasia": "BF GROUP",
+  "cnpj": "66.646.535/0001-42",
+  "data_constituicao": "2026-05-06",
+  "porte": "EPP",
+  "socio_administrador": "JOAO VICTOR SANCHES YARID",
+  "cpf_administrador": "470.056.898-44",
+  "endereco": "Rua Irmã Gabriela, 51, Sala 2 - Cidade Monções, São Paulo - SP, CEP 04571-130",
+  "inscricao_estadual": "159.645.880.119",
+  "situacao_cadesp": "Ativa - Regime Simples Nacional",
+  "capital_social": 500000.0,
+  "patrimonio_liquido": 500000.0,
+  "passivo_circulante": 0.0,
+  "relacao_dividas": 0.0,
+  "numerario_caixa": 500000.0,
+  "contador": "ELTON INACIO DOS SANTOS (CRC 1SP230262/O-4)",
+  "poder_fogo_financeiro": {
+    "limite_licitacao_art_69_lei_14133": 5000000.0,
+    "exigencia_maxima_capital_social_10_porcento": "Qualificada financeiramente para certames de até R$ 5 Milhões"
+  },
+  "cnaes_habilitados": {
+    "obras_servicos": [
+      {"cnae": "43.30-4-04", "descricao": "Serviços de pintura de edifícios em geral (CNAE-Chave)"},
+      {"cnae": "43.30-4-01", "descricao": "Impermeabilização em obras de engenharia civil"},
+      {"cnae": "43.99-1-03", "descricao": "Obras de alvenaria (Atividade Principal)"},
+      {"cnae": "43.21-5-00", "descricao": "Instalação e manutenção elétrica"},
+      {"cnae": "42.21-9-02", "descricao": "Construção de estações e redes de distribuição de energia elétrica"},
+      {"cnae": "71.12-0-00", "descricao": "Serviços de engenharia"},
+      {"cnae": "81.29-0-00", "descricao": "Atividades de limpeza não especificadas"}
+    ],
+    "comercio_fornecimento_materiais": [
+      {"cnae": "47.44-0-99", "descricao": "Comércio varejista de materiais de construção em geral (Autoriza fornecimento de tintas, solventes, esmaltes, pincéis, rolos)"}
+    ]
+  },
+  "acervo_tecnico_atual": {
+    "cliente_emissor": "DELVA FABRICAÇÃO DE PEÇAS EM METAIS (CNPJ: 09.135.430/0001-95)",
+    "natureza": "Pessoa Jurídica de Direito Privado",
+    "amparo_legal": "Art. 67, § 1º da Lei 14.133/2021",
+    "quantitativo_atestado": {
+      "pintura_emassamento_aplicacao_manual": 350.0,
+      "limpeza_remocao_lixamento": 350.0,
+      "unidade": "m²"
+    }
+  },
+  "filtros_regras_licitacoes": {
+    "regra_50_porcento_art_67": "O atestado de 350m² atende diretamente licitações de pintura com área total de até 700m² a 1.000m²",
+    "faixa_dispensas_eletronicas": {
+      "teto_valor": 119812.02,
+      "exigencia_acervo": "Dispensada na grande maioria dos certames (Art. 75, I e II da Lei 14.133/21)",
+      "prioridade": "Máxima para entrada e liquidez imediata"
+    },
+    "faixa_sem_quantitativo_minimo": "Editais que exigem apenas atestado de aptidão genérica para serviços de pintura predial sem fixar metragem",
+    "faixa_fornecimento_tintas": "Dispensas e Pregões de fornecimento de tintas, vernizes e acessórios (CNAE 4744-0/99 + IE ativa)"
+  },
+  "gravado_em_pedra": true,
+  "versao_protocolo": "5.0.0-PRO",
+  "data_registro": "2026-11-16T17:15:00"
+}

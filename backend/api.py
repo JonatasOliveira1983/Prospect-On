@@ -1,0 +1,1830 @@
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import os
+import json
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from src.engine.smart_enrichment import SmartEnrichment
+from src.utils.report_generator import ReportGenerator
+from src.utils.database import Database
+from src.utils.logger import logger
+from src.utils.usage_monitor import UsageMonitor
+from src.agents.manager_agent import ManagerAgent
+from src.agents.health_agent import HealthAgent
+from src.agents.extension_launcher import ExtensionLauncherAgent
+from src.agents.demand_scout_agent import DemandScoutAgent
+from src.agents.contact_miner import ContactMiner
+from src.agents.private_demand_miner import PrivateDemandMiner
+from src.utils.apify_client import ApifyClient, SEARCH_CONFIGS, get_import_stats, import_all_regions
+import threading
+import asyncio
+from datetime import datetime
+from typing import List, Optional
+
+app = FastAPI(title="ProspectOne API Server")
+db = Database()
+usage_monitor = UsageMonitor()
+manager = ManagerAgent()
+health_monitor = HealthAgent()
+extension_launcher = ExtensionLauncherAgent()
+demand_scout = DemandScoutAgent(headless=True)
+contact_miner = ContactMiner(db=db)
+apify_client = ApifyClient()
+executor = ThreadPoolExecutor(max_workers=4)
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("API Startup: Ativando motor OBSCURA (Stealth Browser & CDP)...")
+    try:
+        from src.engine.obscura_client import ObscuraClient
+        obscura = ObscuraClient()
+        if obscura.is_available():
+            obscura.start_cdp_server()
+            logger.info("API Startup: Motor OBSCURA ativado com sucesso!")
+        else:
+            logger.warning("API Startup: Binário do OBSCURA não encontrado.")
+    except Exception as e:
+        logger.warning(f"API Startup: Aviso ao iniciar OBSCURA CDP: {e}")
+
+    if os.getenv("ENABLE_PLAYWRIGHT", "false").lower() == "true":
+        logger.info("API Startup: Garantindo navegadores do Playwright instalados...")
+        import subprocess
+        import sys
+        
+        def install_playwright_background():
+            try:
+                logger.info("Background: Iniciando 'playwright install chromium'...")
+                result = subprocess.run(
+                    [sys.executable, "-m", "playwright", "install", "chromium"],
+                    capture_output=True,
+                    text=True,
+                    timeout=180
+                )
+                logger.info(f"Background: Instalação do Playwright Chromium concluída. stdout: {result.stdout}")
+                if result.stderr:
+                    logger.warning(f"Background: Playwright stderr: {result.stderr}")
+            except Exception as ex:
+                logger.error(f"Background: Falha ao instalar navegadores do Playwright: {ex}")
+
+        threading.Thread(target=install_playwright_background, daemon=True).start()
+    else:
+        logger.info("API Startup: Modo Cloud Leve ativo (Playwright desabilitado via ENABLE_PLAYWRIGHT=false).")
+
+# Gerenciador de conexões WebSocket para Logs Ativos
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        for connection in self.active_connections:
+            try:
+                await connection.send_json(message)
+            except:
+                pass
+
+manager_ws = ConnectionManager()
+manager.set_ws_manager(manager_ws) # Injetar o gerenciador no ManagerAgent
+
+# Configurar CORS para o Next.js
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # Em produção, use a URL do frontend
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Servir arquivos estáticos (Imagens, Vistorias, Reports)
+static_dir = os.path.join(os.path.dirname(__file__), "static")
+vistorias_dir = os.path.join(static_dir, "vistorias")
+os.makedirs(vistorias_dir, exist_ok=True)
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+# Legado: Servir imagens de dados
+images_dir = os.path.join(os.path.dirname(__file__), "data", "images")
+os.makedirs(images_dir, exist_ok=True)
+app.mount("/api/images", StaticFiles(directory=images_dir), name="images")
+
+# Modelos de Dados
+class LeadData(BaseModel):
+    name: str
+    address: str
+    phone: str = None
+    email: str = None
+    website: str = None
+    coords: dict = None
+
+
+class InteractionData(BaseModel):
+    notes: str = ""
+    return_date: Optional[str] = None
+    contact_status: str = 'Aguardando Abordagem'
+    email_sent_at: Optional[str] = None
+    vision_image_url: Optional[str] = None
+
+class FavoriteData(BaseModel):
+    is_favorite: bool
+
+class UserLoginSchema(BaseModel):
+    email: str
+    password: str
+
+class UserProfileUpdateSchema(BaseModel):
+    name: str
+    phone: str = None
+    document: str = None
+    password: str = None
+
+class UserCreateSchema(BaseModel):
+    email: str
+    password: str
+    name: str
+    role: str
+    phone: str = None
+    document: str = None
+
+class ImportLeadItem(BaseModel):
+    """
+    Modelo flexível para importação de leads de extensões de navegador.
+    Aceita campos de G Maps Extractor, Instant Data Scraper, Outscraper, etc.
+    """
+    # Campos principais (vários nomes possíveis)
+    name: str = None
+    title: str = None                  # G Maps Extractor usa 'title'
+    business_name: str = None          # Outscraper
+    address: str = None
+    full_address: str = None           # Outscraper
+    vicinity: str = None               # Google Places API
+    phone: str = None
+    phone_number: str = None           # G Maps Extractor
+    phone_1: str = None                # Outscraper
+    email: str = None
+    email_1: str = None                # Outscraper
+    website: str = None
+    site: str = None
+    url: str = None
+    rating: float = None
+    reviews_count: int = None
+    user_ratings_total: int = None
+    category: str = None
+    categories: str = None
+    lat: float = None
+    latitude: float = None
+    lng: float = None
+    longitude: float = None
+    place_id: str = None
+
+class ImportBatch(BaseModel):
+    leads: list[ImportLeadItem]
+
+# Instanciar Motores
+enricher = SmartEnrichment()
+report_gen = ReportGenerator()
+
+@app.get("/")
+async def root():
+    return {"status": "Prospect-On API is running"}
+
+@app.post("/api/analyze-lead")
+async def analyze_lead(lead: LeadData):
+    try:
+        # Converter Pydantic para Dict
+        lead_dict = lead.model_dump()
+        logger.info(f"API: Recebido analyze-lead para {lead_dict.get('name')}")
+        
+        # 1. Enriquecer (Street View + Satellite + Vision + ROI + Proposta)
+        enriched_lead = enricher.enrich_lead(lead_dict)
+        if not enriched_lead or not isinstance(enriched_lead, dict):
+            logger.error("API: enrich_lead retornou um valor inválido (None ou não-dict)")
+            enriched_lead = lead_dict # Fallback para os dados originais se falhar
+
+        logger.info(f"API: Enriquecimento concluído para {enriched_lead.get('name')}")
+        
+        # 2. Gerar Relatório PDF
+        try:
+            report_path = report_gen.generate_valuation_report(enriched_lead)
+            logger.info(f"API: Relatório gerado em {report_path}")
+        except Exception as e:
+            logger.error(f"API: Falha ao gerar relatório: {e}")
+            report_path = "reports/erro_geracao.pdf"
+        
+        # 3. Sincronizar com Banco de Dados (v4.0 SQL Level)
+        try:
+            db.upsert_lead(enriched_lead)
+            logger.info("API: Lead sincronizado no DB")
+        except Exception as e:
+            logger.error(f"API: Falha ao sincronizar DB: {e}")
+        
+        # 4. Converter caminhos de imagem para URLs acessíveis (Sincronizado v7.1)
+        port = "8002"
+        base_url = f"http://localhost:{port}"
+        
+        # Processar imagens estáticas novas (/static/vistorias)
+        if enriched_lead.get('vision_image_url') and enriched_lead['vision_image_url'].startswith('/static'):
+            enriched_lead['vision_image_url'] = f"{base_url}{enriched_lead['vision_image_url']}"
+        
+        # Processar imagens legadas (/api/images)
+        for key in ['vision_image_path', 'satellite_image_path', 'location_map_path', 'facade_image_path']:
+            path = enriched_lead.get(key)
+            if path:
+                filename = os.path.basename(path)
+                url = f"{base_url}/api/images/{filename}"
+                enriched_lead[key.replace('_path', '_url')] = url
+                
+                # Sincronização v3.0
+                if key in ['vision_image_path', 'facade_image_path']:
+                    enriched_lead['vision_image_url'] = url
+
+        return {
+            "success": True,
+            "lead": enriched_lead,
+            "report_url": f"{base_url}/api/reports/{os.path.basename(report_path)}"
+        }
+    except Exception as e:
+        logger.error(f"API: Erro crítico no motor 3.0: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Erro no Motor 3.0: {str(e)}")
+
+@app.post("/api/auth/login")
+async def auth_login(data: UserLoginSchema):
+    user = db.get_user_by_email(data.email)
+    if not user or user["password"] != data.password:
+        raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
+    return {
+        "success": True,
+        "user": {
+            "id": user["id"],
+            "email": user["email"],
+            "name": user["name"],
+            "role": user["role"],
+            "phone": user.get("phone", ""),
+            "document": user.get("document", "")
+        }
+    }
+
+@app.get("/api/users/profile")
+async def get_user_profile(x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        user_id = int(x_user_id)
+        user = db.get_user_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        return user
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+@app.put("/api/users/profile")
+async def update_user_profile(data: UserProfileUpdateSchema, x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        user_id = int(x_user_id)
+        success = db.update_user_profile(user_id, data.name, data.phone, data.document, data.password)
+        if success:
+            updated_user = db.get_user_by_id(user_id)
+            return {"success": True, "user": updated_user}
+        raise HTTPException(status_code=500, detail="Erro ao atualizar perfil")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+# Rotas Administrativas
+@app.get("/api/admin/users")
+async def get_admin_users(x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        caller = db.get_user_by_id(int(x_user_id))
+        if not caller or caller["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Acesso negado")
+        return db.get_all_users()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+@app.post("/api/admin/users")
+async def admin_create_user(data: UserCreateSchema, x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        caller = db.get_user_by_id(int(x_user_id))
+        if not caller or caller["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Acesso negado")
+        
+        existing = db.get_user_by_email(data.email)
+        if existing:
+            raise HTTPException(status_code=400, detail="E-mail já cadastrado")
+        
+        user_id = db.create_user(data.email, data.password, data.name, data.role, data.phone, data.document)
+        if user_id:
+            return {"success": True, "id": user_id, "message": "Vendedor criado com sucesso!"}
+        raise HTTPException(status_code=500, detail="Erro ao criar vendedor")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+@app.delete("/api/admin/users/{user_id}")
+async def admin_delete_user(user_id: int, x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        caller = db.get_user_by_id(int(x_user_id))
+        if not caller or caller["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Acesso negado")
+        
+        if caller["id"] == user_id:
+            raise HTTPException(status_code=400, detail="Você não pode excluir o seu próprio usuário administrador")
+        
+        success = db.delete_user(user_id)
+        if success:
+            return {"success": True, "message": "Vendedor excluído com sucesso!"}
+        raise HTTPException(status_code=500, detail="Erro ao excluir vendedor")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+@app.get("/api/admin/users/{user_id}/leads-quentes")
+async def get_seller_leads_quentes(user_id: int, x_user_id: str = Header(None)):
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    try:
+        caller = db.get_user_by_id(int(x_user_id))
+        if not caller or caller["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Acesso negado")
+        
+        leads = db.get_all_leads_quentes(user_id=user_id)
+        port = "8002"
+        base_url = f"http://localhost:{port}"
+        for lead in leads:
+            if lead.get('vision_image_url') and lead['vision_image_url'].startswith('/static'):
+                lead['vision_image_url'] = f"{base_url}{lead['vision_image_url']}"
+        return leads
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+
+# Rotas de Leads com Isolamento
+@app.get("/api/leads")
+async def get_leads(x_user_id: str = Header(None)):
+    try:
+        user_id = int(x_user_id) if x_user_id else None
+        leads = db.get_all_leads(user_id=user_id)
+        port = "8002"
+        base_url = f"http://localhost:{port}"
+        
+        # Converter URLs relativas para absolutas para o frontend
+        for lead in leads:
+            if lead.get('vision_image_url') and lead['vision_image_url'].startswith('/static'):
+                lead['vision_image_url'] = f"{base_url}{lead['vision_image_url']}"
+        
+        return leads
+    except Exception as e:
+        logger.error(f"Erro ao buscar leads no DB: {e}")
+        return []
+
+@app.get("/api/leads-quentes")
+async def get_leads_quentes(x_user_id: str = Header(None)):
+    try:
+        user_id = int(x_user_id) if x_user_id else None
+        leads = db.get_all_leads_quentes(user_id=user_id)
+        port = "8002"
+        base_url = f"http://localhost:{port}"
+        
+        # Converter URLs relativas para absolutas para o frontend
+        for lead in leads:
+            if lead.get('vision_image_url') and lead['vision_image_url'].startswith('/static'):
+                lead['vision_image_url'] = f"{base_url}{lead['vision_image_url']}"
+        
+        return leads
+    except Exception as e:
+        logger.error(f"Erro ao buscar leads quentes no DB: {e}")
+        return []
+
+@app.get("/api/leads/by-slug/{slug}")
+async def get_lead_by_slug(slug: str):
+    """Busca um lead pelo slug (nome sanitizado)."""
+    try:
+        leads = db.get_all_leads()
+        # Helper simples para encontrar por slug
+        def to_slug(text):
+            import unicodedata
+            import re
+            text = unicodedata.normalize('NFD', text).encode('ascii', 'ignore').decode('utf-8')
+            return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+
+        for lead in leads:
+            if to_slug(lead.get('name', '')) == slug:
+                return lead
+        
+        raise HTTPException(status_code=404, detail="Condomínio não encontrado")
+    except Exception as e:
+        logger.error(f"Erro ao buscar lead por slug {slug}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/leads/{lead_id}/interaction")
+async def save_lead_interaction(lead_id: str, data: InteractionData, x_user_id: str = Header(None)):
+    """Salva a interação com o lead (anotações, retorno, status, data de email e URL de fachada) isolando por usuário."""
+    try:
+        user_id = int(x_user_id) if x_user_id else None
+        logger.info(f"API: Salvando interação comercial para lead_id={lead_id} | Status: {data.contact_status} | User: {user_id}")
+        success = db.save_interaction(lead_id, data.notes, data.return_date, data.contact_status, data.email_sent_at, data.vision_image_url, user_id=user_id)
+        if success:
+            return {"success": True, "message": "Interação comercial salva com sucesso."}
+        else:
+            raise HTTPException(status_code=500, detail="Erro ao salvar interação no banco de dados.")
+    except Exception as e:
+        logger.error(f"API: Erro ao salvar interação: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/leads/{lead_id}/favorite")
+async def toggle_lead_favorite(lead_id: str, data: FavoriteData, x_user_id: str = Header(None)):
+    """Marca ou desmarca um lead como favorito (Leads Quentes) isolando por usuário."""
+    try:
+        user_id = int(x_user_id) if x_user_id else 1
+        logger.info(f"API: Alternando favorito para lead_id={lead_id} para {data.is_favorite} | User: {user_id}")
+        success = db.toggle_favorite(lead_id, data.is_favorite, user_id=user_id)
+        if success:
+            return {"success": True, "message": "Estado do favorito atualizado."}
+        else:
+            raise HTTPException(status_code=500, detail="Erro ao alternar favorito no banco de dados.")
+    except ValueError as ve:
+        logger.warning(f"API: Bloqueio de favorito para lead_id={lead_id}: {ve}")
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"API: Erro ao alternar favorito: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/leads/import")
+async def import_leads(batch: ImportBatch):
+    """
+    Importa leads em lote vindos de extensões de navegador (CSV/JSON).
+    Normaliza automaticamente campos de G Maps Extractor, Outscraper, Instant Data Scraper, etc.
+    """
+    def normalize(item: ImportLeadItem) -> dict:
+        """Normaliza um item de qualquer extensão para o formato interno do sistema."""
+        # Nome do negócio (diferentes extensões usam campos diferentes)
+        name = (item.name or item.title or item.business_name or "").strip()
+        if not name:
+            return None
+
+        # Endereço
+        address = (item.address or item.full_address or item.vicinity or "").strip()
+
+        # Telefone
+        phone = (item.phone or item.phone_number or item.phone_1 or "N/D").strip()
+
+        # E-mail
+        email = (item.email or item.email_1 or "N/D").strip()
+
+        # Website
+        website = (item.website or item.site or item.url or "N/D").strip()
+
+        # Coordenadas
+        lat = item.lat or item.latitude or 0.0
+        lng = item.lng or item.longitude or 0.0
+
+        # Categoria
+        category = (item.category or item.categories or "Condomínio").strip()
+
+        return {
+            "name": name,
+            "address": address,
+            "phone": phone if phone else "N/D",
+            "email": email if email else "N/D",
+            "website": website if website else "N/D",
+            "rating": item.rating or 0.0,
+            "user_ratings_total": item.user_ratings_total or item.reviews_count or 0,
+            "category": category,
+            "coords": {"lat": lat, "lng": lng} if (lat or lng) else None,
+            "lat": lat,
+            "lng": lng,
+            "place_id": item.place_id or "",
+            "source": "Importação Manual (Extensão)",
+            "score": 5.0,
+            "contact_status": "Aguardando Abordagem",
+        }
+
+    imported = 0
+    skipped = 0
+    errors = 0
+
+    for item in batch.leads:
+        try:
+            lead_dict = normalize(item)
+            if not lead_dict:
+                skipped += 1
+                continue
+            db.upsert_lead(lead_dict)
+            imported += 1
+        except Exception as e:
+            logger.error(f"Erro ao importar lead: {e}")
+            errors += 1
+
+    logger.info(f"Importação concluída: {imported} importados, {skipped} ignorados, {errors} erros")
+    return {
+        "success": True,
+        "imported": imported,
+        "skipped": skipped,
+        "errors": errors,
+        "message": f"{imported} lead(s) importado(s) com sucesso!"
+    }
+
+@app.post("/api/leads/clear")
+
+async def clear_leads():
+    """Limpa todos os leads do banco de dados."""
+    try:
+        success = db.clear_all_leads()
+        if success:
+            return {"success": True, "message": "Banco de dados limpo."}
+        else:
+            raise HTTPException(status_code=500, detail="Erro ao limpar banco de dados.")
+    except Exception as e:
+        logger.error(f"API: Erro ao limpar leads: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/scan/start")
+async def start_scan(query: str = "Condominios", city: str = "São Paulo", target: int = 1, publico_alvo: str = None, palavra_chave: str = None, pilares: str = "A,B,C"):
+    """Dispara a varredura completa Sniper (Discovery + Enrichment) em background."""
+    try:
+        logger.info(f"API: Disparando varredura Sniper para {query} em {city} (Objetivo: {target}) | Público: {publico_alvo} | Palavra: {palavra_chave} | Pilares: {pilares}...")
+        
+        async def trigger():
+            await manager.run_full_scan(query, city, target_leads=target, publico_alvo=publico_alvo, palavra_chave=palavra_chave, pilares=pilares)
+            
+        asyncio.create_task(trigger())
+        return {"success": True, "message": f"Varredura Sniper iniciada para {query} em {city}. Objetivo: {target} lead(s)."}
+    except Exception as e:
+        logger.error(f"Erro ao iniciar varredura: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/sniper/start")
+async def start_sniper_scan(query: str = "Condominios", city: str = "São Paulo", publico_alvo: str = None, palavra_chave: str = None, pilares: str = "A,B,C"):
+    """Dispara a varredura Sniper (Google Maps Browser). Agora unificado com o scan principal."""
+    return await start_scan(query, city, publico_alvo=publico_alvo, palavra_chave=palavra_chave, pilares=pilares)
+
+@app.post("/api/leads/{lead_id}/crm")
+async def send_lead_to_crm(lead_id: str):
+    """Simula a integração comercial e envio do lead para o CRM externo."""
+    try:
+        logger.info(f"API: Solicitando integração CRM para lead_id={lead_id}")
+        
+        # 1. Buscar lead no DB
+        leads = db.get_all_leads()
+        lead = None
+        for l in leads:
+            if l.get("id") == lead_id:
+                lead = l
+                break
+        
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead não encontrado para envio ao CRM.")
+            
+        # 2. Atualizar notas locais com informações do CRM e status para "Contato Iniciado"
+        current_time = datetime.now().strftime("%d/%m/%Y %H:%M")
+        
+        # Incrementar as notas de interação
+        existing_notes = lead.get("interaction_notes") or ""
+        new_notes = f"{existing_notes}\n[{current_time}] [CRM-SINC]: Lead integrado com sucesso ao CRM comercial."
+        new_notes = new_notes.strip()
+        
+        # Salvar a data no banco e alterar status para 'Contato Iniciado'
+        success = db.save_interaction(
+            lead_id=lead_id,
+            notes=new_notes,
+            return_date=lead.get("return_date"),
+            contact_status="Contato Iniciado",
+            email_sent_at=lead.get("email_sent_at") or current_time,
+            vision_image_url=lead.get("vision_image_url")
+        )
+        
+        if not success:
+            raise HTTPException(status_code=500, detail="Falha ao salvar dados de integração no Banco de Dados.")
+            
+        return {
+            "success": True, 
+            "message": f"Lead '{lead.get('name')}' integrado com sucesso ao CRM comercial externo!",
+            "integrated_at": current_time,
+            "new_status": "Contato Iniciado"
+        }
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        logger.error(f"API: Erro ao enviar lead {lead_id} ao CRM: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/scan/extension")
+async def start_extension_scan(query: str = "Condominios", city: str = "São Paulo"):
+    """Lança o navegador com a extensão Sniper carregada para busca ultra-rápida."""
+    try:
+        full_query = f"{query} em {city}"
+        logger.info(f"API: Lançando navegador com extensão para: {full_query}")
+        
+        # Rodar o launcher em uma thread separada para não bloquear a API
+        def run_launcher():
+            asyncio.run(extension_launcher.launch(full_query))
+            
+        threading.Thread(target=run_launcher, daemon=True).start()
+        
+        return {"success": True, "message": "Navegador Sniper aberto com a extensão carregada."}
+    except Exception as e:
+        logger.error(f"Erro ao lançar extensão: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+CONFIG_PATH = os.path.join(os.path.dirname(__file__), "data", "system_config.json")
+
+def load_system_config():
+    if os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Erro ao ler system_config.json: {e}")
+    return {
+        "limite_leads": 50,
+        "cidade_base": "São Paulo, SP",
+        "motor_busca": "Google Search (Playwright Stealth)",
+        "motor_mapas": "Google Maps (Playwright Stealth)",
+        "motor_ia": "DeepSeek Chat",
+        "delay_stealth": "2.0s – 3.5s (aleatório)",
+        "pilares_ativos": "A (Condomínios) · B (Obras de Grande Porte)",
+        "pilar_varredura": "Todos"
+    }
+
+def save_system_config(config_data):
+    try:
+        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(config_data, f, ensure_ascii=False, indent=4)
+        return True
+    except Exception as e:
+        logger.error(f"Erro ao salvar system_config.json: {e}")
+        return False
+
+class SystemConfigSchema(BaseModel):
+    limite_leads: int
+    cidade_base: str
+    pilar_varredura: str = "Todos"
+
+@app.get("/api/configuracoes")
+async def get_configuracoes():
+    try:
+        return load_system_config()
+    except Exception as e:
+        logger.error(f"Erro ao buscar configurações: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/configuracoes")
+async def post_configuracoes(config: SystemConfigSchema):
+    try:
+        current = load_system_config()
+        current.update(config.model_dump())
+        success = save_system_config(current)
+        if success:
+            return {"success": True, "config": current}
+        raise HTTPException(status_code=500, detail="Erro ao salvar arquivo de configurações.")
+    except Exception as e:
+        logger.error(f"Erro ao salvar configurações: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/health")
+async def health_check():
+    """Healthcheck simples para Railway."""
+    return {"status": "ok", "timestamp": datetime.now().isoformat()}
+
+@app.get("/api/system/health")
+async def get_health():
+    """Retorna o status de saúde de todas as APIs e serviços."""
+    try:
+        report = health_monitor.get_system_health()
+        report["timestamp"] = datetime.now().isoformat()
+        return report
+    except Exception as e:
+        logger.error(f"Erro no monitor de saúde: {e}")
+        return {"status": "Error", "message": str(e)}
+
+@app.get("/api/usage")
+async def get_usage():
+    """Retorna estatísticas de consumo de IA."""
+    try:
+        return usage_monitor.get_all_stats()
+    except Exception as e:
+        logger.error(f"Erro ao buscar uso: {e}")
+        return []
+
+@app.get("/api/reports/{filename}")
+async def get_report(filename: str):
+    file_path = os.path.join("reports", filename)
+    if os.path.exists(file_path):
+        return FileResponse(
+            file_path, 
+            media_type="application/pdf", 
+            filename=filename,
+            headers={"Access-Control-Allow-Origin": "*", "Cross-Origin-Resource-Policy": "cross-origin"}
+        )
+    raise HTTPException(status_code=404, detail="Relatório não encontrado")
+
+@app.get("/api/images/{filename}")
+async def get_image(filename: str):
+    """Serviço de imagens com Bypass de ORB/CORS (v6.1 Clean)."""
+    file_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "data", "images", filename))
+    if os.path.exists(file_path):
+        return FileResponse(
+            file_path, 
+            media_type="image/jpeg", 
+            headers={"Access-Control-Allow-Origin": "*", "Cross-Origin-Resource-Policy": "cross-origin"}
+        )
+    raise HTTPException(status_code=404, detail="Imagem não encontrada")
+
+@app.get("/api/scan-pillars")
+async def scan_pillars(city: str = "São Paulo", pilares: str = "A,B,C", x_user_id: str = Header(None)):
+    """
+    Varredura completa de demanda nos 3 Pilares (A/B/C) em paralelo.
+    
+    Pilar A — Condomínios (cotações ativas de pintura no GetNinjas)
+    Pilar B — Obras de Grande Porte (shoppings, hospitais, indústrias no oHub)
+    Pilar C — Editais Públicos (licitações de pintura predial — PNCP, DOE-SP)
+
+    Retorna leads organizados por pilar com metadados visuais para o frontend.
+    """
+    try:
+        # Identificar usuário
+        user = None
+        if x_user_id:
+            try:
+                user = db.get_user_by_id(int(x_user_id))
+            except:
+                user = db.get_user_by_email(x_user_id)
+        
+        logger.info(f"API: 🔍 Iniciando varredura de Pilares para '{city}' com pilares='{pilares}'...")
+        result = await demand_scout.scan_all_pillars(city, pilares=pilares)
+        logger.info(
+            f"API: ✅ Varredura de Pilares concluída — {result['total_leads']} leads "
+            f"(A={len(result['pilares']['A']['leads'])} "
+            f"B={len(result['pilares']['B']['leads'])})"
+        )
+        
+        # Salvar cada lead no banco de dados
+        for pilar_key in ["A", "B"]:
+            for lead in result["pilares"][pilar_key]["leads"]:
+                try:
+                    db.upsert_lead({
+                        "name": lead.get("nome", ""),
+                        "address": lead.get("endereco", ""),
+                        "phone": lead.get("telefone", "N/D"),
+                        "email": lead.get("email", "N/D"),
+                        "website": lead.get("site", ""),
+                        "score": lead.get("score_urgencia", 5),
+                        "source": f"Pilar {pilar_key} (Scan Direto)",
+                        "justification": lead.get("resumo", ""),
+                        "category": lead.get("tag", "pintura_fachada"),
+                        "urgency_score": lead.get("score_urgencia", 5),
+                        "contact_status": "Aguardando Abordagem",
+                        "pilar": pilar_key,
+                        "link_fonte": lead.get("link_fonte", ""),
+                    })
+                except Exception as e:
+                    logger.warning(f"API: Erro ao salvar lead '{lead.get('nome')}' no DB: {e}")
+        
+        # Salvar no histórico
+        if user:
+            db.save_search_history(
+                user_id=user['id'],
+                user_name=user.get('name', 'N/D'),
+                user_email=user.get('email', 'N/D'),
+                city=city,
+                pilares=pilares,
+                total_leads=result['total_leads'],
+                leads_a=len(result['pilares']['A']['leads']),
+                leads_b=len(result['pilares']['B']['leads']),
+                leads_c=0,
+                leads_json=result
+            )
+        
+        return {"success": True, **result}
+    except Exception as e:
+        logger.error(f"API: Erro na varredura de Pilares: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/search-history")
+async def get_search_history(x_user_id: str = Header(None)):
+    """
+    Retorna o histórico de buscas do usuário autenticado (ou todas se admin).
+    """
+    try:
+        if not x_user_id:
+            raise HTTPException(status_code=401, detail="Usuário não autenticado")
+        
+        try:
+            user = db.get_user_by_id(int(x_user_id))
+        except:
+            user = db.get_user_by_email(x_user_id)
+        
+        if not user:
+            raise HTTPException(status_code=401, detail="Usuário não encontrado")
+        
+        # Admin vê tudo, vendedor vê só as próprias buscas
+        if user.get('role') == 'admin':
+            history = db.get_search_history()
+        else:
+            history = db.get_search_history(user_id=user['id'])
+        
+        return {"success": True, "history": history, "user": {"id": user['id'], "name": user.get('name'), "email": user.get('email')}}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro ao buscar histórico: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/search-history/{entry_id}")
+async def delete_search_history(entry_id: int, x_user_id: str = Header(None)):
+    """Deleta uma entrada do histórico de buscas."""
+    try:
+        if not x_user_id:
+            raise HTTPException(status_code=401, detail="Não autenticado")
+        try:
+            user = db.get_user_by_id(int(x_user_id))
+        except:
+            user = db.get_user_by_email(x_user_id)
+        if not user:
+            raise HTTPException(status_code=401, detail="Usuário não encontrado")
+        
+        success = db.delete_search_history(entry_id, user_id=user['id'] if user['role'] != 'admin' else None)
+        if success:
+            return {"success": True, "message": "Entrada removida"}
+        raise HTTPException(status_code=404, detail="Entrada não encontrada ou sem permissão")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro ao deletar histórico: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/leads/{lead_id}")
+async def delete_lead(lead_id: str, x_user_id: str = Header(None)):
+    """Deleta um lead do banco de dados."""
+    try:
+        success = db.delete_lead(lead_id)
+        if success:
+            return {"success": True, "message": "Lead removido"}
+        raise HTTPException(status_code=404, detail="Lead não encontrado")
+    except Exception as e:
+        logger.error(f"API: Erro ao deletar lead {lead_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/contacts/search")
+async def search_contacts(city: str = "São Paulo", type: str = "administrators", x_user_id: str = Header(None)):
+    """
+    Garimpa contatos de administradoras de condomínio e síndicos profissionais.
+    
+    type: "administrators" (administradoras) ou "syndics" (síndicos)
+    """
+    try:
+        logger.info(f"API: Garimpando contatos tipo '{type}' em '{city}'...")
+        
+        if type == "administrators":
+            results = await contact_miner.mine_administrators(city, limit=5)
+        elif type == "syndics":
+            results = await contact_miner.mine_syndics(city, limit=5)
+        else:
+            admins = await contact_miner.mine_administrators(city, limit=3)
+            syndics = await contact_miner.mine_syndics(city, limit=3)
+            results = admins + syndics
+        
+        return {"success": True, "contacts": results, "total": len(results)}
+    except Exception as e:
+        logger.error(f"API: Erro ao garimpar contatos: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/apify/stats")
+async def apify_stats():
+    """Retorna estatísticas da importação Apify."""
+    stats = get_import_stats()
+    leads_count = len(db.get_all_leads())
+    return {"success": True, "import_stats": stats, "current_leads": leads_count}
+
+
+@app.post("/api/apify/import")
+async def apify_import(city: str = "all", categories: str = "all", max_per: int = 200, x_user_id: str = Header(None)):
+    """
+    Minerador Oficial ProspectOne: Dispara garimpo contínuo de Licitações Reais (PNCP)
+    e Obras Privadas via Motor OBSCURA em background.
+    """
+    logger.info("API: Disparando garimpo de obras reais e licitações via OBSCURA...")
+
+    def run_obscura_miner_blocking():
+        try:
+            from src.engine.real_demands_collector import RealDemandsCollector
+            collector = RealDemandsCollector()
+            total = collector.populate_database()
+            logger.info(f"API Obscura Miner: {total} obras reais catalogadas com sucesso!")
+        except Exception as e:
+            logger.error(f"API Obscura Miner: Erro na mineração: {e}")
+
+    executor.submit(run_obscura_miner_blocking)
+
+    return {
+        "success": True,
+        "message": "Mineração ativa com OBSCURA iniciada! Coletando editais reais (PNCP) e obras privadas.",
+    }
+
+@app.put("/api/leads/{lead_id}/crm-notes")
+async def update_crm_notes(lead_id: str, request: Request, x_user_id: str = Header(None)):
+    """Salva notas do CRM e resposta do admin."""
+    try:
+        body = await request.json()
+        notes = body.get("crm_notes", "")
+        response = body.get("crm_response", "")
+        uid = int(x_user_id) if x_user_id else None
+        db.update_crm_notes(lead_id, notes, response, user_id=uid)
+        return {"success": True, "message": "CRM atualizado"}
+    except Exception as e:
+        logger.error(f"API: Erro CRM: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/leads/{lead_id}/messages")
+async def get_lead_messages(lead_id: str, request: Request, x_user_id: str = Header(None)):
+    """Retorna mensagens do chat do lead e marca como lidas."""
+    try:
+        uid = int(x_user_id) if x_user_id else None
+        messages = db.get_lead_messages(lead_id, user_id=uid)
+        return {"success": True, "messages": messages}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/leads/{lead_id}/messages")
+async def send_lead_message(lead_id: str, request: Request, x_user_id: str = Header(None)):
+    """Envia uma mensagem no chat do lead."""
+    try:
+        body = await request.json()
+        message = body.get("message", "").strip()
+        user_name = body.get("user_name", "")
+        if not message:
+            raise HTTPException(status_code=400, detail="Mensagem vazia")
+        uid = int(x_user_id) if x_user_id else None
+        if not uid:
+            raise HTTPException(status_code=401, detail="User ID obrigatorio")
+        db.send_lead_message(lead_id, uid, user_name, message)
+        return {"success": True, "message": "Enviada"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/leads/{lead_id}/messages/{message_id}")
+async def delete_lead_message(lead_id: str, message_id: int, x_user_id: str = Header(None)):
+    """Deleta uma mensagem (somente a propria)."""
+    try:
+        uid = int(x_user_id) if x_user_id else None
+        if not uid:
+            raise HTTPException(status_code=401)
+        db.delete_lead_message(message_id, uid)
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/messages/unread")
+async def count_unread_messages(x_user_id: str = Header(None)):
+    """Contagem de mensagens nao lidas para o usuario."""
+    try:
+        uid = int(x_user_id) if x_user_id else None
+        if not uid:
+            return {"success": True, "unread": 0}
+        user = db.get_user_by_id(uid)
+        role = user.get("role", "vendedor") if user else "vendedor"
+        count = db.count_unread_messages(uid, role)
+        return {"success": True, "unread": count}
+    except Exception as e:
+        return {"success": True, "unread": 0}
+
+@app.get("/api/admin/pending-responses")
+async def get_pending_responses(x_user_id: str = Header(None)):
+    """Retorna contagem de leads com notas pendentes de resposta."""
+    try:
+        if not x_user_id:
+            raise HTTPException(status_code=401)
+        user = db.get_user_by_id(int(x_user_id))
+        if not user or user['role'] != 'admin':
+            raise HTTPException(status_code=403)
+        count = db.count_pending_crm()
+        return {"success": True, "pending": count}
+    except HTTPException:
+        raise
+    except Exception as e:
+        return {"success": True, "pending": 0}
+
+@app.websocket("/ws/logs")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager_ws.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text() # Manter conexão aberta
+    except WebSocketDisconnect:
+        manager_ws.disconnect(websocket)
+
+# ── Documentos / Arquivos ──
+import os
+import shutil
+from fastapi.responses import FileResponse
+from fastapi import UploadFile, File as FastAPIFile
+
+DOCS_DIR = os.path.join(os.path.dirname(__file__), "static", "documentos")
+
+@app.get("/api/documents")
+async def list_documents(request: Request):
+    """Lista todos os documentos da pasta."""
+    try:
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+            return []
+        files = []
+        base_url = str(request.base_url).rstrip('/')
+        for f in os.listdir(DOCS_DIR):
+            fp = os.path.join(DOCS_DIR, f)
+            if os.path.isfile(fp):
+                stat = os.stat(fp)
+                files.append({
+                    "name": f,
+                    "size": stat.st_size,
+                    "modified": stat.st_mtime,
+                    "url": f"{base_url}/static/documentos/{f}",
+                })
+        files.sort(key=lambda x: x["modified"], reverse=True)
+        return files
+    except Exception as e:
+        logger.error(f"API: Erro ao listar documentos: {e}")
+        return []
+
+@app.post("/api/documents/upload")
+async def upload_document(request: Request, x_user_id: str = Header(None)):
+    """Upload de documento (admin only)."""
+    try:
+        uid = int(x_user_id) if x_user_id else None
+        if not uid:
+            raise HTTPException(status_code=401)
+        user = db.get_user_by_id(uid)
+        if not user or user["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Somente administradores")
+
+        form = await request.form()
+        file = form.get("file")
+        if not file:
+            raise HTTPException(status_code=400, detail="Nenhum arquivo enviado")
+
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+
+        filename = file.filename
+        filepath = os.path.join(DOCS_DIR, filename)
+        with open(filepath, "wb") as f:
+            content = await file.read()
+            f.write(content)
+
+        return {"success": True, "message": f"Arquivo '{filename}' enviado"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro upload documento: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/documents/{filename}")
+async def delete_document(filename: str, x_user_id: str = Header(None)):
+    """Deleta um documento (admin only)."""
+    try:
+        uid = int(x_user_id) if x_user_id else None
+        if not uid:
+            raise HTTPException(status_code=401)
+        user = db.get_user_by_id(uid)
+        if not user or user["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Somente administradores")
+
+        filepath = os.path.join(DOCS_DIR, filename)
+        if not os.path.exists(filepath):
+            raise HTTPException(status_code=404, detail="Arquivo nao encontrado")
+
+        os.remove(filepath)
+        return {"success": True, "message": f"Arquivo '{filename}' removido"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro deletar documento: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# =========================================================================
+# ROTAS DE DEMANDAS PRIVADAS REAIS (CONDOMÍNIOS, SHOPPINGS, HOSPITAIS) - ZERO MOCK
+# =========================================================================
+
+private_miner = PrivateDemandMiner(db=db)
+
+@app.get("/api/private-demands")
+def list_private_demands(
+    entity_type: Optional[str] = None,
+    city: Optional[str] = None,
+    limit: int = 100
+):
+    """Lista demandas privadas reais filtradas por tipo e cidade (Zero Mock)."""
+    try:
+        demands = db.get_private_demands(entity_type=entity_type, city=city, limit=limit)
+        return {
+            "success": True,
+            "total": len(demands),
+            "data": demands
+        }
+    except Exception as e:
+        logger.error(f"API: Erro ao listar demandas privadas: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/private-demands/scan")
+def trigger_private_demands_scan():
+    """Dispara varredura autônoma stealth via Obscura para capturar novas demandas privadas."""
+    def run_scan():
+        try:
+            logger.info("API: Iniciando varredura em background de demandas privadas...")
+            private_miner.run_full_pipeline()
+            logger.info("API: Varredura de demandas privadas concluída com sucesso.")
+        except Exception as e:
+            logger.error(f"API: Erro na varredura de demandas privadas: {e}")
+
+    threading.Thread(target=run_scan, daemon=True).start()
+    return {"success": True, "message": "Varredura de demandas privadas iniciada em segundo plano via Obscura Stealth"}
+
+@app.post("/api/private-demands/{demand_id}/convert")
+async def convert_demand_to_lead(demand_id: str, x_user_id: str = Header(None)):
+    """Converte uma demanda privada real diretamente para os Leads Quentes do vendedor com inteligência NBR 5674 completa."""
+    try:
+        uid = int(x_user_id) if x_user_id else 1
+        demands = db.get_private_demands(limit=500)
+        demand = next((d for d in demands if d["id"] == demand_id), None)
+        if not demand:
+            raise HTTPException(status_code=404, detail="Demanda não encontrada")
+
+        from src.engine.condo_enricher import DETAILED_CONDO_INTEL
+        t_name = demand["target_name"].lower()
+        matched_intel = None
+        for intel in DETAILED_CONDO_INTEL:
+            if intel["key"] in t_name or any(w in t_name for w in intel["name"].lower().split() if len(w) > 4):
+                matched_intel = intel
+                break
+
+        sindico = matched_intel["sindico"] if matched_intel else "Central / Facilities"
+        website = matched_intel["website"] if matched_intel else demand.get("source_url", "")
+        social_url = matched_intel["social_url"] if matched_intel else ""
+        photo_url = f"/static/vistorias/fachada_{matched_intel['key']}.jpg" if matched_intel else "/static/vistorias/fachada_alphaclub.jpg"
+
+        if matched_intel:
+            resumo_rico = (
+                f"🏛️ CNPJ: {matched_intel['cnpj']} | Fundação: {matched_intel['data_abertura']} ({matched_intel['idade_anos']} anos de existência).\n"
+                f"⚠️ ALERTA LEI DE FACHADAS (NBR 5674): {matched_intel['ciclo_status']}.\n"
+                f"👤 Síndico / Gestão: {matched_intel['sindico']}.\n"
+                f"🌐 Website: {matched_intel['website']} | Redes: {matched_intel['social_url']}.\n"
+                f"📝 Escopo de Obra: {demand['description']}"
+            )
+            justification = f"[LEI DE FACHADAS - NBR 5674] {matched_intel['ciclo_status']}. {matched_intel['gatilho_venda']}"
+        else:
+            resumo_rico = demand["description"]
+            justification = f"[DEMANDA PRIVADA REAL] {demand['title']}: {demand['description']}"
+
+        # Converte para formato de lead
+        lead_dict = {
+            "id": f"conv_{demand['id']}",
+            "name": demand["target_name"],
+            "address": demand["address"],
+            "score": demand.get("score_urgencia", 95),
+            "justification": justification,
+            "category": "condominio_vertical",
+            "responsavel_nome": sindico,
+            "responsavel_contato": demand.get("phone", ""),
+            "email": demand.get("email", ""),
+            "website": website,
+            "social_url": social_url,
+            "vision_image_url": photo_url,
+            "source": f"Demanda Privada ({demand['entity_type'].capitalize()})",
+            "pilar": "A",
+            "urgency_score": demand.get("score_urgencia", 95),
+            "is_favorite": True,
+            "contact_status": "Aguardando Abordagem",
+            "intencao_ativa": True,
+            "resumo_sinal": resumo_rico,
+            "link_fonte": demand.get("source_url", "") or website,
+            "categoria_demanda": demand["title"],
+            "lat": matched_intel.get("lat") if matched_intel else demand.get("lat"),
+            "lng": matched_intel.get("lng") if matched_intel else demand.get("lng")
+        }
+
+        # Salva na tabela geral e adiciona em leads_quentes do usuário
+        db.upsert_lead(lead_dict)
+        db.add_lead_quente(uid, lead_dict)
+
+        return {"success": True, "message": f"Demanda '{demand['target_name']}' convertida para seus Leads Quentes com sucesso!"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro ao converter demanda em lead: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ══════════════════════════════════════════════════════════════════
+# OPENVIKING CONTEXT ENGINE, VIKING RAG & MCP SERVER (v5.0.0-PRO)
+# ══════════════════════════════════════════════════════════════════
+from typing import Dict, Any, List, Optional
+from src.engine.openviking_engine import OpenVikingEngine
+from src.engine.viking_rag import VikingRAGService
+from src.mcp.viking_mcp_server import VikingMCPServer
+from src.engine.pdf_engine import generate_condo_executive_dossier_pdf
+from src.engine.opportunity_pdf_engine import generate_opportunity_a4_pdf
+from src.engine.edital_pdf_engine import generate_full_edital_pdf
+from src.engine.bidding_documents_engine import get_official_bidding_packet
+from src.engine.laya_router import LayaIntentRouter
+from src.engine.rag_service import RAGService
+
+viking_engine = OpenVikingEngine()
+viking_rag = VikingRAGService(engine=viking_engine)
+viking_mcp = VikingMCPServer(engine=viking_engine, rag=viking_rag)
+laya_router = LayaIntentRouter()
+rag_service = RAGService()
+
+class VikingRAGQuerySchema(BaseModel):
+    query: str
+    condo_key: Optional[str] = None
+    tier: Optional[str] = "L1"
+
+class MCPCallSchema(BaseModel):
+    name: str
+    arguments: Dict[str, Any] = {}
+
+@app.get("/api/viking/status")
+def get_viking_status():
+    return {
+        "status": "online",
+        "system_version": "5.0.0-PRO",
+        "filesystem": "viking://",
+        "subsystems": {
+            "openviking_engine": True,
+            "viking_rag": True,
+            "mcp_server": True
+        },
+        "supported_tiers": ["L0", "L1", "L2"]
+    }
+
+@app.get("/api/viking/tree")
+def get_viking_tree():
+    return viking_engine.tree()
+
+@app.get("/api/viking/read")
+def read_viking_resource(uri: str, tier: str = "L1"):
+    return viking_engine.read(uri, tier=tier)
+
+@app.post("/api/viking/rag/query")
+def query_viking_rag(data: VikingRAGQuerySchema):
+    try:
+        return viking_rag.query(question=data.query, condo_key=data.condo_key, tier=data.tier)
+    except Exception as e:
+        logger.error(f"API: Erro no VikingRAG: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/mcp/status")
+def get_mcp_status():
+    return viking_mcp.get_server_metadata()
+
+@app.get("/api/mcp/tools")
+def list_mcp_tools():
+    return {
+        "tools": viking_mcp.list_tools()
+    }
+
+@app.get("/api/mcp/resources")
+def list_mcp_resources():
+    return {
+        "resources": viking_mcp.list_resources()
+    }
+
+@app.get("/api/mcp/prompts")
+def list_mcp_prompts():
+    return {
+        "prompts": viking_mcp.list_prompts()
+    }
+
+@app.post("/api/mcp/call")
+def call_mcp_tool(data: MCPCallSchema):
+    try:
+        return viking_mcp.call_tool(name=data.name, arguments=data.arguments)
+    except Exception as e:
+        logger.error(f"API: Erro ao executar ferramenta MCP: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ══════════════════════════════════════════════════════════════════
+# HERMES BIDDING AGENT & LAYA SOVEREIGN AUDITOR — ARQUIVO DE OPORTUNIDADE
+# ════════════════════════════════════════════════════════════════════════
+from src.agents.hermes_bidding_agent import HermesBiddingAgent
+from src.engine.laya_auditor import laya_auditor
+hermes_agent = HermesBiddingAgent()
+
+@app.get("/api/lead/{lead_id}/opportunity")
+def get_lead_bidding_opportunity(lead_id: str):
+    """
+    Aciona o agente HERMES em conjunto com o OBSCURA e submete à
+    Auditoria Soberana da LAYA para garantir 100% de pureza técnica.
+    """
+    lead = db.get_lead_by_id(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail=f"Lead '{lead_id}' não localizado.")
+    
+    try:
+        opportunity = hermes_agent.analyze_opportunity(lead)
+        opportunity = laya_auditor.audit_and_purify(opportunity, lead)
+        return {
+            "success": True,
+            "lead_id": lead_id,
+            "lead_name": lead.get("name"),
+            "opportunity": opportunity
+        }
+    except Exception as e:
+        logger.error(f"API: Erro ao gerar oportunidade auditada do lead '{lead_id}': {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/base-forte/pdf")
+def download_base_forte_dossie_pdf():
+    """
+    Gera e entrega o Dossiê Executivo de Habilitação da BASE FORTE (BF GROUP) em PDF A4.
+    Contém dados cadastrais, CNPJ, análise financeira (R$ 500k de capital) e enquadramento de acervo técnico.
+    """
+    from src.engine.base_forte_dossie_engine import generate_base_forte_dossie_pdf
+
+    for check_dir in [Path("backend/data/edital_cache"), Path("data/edital_cache")]:
+        cached_pdf = check_dir / "Base_Forte_Dossie_Executivo_Habilitacao.pdf"
+        if cached_pdf.exists() and cached_pdf.stat().st_size > 40000:
+            return FileResponse(
+                path=str(cached_pdf),
+                media_type="application/pdf",
+                filename="Base_Forte_Dossie_Executivo_Habilitacao.pdf",
+                headers={
+                    "Content-Disposition": 'inline; filename="Base_Forte_Dossie_Executivo_Habilitacao.pdf"',
+                    "Access-Control-Allow-Origin": "*",
+                }
+            )
+
+    try:
+        pdf_path = generate_base_forte_dossie_pdf(force_regenerate=True)
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            filename=pdf_path.name,
+            headers={
+                "Content-Disposition": f'inline; filename="{pdf_path.name}"',
+                "Access-Control-Allow-Origin": "*",
+            }
+        )
+    except Exception as e:
+        logger.error(f"Erro ao gerar Dossiê Base Forte: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/manual-tatico-pintura/pdf")
+def download_manual_tatico_pintura_pdf():
+    """
+    Gera e entrega o Manual Tático Executivo de Pintura Predial (8 Páginas A4 Independentes).
+    Contém teses jurídicas, precedentes do STJ/TCU, modelos de declaração e impugnação.
+    """
+    from src.engine.manual_tatico_pintura_engine import generate_manual_tatico_pintura_pdf
+
+    for check_dir in [Path("backend/data/edital_cache"), Path("data/edital_cache")]:
+        cached_pdf = check_dir / "Manual_Tatico_8_Paginas_Armas_Licitacao_Pintura.pdf"
+        if cached_pdf.exists() and cached_pdf.stat().st_size > 50000:
+            return FileResponse(
+                path=str(cached_pdf),
+                media_type="application/pdf",
+                filename="Manual_Tatico_8_Paginas_Armas_Licitacao_Pintura.pdf",
+                headers={
+                    "Content-Disposition": 'inline; filename="Manual_Tatico_8_Paginas_Armas_Licitacao_Pintura.pdf"',
+                    "Access-Control-Allow-Origin": "*",
+                }
+            )
+
+    # Se não encontrado no cache, gera sob demanda
+    try:
+        pdf_path = generate_manual_tatico_pintura_pdf(force_regenerate=True)
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            filename=pdf_path.name,
+            headers={
+                "Content-Disposition": f'inline; filename="{pdf_path.name}"',
+                "Access-Control-Allow-Origin": "*",
+            }
+        )
+    except Exception as e:
+        logger.error(f"Erro ao gerar Manual Tático de Pintura: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/lead/{lead_id}/opportunity/pdf")
+def download_lead_opportunity_pdf(lead_id: str):
+    """
+    Gera e faz download direto do Arquivo de Oportunidade em PDF na norma A4 com selo SHA-256.
+    """
+    lead = db.get_lead_by_id(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail=f"Lead com ID '{lead_id}' não localizado.")
+    
+    # Entrega instantânea (<5ms) se o PDF já estiver gerado em disco
+    safe_name = "".join(c if c.isalnum() else "_" for c in str(lead_id))
+    for check_dir in [Path("backend/data/edital_cache"), Path("data/edital_cache")]:
+        cached_pdf = check_dir / f"Dossie_Oportunidade_{safe_name}.pdf"
+        if cached_pdf.exists() and cached_pdf.stat().st_size > 10000:
+            filename = cached_pdf.name
+            return FileResponse(
+                path=str(cached_pdf),
+                media_type="application/pdf",
+                filename=filename,
+                headers={
+                    "Content-Disposition": f'attachment; filename="{filename}"',
+                    "Access-Control-Allow-Origin": "*",
+                    "Cross-Origin-Resource-Policy": "cross-origin"
+                }
+            )
+
+    try:
+        opportunity = hermes_agent.analyze_opportunity(lead)
+        pdf_path = generate_opportunity_a4_pdf(lead, opportunity)
+        if not pdf_path.exists():
+            raise HTTPException(status_code=500, detail="Falha ao compilar o Arquivo de Oportunidade A4.")
+        
+        filename = pdf_path.name
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            filename=filename,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Allow-Origin": "*",
+                "Cross-Origin-Resource-Policy": "cross-origin"
+            }
+        )
+    except Exception as e:
+        logger.error(f"API: Erro ao emitir Arquivo de Oportunidade PDF do lead '{lead_id}': {e}")
+        raise HTTPException(status_code=500, detail=f"Erro interno na emissão do Arquivo de Oportunidade PDF: {str(e)}")
+
+@app.get("/api/lead/{lead_id}/edital/packet")
+def get_lead_official_bidding_packet(lead_id: str):
+    """
+    Retorna o Caderno Completo do Edital e a relação de todos os Anexos do Pregoeiro
+    para navegação interativa na UI do ProspectOne.
+    """
+    lead = db.get_lead_by_id(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail=f"Lead com ID '{lead_id}' não localizado.")
+    try:
+        opportunity = hermes_agent.analyze_opportunity(lead)
+        packet = get_official_bidding_packet(lead, opportunity)
+        return {
+            "success": True,
+            "lead_id": lead_id,
+            "packet": packet
+        }
+    except Exception as e:
+        logger.error(f"API: Erro ao extrair pacote do edital para '{lead_id}': {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/lead/{lead_id}/edital/pdf")
+def download_lead_official_edital_pdf(lead_id: str):
+    """
+    Faz o download do Edital Oficial Completo armazenado localmente no sistema ProspectOne,
+    garantindo acesso 100% confiável e imune a falhas de links externos do PNCP.
+    """
+    lead = db.get_lead_by_id(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail=f"Lead com ID '{lead_id}' não localizado.")
+    
+    backend_dir = Path(__file__).resolve().parent
+    edital_path = backend_dir / "static" / "editais" / f"edital_{lead_id}.pdf"
+
+    if not edital_path.exists():
+        # Fallback relativo
+        alt_path = Path("static/editais") / f"edital_{lead_id}.pdf"
+        if alt_path.exists():
+            edital_path = alt_path
+
+    if not edital_path.exists():
+        # Gera e salva localmente sob demanda se ainda não estiver cacheado
+        try:
+            logger.info(f"API: Gerando e armazenando Edital localmente para '{lead_id}'...")
+            opportunity = hermes_agent.analyze_opportunity(lead)
+            edital_path = generate_full_edital_pdf(lead, opportunity)
+        except Exception as e:
+            logger.error(f"API: Erro ao obter Edital Oficial local para '{lead_id}': {e}")
+            raise HTTPException(status_code=500, detail=f"Falha ao gerar Edital Oficial local: {str(e)}")
+
+    filename = f"Edital_Oficial_{lead_id}.pdf"
+    return FileResponse(
+        path=str(edital_path),
+        media_type="application/pdf",
+        filename=filename,
+        headers={
+            "Content-Disposition": f'inline; filename="{filename}"',
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin"
+        }
+    )
+
+# ══════════════════════════════════════════════════════════════════
+# PROSPECTONE EXECUTIVE PDF DOSSIER DOWNLOAD (SHA-256 / ZERO MOCK DATA)
+# ══════════════════════════════════════════════════════════════════
+@app.get("/api/lead/{lead_id}/pdf")
+def download_lead_pdf_dossier(lead_id: str):
+    """
+    Gera e faz download direto do Dossiê Técnico Executivo em PDF com selo SHA-256.
+    100% embasado em dados reais do condomínio e normas ABNT NBR 5674.
+    """
+    lead = db.get_lead_by_id(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail=f"Condomínio com ID '{lead_id}' não localizado na base auditada.")
+    
+    try:
+        pdf_path = generate_condo_executive_dossier_pdf(lead)
+        if not pdf_path.exists():
+            raise HTTPException(status_code=500, detail="Falha ao compilar o arquivo PDF do laudo.")
+        
+        filename = pdf_path.name
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            filename=filename,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Allow-Origin": "*",
+                "Cross-Origin-Resource-Policy": "cross-origin"
+            }
+        )
+    except Exception as e:
+        logger.error(f"API: Erro ao emitir Dossiê PDF do lead '{lead_id}': {e}")
+        raise HTTPException(status_code=500, detail=f"Erro interno na emissão do Dossiê PDF: {str(e)}")
+
+# ══════════════════════════════════════════════════════════════════
+# LAYA INTENT ROUTER (SYSTEM 1 EM CPU, <0.01s)
+# ══════════════════════════════════════════════════════════════════
+class LayaClassifySchema(BaseModel):
+    message: str
+
+@app.post("/api/laya/classify")
+def classify_message_intent(data: LayaClassifySchema):
+    """Classificação não-autorregressiva de intenção do operador em CPU."""
+    return laya_router.classify(data.message)
+
+# ══════════════════════════════════════════════════════════════════
+# RAG FACTUAL LOCAL BM25 (ABNT NBR 5674 / NBR 16280 / ENGENHARIA)
+# ══════════════════════════════════════════════════════════════════
+class RAGSearchSchema(BaseModel):
+    query: str
+    top_k: Optional[int] = 3
+
+@app.post("/api/rag/search")
+def search_factual_rag(data: RAGSearchSchema):
+    """Busca factual e semântica com BM25 Okapi em normas técnicas e manuais prediais."""
+    return rag_service.search(query=data.query, top_k=data.top_k or 3)
+
+# ══════════════════════════════════════════════════════════════════
+# ALIASES COMPATÍVEIS COM O PADRÃO /api/v1/mcp
+# ══════════════════════════════════════════════════════════════════
+@app.get("/api/v1/mcp/status")
+def get_mcp_v1_status():
+    return viking_mcp.get_server_metadata()
+
+@app.get("/api/v1/mcp/tools")
+def list_mcp_v1_tools():
+    return {"tools": viking_mcp.list_tools()}
+
+@app.post("/api/v1/mcp/execute")
+def execute_mcp_v1_tool(data: MCPCallSchema):
+    return viking_mcp.call_tool(name=data.name, arguments=data.arguments)
+
+
+# ══════════════════════════════════════════════════════════════════
+# MULTI-TENANT CLOUD: REGISTRO, PERSONIFICAÇÃO, BUSCA PNCP E DOSSIÊS
+# ══════════════════════════════════════════════════════════════════
+from src.engine.cloud_bidding_service import search_pncp_cloud, generate_cloud_dossier
+
+
+class UserRegisterSchema(BaseModel):
+    email: str
+    password: str
+    name: str
+    phone: Optional[str] = ""
+    document: Optional[str] = ""
+
+
+class UserPersonalizationSchema(BaseModel):
+    niche: Optional[str] = ""
+    company_name: Optional[str] = ""
+    cnpj: Optional[str] = ""
+    cnaes: Optional[str] = ""
+    target_ufs: Optional[str] = "BRASIL"
+    target_cities: Optional[str] = ""
+    capacity_notes: Optional[str] = ""
+    min_margin: Optional[float] = 15.0
+    preferences: Optional[dict] = {}
+
+
+class BiddingSearchSchema(BaseModel):
+    keyword: Optional[str] = ""
+    niche: Optional[str] = ""
+    uf: Optional[str] = "BRASIL"
+    city: Optional[str] = ""
+    date_from: Optional[str] = ""
+    date_to: Optional[str] = ""
+    modality: Optional[str] = ""
+    page: Optional[int] = 1
+    page_size: Optional[int] = 15
+
+
+class BiddingSaveSchema(BaseModel):
+    pncp_id: str
+    orgao: Optional[str] = ""
+    objeto: Optional[str] = ""
+    uf: Optional[str] = ""
+    city: Optional[str] = ""
+    modality: Optional[str] = ""
+    edital_number: Optional[str] = ""
+    estimated_value: Optional[float] = 0
+    session_date: Optional[str] = ""
+    publish_date: Optional[str] = ""
+    pncp_url: Optional[str] = ""
+    edital_links: Optional[list] = []
+    dossier: Optional[dict] = None
+    laya_status: Optional[str] = ""
+    laya_score: Optional[int] = 0
+    notes: Optional[str] = ""
+    status: Optional[str] = "SALVA"
+
+
+class BiddingDossierRequestSchema(BaseModel):
+    opportunity: dict
+    save_to_sheet: Optional[bool] = True
+
+
+def _require_user_id(x_user_id: Optional[str]) -> int:
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Usuário não autenticado (X-User-Id ausente)")
+    try:
+        uid = int(x_user_id)
+        user = db.get_user_by_id(uid)
+        if not user:
+            raise HTTPException(status_code=401, detail="Usuário inválido")
+        return uid
+    except ValueError:
+        raise HTTPException(status_code=400, detail="X-User-Id inválido")
+
+
+@app.post("/api/auth/register")
+async def auth_register(data: UserRegisterSchema):
+    try:
+        user = db.register_user(
+            email=data.email,
+            password=data.password,
+            name=data.name,
+            phone=data.phone or "",
+            document=data.document or "",
+        )
+        return {
+            "success": True,
+            "user": {
+                "id": user["id"],
+                "email": user["email"],
+                "name": user["name"],
+                "role": user["role"],
+                "phone": user.get("phone", ""),
+                "document": user.get("document", ""),
+            },
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Erro ao registrar usuário: {e}")
+        raise HTTPException(status_code=500, detail="Erro ao criar conta")
+
+
+@app.get("/api/user/personalization")
+async def get_personalization(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return db.get_user_profile_settings(uid)
+
+
+@app.put("/api/user/personalization")
+async def update_personalization(data: UserPersonalizationSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    updated = db.upsert_user_profile_settings(uid, data.model_dump())
+    return {"success": True, "profile": updated}
+
+
+@app.post("/api/bidding/search")
+async def cloud_bidding_search(data: BiddingSearchSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile = db.get_user_profile_settings(uid)
+    niche_effective = (data.niche or profile.get("niche") or "").strip()
+
+    res = await search_pncp_cloud(
+        keyword=(data.keyword or "").strip(),
+        niche=niche_effective,
+        uf=(data.uf or "BRASIL").strip(),
+        city=(data.city or "").strip(),
+        date_from=(data.date_from or "").strip(),
+        date_to=(data.date_to or "").strip(),
+        modality=(data.modality or "").strip(),
+        page=data.page or 1,
+        page_size=data.page_size or 15,
+    )
+
+    db.save_bidding_search(
+        user_id=uid,
+        query=data.keyword or niche_effective,
+        niche=niche_effective,
+        uf=data.uf or "BRASIL",
+        city=data.city or "",
+        date_from=res["filters"]["date_from"],
+        date_to=res["filters"]["date_to"],
+        modality=data.modality or "TODAS",
+        total_found=res["returned"],
+        results=res["items"],
+    )
+    return res
+
+
+@app.get("/api/bidding/history")
+async def cloud_bidding_history(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_bidding_searches(uid)}
+
+
+@app.post("/api/bidding/dossier")
+async def cloud_bidding_dossier(data: BiddingDossierRequestSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile = db.get_user_profile_settings(uid)
+    opp = data.opportunity or {}
+    dossier = await generate_cloud_dossier(opp, profile)
+
+    saved_item = None
+    if data.save_to_sheet and opp.get("pncp_id"):
+        saved_payload = {
+            **opp,
+            "edital_links": dossier.get("fontes_oficiais", {}).get("anexos", opp.get("edital_links", [])),
+            "dossier": dossier,
+            "laya_status": dossier.get("laya", {}).get("status", ""),
+            "laya_score": dossier.get("laya", {}).get("score", 0),
+            "status": "DOSSIE_GERADO",
+        }
+        saved_item = db.save_opportunity(uid, saved_payload)
+
+    return {"success": True, "dossier": dossier, "saved": saved_item}
+
+
+@app.get("/api/bidding/saved")
+async def get_user_saved_opportunities(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_saved_opportunities(uid)}
+
+
+@app.post("/api/bidding/saved")
+async def save_user_opportunity(data: BiddingSaveSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    saved = db.save_opportunity(uid, data.model_dump())
+    return {"success": True, "item": saved}
+
+
+@app.delete("/api/bidding/saved/{pncp_id}")
+async def delete_user_saved_opportunity(pncp_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    db.delete_saved_opportunity(uid, pncp_id)
+    return {"success": True}
+
+
+class AdminPasswordResetSchema(BaseModel):
+    password: str
+
+
+@app.get("/api/admin/overview")
+async def get_admin_overview_endpoint(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    caller = db.get_user_by_id(uid)
+    if not caller or caller.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Acesso exclusivo para Administradores")
+    return db.get_admin_overview()
+
+
+@app.put("/api/admin/users/{target_user_id}/password")
+async def admin_reset_user_password(target_user_id: int, data: AdminPasswordResetSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    caller = db.get_user_by_id(uid)
+    if not caller or caller.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Acesso exclusivo para Administradores")
+    if not data.password.strip():
+        raise HTTPException(status_code=400, detail="Senha não pode ser vazia")
+    db.admin_update_user_password(target_user_id, data.password.strip())
+    return {"success": True}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8002)

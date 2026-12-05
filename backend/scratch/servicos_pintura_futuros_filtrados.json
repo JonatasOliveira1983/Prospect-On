@@ -1,0 +1,842 @@
+[
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Sorocaba",
+    "orgao": "UNIVERSIDADE ESTADUAL PAULISTA JULIO DE MESQUITA FILHO",
+    "objeto": "contratação de serviços de pintura predial",
+    "data": "2026-11-28T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "48031918000124-1-003393/2026",
+      "orgao": "UNIVERSIDADE ESTADUAL PAULISTA JULIO DE MESQUITA FILHO",
+      "municipio": "Sorocaba",
+      "objeto": "CONTRATAÇÃO DE SERVIÇOS DE PINTURA PREDIAL",
+      "valor_estimado": 132485.1,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-28T09:00:00",
+      "dias_restantes": 12,
+      "link_pncp": "https://pncp.gov.br/app/editais/48031918000124-1-003393/2026"
+    }
+  },
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Rio Grande da Serra",
+    "orgao": "CAMARA MUNICIPAL DE RIO GRANDE DA SERRA",
+    "objeto": "contratação de empresa especializada para prestação de serviços de pintura predial interna e externa, impermeabilização completa da cobertura e serviços correlatos de manutenção predial com fornecimento de materiais, equipamentos, ferramentas, mão de obra especializada.",
+    "data": "2026-11-24T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "53720785000133-1-000005/2026",
+      "orgao": "CAMARA MUNICIPAL DE RIO GRANDE DA SERRA",
+      "municipio": "Rio Grande da Serra",
+      "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE PINTURA PREDIAL INTERNA E EXTERNA, IMPERMEABILIZAÇÃO COMPLETA DA COBERTURA E SERVIÇOS CORRELATOS DE MANUTENÇÃO PREDIAL COM FORNECIMENTO DE MATERIAIS, EQUIPAMENTOS, FERRAMENTAS, MÃO DE OBRA ESPECIALIZADA.",
+      "valor_estimado": 276182.77,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-24T09:00:00",
+      "dias_restantes": 8,
+      "link_pncp": "https://pncp.gov.br/app/editais/53720785000133-1-000005/2026"
+    }
+  },
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Colina",
+    "orgao": "MUNICIPIO DE COLINA",
+    "objeto": "contratação de empresa para execução de obra de reforma e pintura da unidade de saude da familia \"sydnei fereira da costa\" localizada no bairro nosso teto, neste municiípio, em atendimento a emenda impositiva nº 52/2025 - câmara municipal",
+    "data": "2026-11-25T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "45291234000173-1-000172/2026",
+      "orgao": "MUNICIPIO DE COLINA",
+      "municipio": "Colina",
+      "objeto": "CONTRATAÇÃO DE EMPRESA PARA EXECUÇÃO DE OBRA DE REFORMA E PINTURA DA UNIDADE DE SAUDE DA FAMILIA \"SYDNEI FEREIRA DA COSTA\" LOCALIZADA NO BAIRRO NOSSO TETO, NESTE MUNICIÍPIO, EM ATENDIMENTO A EMENDA IMPOSITIVA Nº 52/2025 - CÂMARA MUNICIPAL",
+      "valor_estimado": 100000.0,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/45291234000173-1-000172/2026"
+    }
+  },
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Santa Cruz do Rio Pardo",
+    "orgao": "CODESAN - SERVICOS E OBRAS",
+    "objeto": "aquisicao de material pintura para antigo senai",
+    "data": "2026-11-27T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "60344157000166-1-000045/2026",
+      "orgao": "CODESAN - SERVICOS E OBRAS",
+      "municipio": "Santa Cruz do Rio Pardo",
+      "objeto": "AQUISICAO DE MATERIAL PINTURA PARA ANTIGO SENAI",
+      "valor_estimado": 3070.02,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-27T09:00:00",
+      "dias_restantes": 11,
+      "link_pncp": "https://pncp.gov.br/app/editais/60344157000166-1-000045/2026"
+    }
+  },
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Porto Ferreira",
+    "orgao": "MUNICIPIO DE PORTO FERREIRA",
+    "objeto": "aquisição de material de pintura",
+    "data": "2026-11-25T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "45339363000194-1-000361/2026",
+      "orgao": "MUNICIPIO DE PORTO FERREIRA",
+      "municipio": "Porto Ferreira",
+      "objeto": "Aquisição de material de pintura",
+      "valor_estimado": 4770.0,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/45339363000194-1-000361/2026"
+    }
+  },
+  {
+    "source": "10_oportunidades_base_forte_vigentes.json",
+    "cidade": "Marília",
+    "orgao": "SAO PAULO SECRETARIA DA ADMINISTRACAO PENITENCIARIA",
+    "objeto": "material de pinturas e tintas",
+    "data": "2026-11-28T09:00:00",
+    "valor": 0,
+    "raw": {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "96291141000180-1-007904/2026",
+      "orgao": "SAO PAULO SECRETARIA DA ADMINISTRACAO PENITENCIARIA",
+      "municipio": "Marília",
+      "objeto": "Material de pinturas e tintas",
+      "valor_estimado": 35999.5,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-28T09:00:00",
+      "dias_restantes": 12,
+      "link_pncp": "https://pncp.gov.br/app/editais/96291141000180-1-007904/2026"
+    }
+  },
+  {
+    "source": "live_pregoes_sp_metro.json",
+    "cidade": "",
+    "orgao": "",
+    "objeto": "contratação de empresa especializada para a prestação de serviços continuados de limpeza, conservação predial, copeiragem, garçonaria, desinsetização, descupinização e desratização, com dedicação exclusiva de mão de obra, bem como da prestação, sob demanda, de serviços especializados de limpeza e higienização de áreas acarpetadas, a serem executados nas dependências da procuradoria da república no estado de são paulo (pr/sp) e das procuradorias da república nos municípios (prms) vinculadas",
+    "data": "2026-11-24T10:00:00",
+    "valor": 4545027.51,
+    "raw": {
+      "valorTotalHomologado": null,
+      "orgaoEntidade": {
+        "cnpj": "26989715000102",
+        "razaoSocial": "MINISTERIO PUBLICO DA UNIAO",
+        "poderId": "E",
+        "esferaId": "F"
+      },
+      "dataInclusao": "2026-10-27T12:28:39",
+      "dataAtualizacao": "2026-11-04T13:48:16",
+      "numeroControlePNCP": "26989715000102-1-001745/2026",
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=20004905000382026",
+      "linkProcessoEletronico": "https://apps.mpf.mp.br/apps/r/transparencia/sa_transparencia/licitacao?p204_id_licitacao=16351",
+      "justificativaPresencial": null,
+      "srp": false,
+      "anoCompra": 2026,
+      "sequencialCompra": 1745,
+      "emendaParlamentar": null,
+      "numeroCompra": "38",
+      "processo": "1.34.001.001366/2026-08",
+      "objetoCompra": "Contratação de empresa especializada para a prestação de serviços continuados de limpeza, conservação predial, copeiragem, garçonaria, desinsetização, descupinização e desratização, com dedicação exclusiva de mão de obra, bem como da prestação, sob demanda, de serviços especializados de limpeza e higienização de áreas acarpetadas, a serem executados nas dependências da Procuradoria da República no Estado de São Paulo (PR/SP) e das Procuradorias da República nos Municípios (PRMs) vinculadas",
+      "informacaoComplementar": null,
+      "dataAberturaProposta": "2026-11-06T08:00:00",
+      "dataEncerramentoProposta": "2026-11-24T10:00:00",
+      "dataPublicacaoPncp": "2026-10-27T12:28:39",
+      "dataAtualizacaoGlobal": "2026-11-04T13:48:16",
+      "unidadeOrgao": {
+        "ufNome": "São Paulo",
+        "ufSigla": "SP",
+        "municipioNome": "São Paulo",
+        "codigoUnidade": "200049",
+        "nomeUnidade": "PROCURADORIA DA REPUBLICA - SP",
+        "codigoIbge": "3550308"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 28, I",
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "codigo": 1
+      },
+      "valorTotalEstimado": 4545027.51,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "fontesOrcamentarias": [
+        {
+          "codigo": 4,
+          "nome": "Federal",
+          "descricao": "Recurso orçamentário federal disponível e devidamente vinculado à despesa que será realizada.",
+          "dataInclusao": "2026-10-27T12:28:39"
+        }
+      ],
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "usuarioNome": "Compras.gov.br"
+    }
+  },
+  {
+    "source": "mais_5_confirmadas.json",
+    "cidade": "São Paulo",
+    "orgao": "PMSP - SÃO PAULO TRANSPORTE S/A",
+    "objeto": "contratação de empresas para o fornecimento de materiais para pintura para manutenção preventiva e corretiva dos edifícios da são paulo transporte s.a.",
+    "data": "2026-11-25T09:00:00",
+    "valor": 0,
+    "raw": {
+      "id_pncp": "60498417000158-1-000019/2026",
+      "orgao": "PMSP - SÃO PAULO TRANSPORTE S/A",
+      "municipio": "São Paulo",
+      "objeto": "CONTRATAÇÃO DE EMPRESAS PARA O FORNECIMENTO DE MATERIAIS PARA PINTURA PARA MANUTENÇÃO PREVENTIVA E CORRETIVA DOS EDIFÍCIOS DA SÃO PAULO TRANSPORTE S.A.",
+      "valor_estimado": 0.01,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/60498417000158-1-000019/2026"
+    }
+  },
+  {
+    "source": "mais_5_confirmadas.json",
+    "cidade": "Recife",
+    "orgao": "UNIVERSIDADE FEDERAL RURAL DE PERNAMBUCO",
+    "objeto": "contratação de empresa para realização de reforma da coberta, recuperação e pintura do prédio de caprinos - sede dois irmãos",
+    "data": "2026-11-24T09:00:00",
+    "valor": 0,
+    "raw": {
+      "id_pncp": "24416174000106-1-000095/2026",
+      "orgao": "UNIVERSIDADE FEDERAL RURAL DE PERNAMBUCO",
+      "municipio": "Recife",
+      "objeto": "Contratação de empresa para realização de reforma da coberta, recuperação e pintura do prédio de caprinos - sede Dois Irmãos",
+      "valor_estimado": 337516.74,
+      "modalidade": "Concorrência - Eletrônica",
+      "data_disputa": "2026-11-24T09:00:00",
+      "dias_restantes": 8,
+      "link_pncp": "https://pncp.gov.br/app/editais/24416174000106-1-000095/2026"
+    }
+  },
+  {
+    "source": "mais_5_confirmadas.json",
+    "cidade": "Florianópolis",
+    "orgao": "CONSELHO REGIONAL DE CONTABILIDADE DE SANTA CATARINA",
+    "objeto": "contratação de empresa especializada para execução dos serviços de limpeza/lavação e pintura da fachada do crcsc",
+    "data": "2026-11-28T09:00:00",
+    "valor": 0,
+    "raw": {
+      "id_pncp": "83901983000164-1-000054/2026",
+      "orgao": "CONSELHO REGIONAL DE CONTABILIDADE DE SANTA CATARINA",
+      "municipio": "Florianópolis",
+      "objeto": "Contratação de empresa especializada para execução dos serviços de limpeza/lavação e pintura da fachada do CRCSC",
+      "valor_estimado": 71466.67,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-28T09:00:00",
+      "dias_restantes": 12,
+      "link_pncp": "https://pncp.gov.br/app/editais/83901983000164-1-000054/2026"
+    }
+  },
+  {
+    "source": "mod6_future_sp.json",
+    "cidade": "",
+    "orgao": "",
+    "objeto": "contratação de empresa para prestação de serviços de limpeza, asseio, conservação predial, incluindo algumas funções de copa e limpeza de vidros para a sede da câmara municipal de guararema., para o período de 12 meses.",
+    "data": "2026-12-12T08:00:00",
+    "valor": 81800.04,
+    "raw": {
+      "valorTotalHomologado": 43990.0,
+      "orgaoEntidade": {
+        "cnpj": "58485897000170",
+        "razaoSocial": "GUARAREMA CAMARA MUNICIPAL",
+        "poderId": "L",
+        "esferaId": "M"
+      },
+      "dataInclusao": "2025-12-19T09:51:24",
+      "dataAtualizacao": "2025-12-19T09:51:24",
+      "anoCompra": 2025,
+      "srp": false,
+      "sequencialCompra": 39,
+      "emendaParlamentar": null,
+      "numeroCompra": "1",
+      "processo": "PC 000036/2025",
+      "objetoCompra": "Contratação de empresa para prestação de serviços de limpeza, asseio, conservação predial, incluindo algumas funções de copa e limpeza de vidros para a sede da Câmara Municipal de Guararema., para o período de 12 meses.",
+      "informacaoComplementar": null,
+      "dataAberturaProposta": "2025-12-20T08:00:00",
+      "dataEncerramentoProposta": "2026-12-12T08:00:00",
+      "dataPublicacaoPncp": "2025-12-19T09:51:24",
+      "dataAtualizacaoGlobal": "2026-03-03T21:31:09",
+      "unidadeOrgao": {
+        "ufNome": "São Paulo",
+        "ufSigla": "SP",
+        "municipioNome": "Guararema",
+        "nomeUnidade": "GERAL",
+        "codigoUnidade": "2",
+        "codigoIbge": "3518305"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 28, I",
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "codigo": 1
+      },
+      "linkSistemaOrigem": "https://portal.guararema.sp.gov.br/portal-transparencia/licitacoes/processo/12468",
+      "linkProcessoEletronico": null,
+      "justificativaPresencial": null,
+      "numeroControlePNCP": "58485897000170-1-000039/2025",
+      "valorTotalEstimado": 81800.04,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "fontesOrcamentarias": [],
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "usuarioNome": "EMBRAS - EMPRESA BRASILEIRA DE TECNOLOGIA LTDA"
+    }
+  },
+  {
+    "source": "mod6_future_sp.json",
+    "cidade": "",
+    "orgao": "",
+    "objeto": "contratação de serviços de limpeza, asseio e conservação predial com fornecimento de mão de obra, saneantes domissanitários, materiais e equipamentos de limpeza, material de higiene (sacos de lixo), armazenamento, e sistema de gestão e monitoramento dos serviços executados para os campi de campinas e paulínia",
+    "data": "2026-11-25T09:00:00",
+    "valor": 0,
+    "raw": {
+      "valorTotalHomologado": null,
+      "orgaoEntidade": {
+        "cnpj": "46068425000133",
+        "razaoSocial": "UNIVERSIDADE ESTADUAL DE CAMPINAS",
+        "poderId": "E",
+        "esferaId": "E"
+      },
+      "dataInclusao": "2026-06-29T07:15:23",
+      "dataAtualizacao": "2026-11-03T07:01:04",
+      "anoCompra": 2026,
+      "srp": false,
+      "sequencialCompra": 1252,
+      "emendaParlamentar": null,
+      "numeroCompra": "90266",
+      "processo": "01-P-4800/2026",
+      "objetoCompra": "Contratação de serviços de limpeza, asseio e conservação predial com fornecimento de mão de obra, saneantes domissanitários, materiais e equipamentos de limpeza, material de higiene (sacos de lixo), armazenamento, e sistema de gestão e monitoramento dos serviços executados para os campi de Campinas e Paulínia",
+      "informacaoComplementar": " Para as respostas de esclarecimentos e impugnações deste edital acesse o link: https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=quadro-informativo&compra=45016105902662026",
+      "dataAberturaProposta": "2026-11-03T08:30:00",
+      "dataEncerramentoProposta": "2026-11-25T09:00:00",
+      "dataPublicacaoPncp": "2026-06-29T07:15:23",
+      "dataAtualizacaoGlobal": "2026-11-03T07:01:13",
+      "unidadeOrgao": {
+        "ufNome": "São Paulo",
+        "ufSigla": "SP",
+        "municipioNome": "Campinas",
+        "nomeUnidade": "ESP-UNIVERSIDADE ESTADUAL DE CAMPINAS",
+        "codigoUnidade": "450161",
+        "codigoIbge": "3509502"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 28, I",
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "codigo": 1
+      },
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=45016105902662026",
+      "linkProcessoEletronico": null,
+      "justificativaPresencial": null,
+      "numeroControlePNCP": "46068425000133-1-001252/2026",
+      "valorTotalEstimado": 0.0,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "fontesOrcamentarias": [],
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "usuarioNome": "Compras.gov.br"
+    }
+  },
+  {
+    "source": "mod6_future_sp.json",
+    "cidade": "",
+    "orgao": "",
+    "objeto": "serviços continuados de manutenção predial (preventiva e corretiva) com dedicação exclusiva de mão de obra para a execução dos serviços de manutenção e conservação de bens móveis e imóveis nas dependências da embrapa instrumentação e no laboratório referência nacional em agricultura de precisão - lanapre,",
+    "data": "2026-12-09T08:00:00",
+    "valor": 0,
+    "raw": {
+      "valorTotalHomologado": null,
+      "orgaoEntidade": {
+        "cnpj": "00348003000110",
+        "esferaId": "F",
+        "poderId": "E",
+        "razaoSocial": "EMPRESA BRASILEIRA DE PESQUISA AGROPECUARIA"
+      },
+      "dataInclusao": "2026-10-15T12:25:37",
+      "dataAtualizacao": "2026-10-16T13:40:17",
+      "dataEncerramentoProposta": "2026-12-09T08:00:00",
+      "dataPublicacaoPncp": "2026-10-15T12:25:37",
+      "dataAtualizacaoGlobal": "2026-10-16T13:40:17",
+      "unidadeOrgao": {
+        "ufNome": "São Paulo",
+        "ufSigla": "SP",
+        "municipioNome": "São Carlos",
+        "codigoUnidade": "135026",
+        "nomeUnidade": "EMBRAPA INSTRUMENTAÇÃO/SÃO CARLOS/SP",
+        "codigoIbge": "3548906"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "amparoLegal": {
+        "nome": "Lei 13.303/2016, Art. 32, IV",
+        "descricao": "Pregão: modalidade de licitação preferencial para a aquisição de bens e serviços comuns, assim considerados aqueles cujos padrões de desempenho e qualidade possam ser objetivamente definidos pelo edital, por meio de especificações usuais no mercado;",
+        "codigo": 113
+      },
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=13502605000392026",
+      "linkProcessoEletronico": "https://www.gov.br/compras",
+      "justificativaPresencial": null,
+      "anoCompra": 2026,
+      "srp": false,
+      "sequencialCompra": 1297,
+      "emendaParlamentar": null,
+      "numeroCompra": "39",
+      "processo": "42/2026 -UASG 135026",
+      "objetoCompra": "serviços continuados de manutenção predial (preventiva e corretiva) com dedicação exclusiva de mão de obra para a execução dos serviços de manutenção e conservação de bens móveis e imóveis nas dependências da Embrapa Instrumentação e no Laboratório Referência Nacional em Agricultura de Precisão - Lanapre,",
+      "informacaoComplementar": "Divergências com o CATMat, prevalece edital.",
+      "dataAberturaProposta": "2026-10-16T08:00:00",
+      "numeroControlePNCP": "00348003000110-1-001297/2026",
+      "valorTotalEstimado": 0.0,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "fontesOrcamentarias": [
+        {
+          "codigo": 4,
+          "nome": "Federal",
+          "descricao": "Recurso orçamentário federal disponível e devidamente vinculado à despesa que será realizada.",
+          "dataInclusao": "2026-10-15T12:25:38"
+        }
+      ],
+      "situacaoCompraId": 3,
+      "situacaoCompraNome": "Anulada",
+      "usuarioNome": "Compras.gov.br"
+    }
+  },
+  {
+    "source": "upcoming_penapolis_region_verified.json",
+    "cidade": "Marília",
+    "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+    "objeto": "contratação de empresa(s) especializada(s) na prestação de serviços de limpeza, asseio e conservação predial para as delegacias de polícia de echaporã, fernão, gália e júlio mesquita",
+    "data": "2026-12-04T09:00:00",
+    "valor": 0,
+    "raw": {
+      "cidade_match": "Marília",
+      "municipio": "Marília",
+      "orgao": "SAO PAULO SECRETARIA DA SEGURANCA PUBLICA",
+      "objeto": "Contratação de Empresa(s) especializada(s) na prestação de serviços de limpeza, asseio e conservação predial para as Delegacias de Polícia de Echaporã, Fernão, Gália e Júlio Mesquita",
+      "valor": 0,
+      "data_sessao": "2026-12-04T09:00:00",
+      "modalidade": "Pregão Eletrônico",
+      "numero": "52",
+      "ano": 2027,
+      "seq": 16,
+      "cnpj": "46377800000127",
+      "pncp": "46377800000127-1-000016/2027"
+    }
+  },
+  {
+    "source": "dados_20_obras.json",
+    "cidade": "Rio Grande da Serra",
+    "orgao": "Câmara Municipal de Rio Grande da Serra",
+    "objeto": "pintura predial (3.261 m²) e impermeabilização com manta asfáltica (537 m²) da cobertura da câmara.",
+    "data": "23/11/2026 às 10:00",
+    "valor": 276182.77,
+    "raw": {
+      "codigo": "OP001",
+      "id": "OP001",
+      "num": "OP001",
+      "pasta": "02 - Camara Rio Grande da Serra - Pintura e Manutencao de Fachada",
+      "orgao": "Câmara Municipal de Rio Grande da Serra",
+      "orgaoCurto": "Câmara de Rio Grande da Serra",
+      "cidade": "Rio Grande da Serra",
+      "estado": "SP",
+      "regiao": "Grande SP / ABC",
+      "distanciaKm": 50,
+      "tempoEstimado": "55min via Mauá / Ribeirão Pires",
+      "custoLogisticoEstimado": 160.0,
+      "edital": "Pregão Eletrônico nº 003/2026 | Edital PE 040/2025",
+      "processo": "Proc. Legislativo nº 040/2025",
+      "objeto": "Pintura predial (3.261 m²) e impermeabilização com manta asfáltica (537 m²) da cobertura da Câmara.",
+      "valorEstimado": 276182.77,
+      "prazoSessao": "23/11/2026 às 10:00",
+      "site": "COMPRAS GOV",
+      "uasg": "926955",
+      "atestadoMetragemMinima": "326,10 m² (10% de alvenaria/concreto - Item 9.2.1.1 do Edital)",
+      "atestadoStatus": "100% Compatível (350 m²)",
+      "capitalSocialExigido": 27618.28,
+      "capitalSocialStatus": "100% Homologado (R$ 500k)",
+      "enquadramentoMeEpp": "Tratamento Diferenciado LC 123 / Menor Preço Global",
+      "status_aptidao": "APTO",
+      "motivo_aptidao": "100% APTO E BLINDADO: O Edital (Item 9.2.1.1, Fls. 17) exige 10% da área de pintura (326,10 m²), admitindo emissão por direito privado e somatório. O Atestado da Base Forte possui 350,00 m² emitido pela Delva Metais (350 m² >= 326,10 m²). Risco zero de questionamento.",
+      "auditoria_ref": "Auditado no Edital Oficial nº 040/2025 (141 folhas, Fls. 17). Exige 326,10 m². Base Forte possui 350 m² (Delva Metais), 100% em direito privado.",
+      "arquivo_edital_principal": "02_OFICIAL_01_EDITAL_IMPERMEABILITAO_E_PINTURA.pdf",
+      "itens": [
+        [
+          "Item 1",
+          "Demolição de Argamassa de Regularização (esp. média 30mm)",
+          "m²",
+          "537,00",
+          "Retirada de argamassa deteriorada (SIURB 05-050-015 - Edital Fl. 106)"
+        ],
+        [
+          "Item 2",
+          "Regularização c/ Argamassa Cimento/Areia Traço 1:3 (esp. 30mm)",
+          "m²",
+          "537,00",
+          "Regularização para caimento pluvial (SIURB 05-001-040 - Edital Fl. 106)"
+        ],
+        [
+          "Item 3",
+          "Manta Asfáltica espessura 4mm c/ véu de poliéster a maçarico",
+          "m²",
+          "537,00",
+          "Impermeabilização NBR 9952 (SIURB 05-003-009 - Edital Fl. 106)"
+        ],
+        [
+          "Item 4",
+          "Remoção de entulho com caçamba metálica e bota-fora",
+          "m³",
+          "20,94",
+          "Transporte e descarte com CTR ambiental (SIURB 01-001-007 - Edital Fl. 106)"
+        ],
+        [
+          "Item 5",
+          "Limpeza de superfícies com hidrojateamento",
+          "m²",
+          "1.500,00",
+          "Lavagem mecânica de fachadas e muros (SIURB 03-040-005 - Edital Fl. 106)"
+        ],
+        [
+          "Item 6",
+          "Esmalte sintético em esquadrias e peças de serralheria",
+          "m²",
+          "300,00",
+          "Grades, portões e esquadrias de ferro (SIURB 15-003-010 - Edital Fl. 107)"
+        ],
+        [
+          "Item 7",
+          "PVA (LÁTEX) – Repintura de Alvenaria e Concreto com massa",
+          "m²",
+          "3.261,00",
+          "Paredes internas e externas do plenário (SIURB 15-080-001 - Edital Fl. 107)"
+        ],
+        [
+          "Item 8",
+          "Andaimes metálicos – Fornecimento (locação)",
+          "m³xmês",
+          "100,00",
+          "Meios de acesso com segurança NR-35 (SIURB 17-045-001 - Edital Fl. 107)"
+        ],
+        [
+          "Item 9",
+          "Andaimes metálicos – Montagem e desmontagem",
+          "m³",
+          "50,00",
+          "Montagem e desmontagem c/ linha de vida (SIURB 17-045-002 - Edital Fl. 107)"
+        ]
+      ],
+      "cenariosLucro": {
+        "minimo": {
+          "margem": "22.0% Líquido",
+          "valor": 60760.21
+        },
+        "medio": {
+          "margem": "30.0% Líquido",
+          "valor": 82854.83
+        },
+        "maximo": {
+          "margem": "35.0% Líquido",
+          "valor": 96663.97
+        }
+      },
+      "documentos": [
+        {
+          "nome": "Pacote Oficial de Habilitação & Lances (Base Forte)",
+          "tipo": "Dossie",
+          "arquivo": "04_Pacote_Habilitacao_e_Lances_Base_Forte.pdf"
+        },
+        {
+          "nome": "Atestado de Capacidade Técnica Real (350 m² - Delva Metais)",
+          "tipo": "Dossie",
+          "arquivo": "00_OFICIAL_ATESTADO_CAPACIDADE_TECNICA_350M2.pdf"
+        },
+        {
+          "nome": "Edital Oficial do Certame (141 folhas)",
+          "tipo": "Edital",
+          "arquivo": "02_OFICIAL_01_EDITAL_IMPERMEABILITAO_E_PINTURA.pdf"
+        },
+        {
+          "nome": "Dossiê Técnico Base Forte (Escopo & Quantitativos)",
+          "tipo": "Dossie",
+          "arquivo": "03_Dossie_Completo_Base_Forte.pdf"
+        },
+        {
+          "nome": "Manifesto de Auditoria e Comparativo Legal",
+          "tipo": "Outro",
+          "arquivo": "01_Manifesto_Auditoria_e_Comparativo_Doc.md"
+        }
+      ]
+    }
+  },
+  {
+    "source": "dados_20_obras.json",
+    "cidade": "Potim",
+    "orgao": "Câmara Municipal de Potim",
+    "objeto": "execução de serviços de revitalização e pintura institucional do plenário da câmara municipal de potim/sp.",
+    "data": "25/11/2026 às 09:00",
+    "valor": 18809.64,
+    "raw": {
+      "codigo": "OP002",
+      "id": "OP002",
+      "num": "OP002",
+      "pasta": "03 - Camara Municipal de Potim - Revitalizacao Plenario",
+      "orgao": "Câmara Municipal de Potim",
+      "orgaoCurto": "Câmara de Potim",
+      "cidade": "Potim",
+      "estado": "SP",
+      "regiao": "Vale do Paraíba",
+      "distanciaKm": 165,
+      "tempoEstimado": "2h 05min via Rod. Pres. Dutra (BR-116)",
+      "custoLogisticoEstimado": 380.0,
+      "edital": "Aviso de Contratação nº 16/2026 | TR nº 21/2026",
+      "processo": "Proc. Administrativo nº 21/2026",
+      "objeto": "Execução de serviços de revitalização e pintura institucional do plenário da Câmara Municipal de Potim/SP.",
+      "valorEstimado": 18809.64,
+      "prazoSessao": "25/11/2026 às 09:00",
+      "site": "COMPRAS GOV",
+      "uasg": "930269",
+      "atestadoMetragemMinima": "127,68 m² (50% da área de 255,37 m² - Item 8.4 do Edital)",
+      "atestadoStatus": "100% Compatível (350 m²)",
+      "capitalSocialExigido": 1880.96,
+      "capitalSocialStatus": "100% Homologado (R$ 500k)",
+      "enquadramentoMeEpp": "Participação Exclusiva ME/EPP (Dispensa Eletrônica)",
+      "status_aptidao": "APTO",
+      "motivo_aptidao": "100% APTO E BLINDADO: O Edital (Item 8.4, Fls. 27) exige atestado de 50% da metragem da obra em alvenaria. Como a área total é de 255,37 m², o corte é de apenas 127,68 m². O atestado da Delva (350 m²) cobre quase o triplo (274%) da exigência.",
+      "auditoria_ref": "Auditado no TR Oficial nº 21/2026 e Memorial SINAPI (Fls. 21 a 27). Custo direto R$ 15.047,71 + BDI 25% = R$ 18.809,64. Área total 255,37 m².",
+      "arquivo_edital_principal": "02_OFICIAL_02_aviso pintura.pdf",
+      "itens": [
+        [
+          "Item 1",
+          "Andaime tubular fachadeiro para pé-direito alto (>3m)",
+          "m",
+          "5,00",
+          "Acesso seguro conforme NR-35 (Memorial Fl. 21)"
+        ],
+        [
+          "Item 2",
+          "Preparação de superfície e aplicação de massa corrida (02 demãos)",
+          "m²",
+          "255,37",
+          "Paredes e tetos do plenário da Câmara (Memorial Fl. 21)"
+        ],
+        [
+          "Item 3",
+          "Aplicação de fundo selador acrílico em paredes internas",
+          "m²",
+          "255,37",
+          "Uniformização de absorção do substrato (Memorial Fl. 21)"
+        ],
+        [
+          "Item 4",
+          "Pintura acrílica premium acetinada Branco Gelo (Suvinil/Coral)",
+          "m²",
+          "255,37",
+          "Pintura nobre em 02 a 03 demãos (Memorial Fl. 21)"
+        ],
+        [
+          "Item 5",
+          "Adicional de mão de obra para trabalho em altura (Pé-direito > 3m)",
+          "Vb",
+          "1,00",
+          "Mão de obra especializada (Memorial Fl. 21)"
+        ],
+        [
+          "Item 6",
+          "Materiais de proteção (lonas, fitas, papel kraft e limpeza pós-obra)",
+          "Vb",
+          "1,00",
+          "Proteção do plenário e desmobilização (Memorial Fl. 21)"
+        ]
+      ],
+      "cenariosLucro": {
+        "minimo": {
+          "margem": "25.0% Líquido",
+          "valor": 4702.41
+        },
+        "medio": {
+          "margem": "32.0% Líquido",
+          "valor": 6019.08
+        },
+        "maximo": {
+          "margem": "38.0% Líquido",
+          "valor": 7147.66
+        }
+      },
+      "documentos": [
+        {
+          "nome": "Pacote Oficial de Habilitação & Lances (Base Forte)",
+          "tipo": "Dossie",
+          "arquivo": "04_Pacote_Habilitacao_e_Lances_Base_Forte.pdf"
+        },
+        {
+          "nome": "Atestado de Capacidade Técnica Real (350 m² - Delva Metais)",
+          "tipo": "Dossie",
+          "arquivo": "00_OFICIAL_ATESTADO_CAPACIDADE_TECNICA_350M2.pdf"
+        },
+        {
+          "nome": "Edital e Aviso Oficial de Pintura (Potim)",
+          "tipo": "Edital",
+          "arquivo": "02_OFICIAL_02_aviso pintura.pdf"
+        },
+        {
+          "nome": "Parecer Jurídico do Processo nº 16/2026",
+          "tipo": "Outro",
+          "arquivo": "02_OFICIAL_01_PARECER JURIDICO.pdf"
+        },
+        {
+          "nome": "Dossiê Técnico Base Forte (Escopo & Quantitativos)",
+          "tipo": "Dossie",
+          "arquivo": "03_Dossie_Completo_Base_Forte.pdf"
+        }
+      ]
+    }
+  },
+  {
+    "source": "dados_20_obras.json",
+    "cidade": "Ribeirão Preto",
+    "orgao": "Polícia Militar do Estado de SP - 40º BPM/I",
+    "objeto": "pintura predial interna das instalações do 40º batalhão da pm.",
+    "data": "26/11/2026 às 09:00",
+    "valor": 65928.99,
+    "raw": {
+      "codigo": "OP004",
+      "id": "OP004",
+      "num": "OP004",
+      "pasta": "04 - SSP SP - Pintura Predial Interna 40 BPMI",
+      "orgao": "Polícia Militar do Estado de SP - 40º BPM/I",
+      "orgaoCurto": "SSP-SP 40º BPM/I",
+      "cidade": "Ribeirão Preto",
+      "estado": "SP",
+      "regiao": "Interior SP",
+      "distanciaKm": 315,
+      "tempoEstimado": "3h 30min via Rod. Anhanguera",
+      "custoLogisticoEstimado": 650.0,
+      "edital": "Pregão Eletrônico nº 81/2026",
+      "processo": "Proc. nº 81/2026",
+      "objeto": "Pintura predial interna das instalações do 40º Batalhão da PM.",
+      "valorEstimado": 65928.99,
+      "prazoSessao": "26/11/2026 às 09:00",
+      "site": "COMPRAS GOV",
+      "uasg": "180295",
+      "atestadoMetragemMinima": "Atendido c/ ART CREA (Item 8.26)",
+      "atestadoStatus": "Apto com ART no CREA",
+      "capitalSocialExigido": 6592.9,
+      "capitalSocialStatus": "100% Homologado (R$ 500k)",
+      "enquadramentoMeEpp": "Exclusivo ME/EPP",
+      "status_aptidao": "APTO",
+      "motivo_aptidao": "APTO COM ART DO ENGENHEIRO CIVIL: O Item 8.26 do Edital exige Responsável Técnico com registro regular no CREA. Com a emissão da ART pelo Engenheiro Civil da Base Forte, a empresa cumpre a exigência técnica. O atestado da Delva (350 m²) comprova aptidão operacional em pintura interna.",
+      "auditoria_ref": "Auditado no Caderno Oficial do Pregoeiro nº 81/2026 (Item 8.26). Viabilizado por ART no CREA.",
+      "arquivo_edital_principal": "02_Caderno_Oficial_Edital_e_Anexos_Pregoeiro.pdf",
+      "itens": [
+        [
+          "Item 1.1",
+          "Pintura Látex Acrílica Lavável Premium em Paredes e Tetos",
+          "m²",
+          "2.430,00",
+          "Alojamentos, salas de comando e corredores do quartel"
+        ],
+        [
+          "Item 1.2",
+          "Tratamento Pontual de Fissuras e Trincas c/ Selante Elastomérico",
+          "m",
+          "180,00",
+          "Alvenarias com recalque térmico"
+        ],
+        [
+          "Item 1.3",
+          "Pintura em Esmalte Sintético Acetinado sobre Esquadrias Metálicas",
+          "m²",
+          "210,00",
+          "Grades de proteção e portas de segurança"
+        ],
+        [
+          "Item 1.4",
+          "Aplicação de Fundo Preparador Acrílico de Alta Penetração",
+          "m²",
+          "450,00",
+          "Alvenarias reparadas e reboco novo"
+        ],
+        [
+          "Item 1.5",
+          "Limpeza Geral e Remoção de Respingos c/ Descarte Licenciado",
+          "Vb",
+          "1,00",
+          "Entrega dos blocos operacionais prontos para uso"
+        ]
+      ],
+      "cenariosLucro": {
+        "minimo": {
+          "margem": "22.5% Líquido",
+          "valor": 14834.02
+        },
+        "medio": {
+          "margem": "28.0% Líquido",
+          "valor": 18460.12
+        },
+        "maximo": {
+          "margem": "35.0% Líquido",
+          "valor": 23075.15
+        }
+      },
+      "documentos": [
+        {
+          "nome": "Pacote Oficial de Habilitação & Lances (Base Forte)",
+          "tipo": "Dossie",
+          "arquivo": "04_Pacote_Habilitacao_e_Lances_Base_Forte.pdf"
+        },
+        {
+          "nome": "Atestado de Capacidade Técnica Real (350 m² - Delva Metais)",
+          "tipo": "Dossie",
+          "arquivo": "00_OFICIAL_ATESTADO_CAPACIDADE_TECNICA_350M2.pdf"
+        },
+        {
+          "nome": "Dossiê Técnico Base Forte (Escopo & Quantitativos)",
+          "tipo": "Dossie",
+          "arquivo": "03_Dossie_Completo_Base_Forte.pdf"
+        },
+        {
+          "nome": "Caderno Oficial do Pregoeiro",
+          "tipo": "Edital",
+          "arquivo": "02_Caderno_Oficial_Edital_e_Anexos_Pregoeiro.pdf"
+        },
+        {
+          "nome": "Dossiê Executivo 9 Folhas Auditado",
+          "tipo": "Outro",
+          "arquivo": "01_Dossie_Executivo_9_Folhas_Auditado.pdf"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #020617; /* Deep Dark Midnight Blue */
+  --foreground: #FFFFFF; /* Branco */
+  --card: rgba(15, 23, 42, 0.6);
+  --primary: #FACC15;    /* Amarelo Otto */
+  --accent: #FFFFFF;
+  --border-glass: rgba(250, 204, 21, 0.15);
+  --glass-bg: rgba(2, 6, 23, 0.9);
+  
+  --otto-blue: #020617;
+  --otto-yellow: #FACC15;
+  --otto-white: #FFFFFF;
+  --otto-gray: #0F172A;
+}
+
+/* Modo Claro (Light Mode) */
+html.light, [data-theme="light"] {
+  --background: #f8fafc; /* Slate-50 */
+  --foreground: #0f172a; /* Slate-900 */
+  --card: rgba(255, 255, 255, 0.95);
+  --primary: #d97706;    /* Amber-600 */
+  --accent: #0f172a;
+  --border-glass: rgba(0, 0, 0, 0.1);
+  --glass-bg: rgba(255, 255, 255, 0.95);
+  
+  --otto-blue: #f8fafc;
+  --otto-yellow: #d97706;
+  --otto-white: #0f172a;
+  --otto-gray: #e2e8f0;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Outfit', 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism 2.0 */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--border-glass);
+}
+
+.glass-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+/* Neon Effects */
+.neon-blue {
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.2), 0 0 40px rgba(34, 211, 238, 0.1);
+}
+
+.neon-emerald {
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2), 0 0 40px rgba(16, 185, 129, 0.1);
+}
+
+.neon-border-blue {
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.2);
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.3);
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* Folha A4 Corporativa & Regras de Impressão Rigorosa */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  html, body {
+    background: white !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    height: auto !important;
+  }
+  
+  /* Se o modal oficial A4 estiver ativo, oculta todo o resto da dashboard/navegação */
+  body > *:not(#a4-modal-root) {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+
+  /* Remove restrições de modal fixo e rolagem durante impressão */
+  #a4-modal-root,
+  .fixed {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    width: 210mm !important;
+    display: block !important;
+  }
+
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+    width: 210mm !important;
+    display: block !important;
+  }
+
+  .a4-page {
+    box-shadow: none !important;
+    border: none !important;
+    width: 210mm !important;
+    height: 295mm !important;
+    max-height: 295mm !important;
+    min-height: 295mm !important;
+    margin: 0 !important;
+    padding: 10mm 12mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Regras de impressão para Captação de Oportunidades (Relatório A4 Paisagem) */
+  body.printing-captacao {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 8pt !important;
+  }
+
+  body.printing-captacao aside,
+  body.printing-captacao header,
+  body.printing-captacao footer,
+  body.printing-captacao .no-print {
+    display: none !important;
+  }
+
+  body.printing-captacao main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  body.printing-captacao .captacao-print-container {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body.printing-captacao .captacao-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 7.5pt !important;
+  }
+
+  body.printing-captacao .captacao-table th,
+  body.printing-captacao .captacao-table td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 3px 5px !important;
+    color: #0f172a !important;
+    background: transparent !important;
+  }
+
+  body.printing-captacao .captacao-table th {
+    background: #f1f5f9 !important;
+    font-weight: bold !important;
+  }
+}

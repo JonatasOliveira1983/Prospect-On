@@ -1,0 +1,114 @@
+{
+  "obras": [
+    {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "48031918000124-1-003393/2026",
+      "orgao": "UNIVERSIDADE ESTADUAL PAULISTA JULIO DE MESQUITA FILHO",
+      "municipio": "Sorocaba",
+      "objeto": "CONTRATAÇÃO DE SERVIÇOS DE PINTURA PREDIAL",
+      "valor_estimado": 132485.1,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-28T09:00:00",
+      "dias_restantes": 12,
+      "link_pncp": "https://pncp.gov.br/app/editais/48031918000124-1-003393/2026"
+    },
+    {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "53720785000133-1-000005/2026",
+      "orgao": "CAMARA MUNICIPAL DE RIO GRANDE DA SERRA",
+      "municipio": "Rio Grande da Serra",
+      "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE PINTURA PREDIAL INTERNA E EXTERNA, IMPERMEABILIZAÇÃO COMPLETA DA COBERTURA E SERVIÇOS CORRELATOS DE MANUTENÇÃO PREDIAL COM FORNECIMENTO DE MATERIAIS, EQUIPAMENTOS, FERRAMENTAS, MÃO DE OBRA ESPECIALIZADA.",
+      "valor_estimado": 276182.77,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-24T09:00:00",
+      "dias_restantes": 8,
+      "link_pncp": "https://pncp.gov.br/app/editais/53720785000133-1-000005/2026"
+    },
+    {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "05587519000131-1-000050/2026",
+      "orgao": "PMSP -  SUBPREFEITURA ARICANDUVA/FORMOSA/CARRAO",
+      "municipio": "São Paulo",
+      "objeto": "Aquisição de materiais para pintura predial",
+      "valor_estimado": 18122.64,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-20T09:00:00",
+      "dias_restantes": 4,
+      "link_pncp": "https://pncp.gov.br/app/editais/05587519000131-1-000050/2026"
+    },
+    {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "48664296000171-1-000052/2026",
+      "orgao": "MUNICIPIO DE PRADOPOLIS",
+      "municipio": "Pradópolis",
+      "objeto": "Contratação de empresa especializada para a execução de obra de reforma e pintura da Creche Complexo Zaira Ometto, localizada na Rua Geni Rossetti, Centro, município de Pradópolis-SP",
+      "valor_estimado": 361955.51,
+      "modalidade": "Concorrência - Eletrônica",
+      "data_disputa": "2026-11-21T09:00:00",
+      "dias_restantes": 5,
+      "link_pncp": "https://pncp.gov.br/app/editais/48664296000171-1-000052/2026"
+    },
+    {
+      "tipo": "OBRA_SERVICO",
+      "id_pncp": "45291234000173-1-000172/2026",
+      "orgao": "MUNICIPIO DE COLINA",
+      "municipio": "Colina",
+      "objeto": "CONTRATAÇÃO DE EMPRESA PARA EXECUÇÃO DE OBRA DE REFORMA E PINTURA DA UNIDADE DE SAUDE DA FAMILIA \"SYDNEI FEREIRA DA COSTA\" LOCALIZADA NO BAIRRO NOSSO TETO, NESTE MUNICIÍPIO, EM ATENDIMENTO A EMENDA IMPOSITIVA Nº 52/2025 - CÂMARA MUNICIPAL",
+      "valor_estimado": 100000.0,
+      "modalidade": "Pregão - Eletrônico",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/45291234000173-1-000172/2026"
+    }
+  ],
+  "materiais": [
+    {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "60344157000166-1-000045/2026",
+      "orgao": "CODESAN - SERVICOS E OBRAS",
+      "municipio": "Santa Cruz do Rio Pardo",
+      "objeto": "AQUISICAO DE MATERIAL PINTURA PARA ANTIGO SENAI",
+      "valor_estimado": 3070.02,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-27T09:00:00",
+      "dias_restantes": 11,
+      "link_pncp": "https://pncp.gov.br/app/editais/60344157000166-1-000045/2026"
+    },
+    {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "45339363000194-1-000361/2026",
+      "orgao": "MUNICIPIO DE PORTO FERREIRA",
+      "municipio": "Porto Ferreira",
+      "objeto": "Aquisição de material de pintura",
+      "valor_estimado": 4770.0,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/45339363000194-1-000361/2026"
+    },
+    {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "46200846000176-1-011097/2026",
+      "orgao": "MUNICIPIO DE LENCOIS PAULISTA",
+      "municipio": "Lençóis Paulista",
+      "objeto": "AQUISICAO DE MATERIAIS PARA PINTURA ",
+      "valor_estimado": 1738.0,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-25T09:00:00",
+      "dias_restantes": 9,
+      "link_pncp": "https://pncp.gov.br/app/editais/46200846000176-1-011097/2026"
+    },
+    {
+      "tipo": "VENDA_MATERIAIS",
+      "id_pncp": "96291141000180-1-007904/2026",
+      "orgao": "SAO PAULO SECRETARIA DA ADMINISTRACAO PENITENCIARIA",
+      "municipio": "Marília",
+      "objeto": "Material de pinturas e tintas",
+      "valor_estimado": 35999.5,
+      "modalidade": "Dispensa",
+      "data_disputa": "2026-11-28T09:00:00",
+      "dias_restantes": 12,
+      "link_pncp": "https://pncp.gov.br/app/editais/96291141000180-1-007904/2026"
+    }
+  ]
+}
