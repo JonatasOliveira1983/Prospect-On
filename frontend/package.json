@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
-    "build:cf": "npx @opennextjs/cloudflare",
+    "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "npm run build:cf && wrangler dev",
     "deploy:cf": "npm run build:cf && wrangler deploy",
     "start": "next start",
