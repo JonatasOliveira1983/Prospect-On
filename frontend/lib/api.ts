@@ -406,6 +406,27 @@ export const api = {
       method: 'DELETE',
       headers: { ...getUserIdHeader() },
     }),
+
+  // Billing / Checkout Asaas
+  createAsaasCheckout: (payload: {
+    plan_id: string;
+    cycle: "MONTHLY" | "YEARLY";
+    billing_type: "PIX" | "CREDIT_CARD" | "BOLETO" | "UNDEFINED";
+    name: string;
+    email: string;
+    cpf_cnpj: string;
+    phone?: string;
+    password?: string;
+  }) =>
+    fetch(`${BACKEND}/api/billing/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getAsaasPaymentStatus: (paymentId: string) =>
+    fetch(`${BACKEND}/api/billing/payment-status/${encodeURIComponent(paymentId)}`, {
+      cache: 'no-store',
+    }),
 };
 
 export const WS_URL = BACKEND

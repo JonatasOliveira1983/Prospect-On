@@ -29,6 +29,8 @@ const PLANS = [
     id: "essencial",
     name: "Essencial",
     price: "R$ 147",
+    yearlyPrice: "R$ 117",
+    yearlyTotal: "R$ 1.404/ano",
     period: "/mês",
     subtitle: "Para ME e EPP que estão estruturando a participação no PNCP.",
     highlight: false,
@@ -47,6 +49,8 @@ const PLANS = [
     id: "profissional",
     name: "Profissional",
     price: "R$ 297",
+    yearlyPrice: "R$ 247",
+    yearlyTotal: "R$ 2.964/ano",
     period: "/mês",
     subtitle: "Para empresas que disputam pregões e dispensas toda semana.",
     highlight: true,
@@ -68,6 +72,8 @@ const PLANS = [
     id: "enterprise",
     name: "Enterprise",
     price: "R$ 597",
+    yearlyPrice: "R$ 497",
+    yearlyTotal: "R$ 5.964/ano",
     period: "/mês",
     subtitle: "Para assessorias de licitação, consórcios e grupos econômicos.",
     highlight: false,
@@ -162,6 +168,7 @@ export default function LandingPage() {
   const { theme, toggleTheme, mounted } = useTheme();
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
@@ -445,14 +452,51 @@ export default function LandingPage() {
         className="border-y border-hairline bg-surface/60 py-16 lg:py-20 px-4 sm:px-6"
       >
         <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <p className="text-xs font-medium text-brand-ink">Planos e investimentos</p>
-            <h2 className="text-3xl font-semibold text-ink tracking-tight">
-              Escolha o plano ideal para a operação da sua empresa
-            </h2>
-            <p className="text-sm text-ink-secondary">
-              Sem taxa de implantação, cancelamento livre e conformidade total com a LGPD.
-            </p>
+          <div className="text-center max-w-2xl mx-auto space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-brand-ink">Planos e investimentos</p>
+              <h2 className="text-3xl font-semibold text-ink tracking-tight">
+                Escolha o plano ideal para a operação da sua empresa
+              </h2>
+              <p className="text-sm text-ink-secondary">
+                Sem taxa de implantação, ativação imediata via Pix, Cartão ou Boleto (Asaas) e conformidade total com a LGPD.
+              </p>
+            </div>
+
+            {/* Alternador Mensal / Anual */}
+            <div className="inline-flex items-center p-1 rounded-xl bg-elevated border border-hairline shadow-sm">
+              <button
+                type="button"
+                onClick={() => setBillingCycle("MONTHLY")}
+                className={`h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  billingCycle === "MONTHLY"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Mensal
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle("YEARLY")}
+                className={`h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  billingCycle === "YEARLY"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                <span>Anual</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                    billingCycle === "YEARLY"
+                      ? "bg-white/20 text-white"
+                      : "bg-emerald-500/15 text-emerald-500"
+                  }`}
+                >
+                  até 20% OFF
+                </span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
@@ -478,11 +522,18 @@ export default function LandingPage() {
                     )}
                   </div>
 
-                  <div className="pb-4 border-b border-hairline flex items-baseline gap-1">
-                    <span className="text-3xl font-semibold text-ink tabular-nums">
-                      {plan.price}
-                    </span>
-                    <span className="text-xs text-ink-muted">{plan.period}</span>
+                  <div className="pb-4 border-b border-hairline space-y-1">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-3xl font-semibold text-ink tabular-nums">
+                        {billingCycle === "YEARLY" ? plan.yearlyPrice : plan.price}
+                      </span>
+                      <span className="text-xs text-ink-muted">{plan.period}</span>
+                    </div>
+                    {billingCycle === "YEARLY" && (
+                      <p className="text-[11px] text-emerald-500 font-medium">
+                        Cobrança anual de {plan.yearlyTotal}
+                      </p>
+                    )}
                   </div>
 
                   <ul className="space-y-2.5 text-xs text-ink-secondary">
@@ -501,7 +552,7 @@ export default function LandingPage() {
 
                 <div className="pt-6 mt-6 border-t border-hairline">
                   <Link
-                    href={`/login?mode=voucher&plano=${plan.id}`}
+                    href={`/checkout?plano=${plan.id}&ciclo=${billingCycle}`}
                     className={`w-full h-10 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors ${
                       plan.highlight
                         ? "bg-brand hover:bg-brand-hover text-white"

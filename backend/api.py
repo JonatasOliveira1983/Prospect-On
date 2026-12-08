@@ -2646,6 +2646,130 @@ async def admin_delete_voucher_endpoint(code: str, x_user_id: str = Header(None)
     return {"success": True}
 
 
+# ==========================================
+# BILLING / CHECKOUT ASAAS (PIX, CARTÃO, BOLETO)
+# ==========================================
+
+class AsaasCheckoutSchema(BaseModel):
+    plan_id: str
+    cycle: str = "MONTHLY"  # MONTHLY | YEARLY
+    billing_type: str = "PIX"  # PIX | CREDIT_CARD | BOLETO | UNDEFINED
+    name: str
+    email: str
+    cpf_cnpj: str
+    phone: Optional[str] = ""
+    password: Optional[str] = ""
+
+
+@app.get("/api/billing/plans")
+async def get_billing_plans():
+    from src.engine.asaas_service import get_plans_catalog
+    return {"items": get_plans_catalog()}
+
+
+@app.post("/api/billing/checkout")
+async def create_billing_checkout(data: AsaasCheckoutSchema):
+    from src.engine.asaas_service import create_asaas_subscription_checkout
+
+    clean_email = (data.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="Informe um e-mail válido.")
+
+    try:
+        result = create_asaas_subscription_checkout(
+            plan_id=data.plan_id,
+            cycle=data.cycle,
+            billing_type=data.billing_type,
+            name=data.name,
+            email=clean_email,
+            cpf_cnpj=data.cpf_cnpj,
+            phone=data.phone or "",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Asaas Checkout Error: {e}")
+        raise HTTPException(status_code=502, detail=str(e))
+
+    # Se o usuário ainda não existe e informou senha, já prepara a conta para entrar assim que pagar
+    user_record = db.get_user_by_email(clean_email)
+    if not user_record and (data.password or "").strip():
+        try:
+            uid = db.create_user(
+                email=clean_email,
+                password=(data.password or "").strip(),
+                name=(data.name or clean_email.split("@")[0]).strip(),
+                role="client",
+                phone=(data.phone or "").strip(),
+                document=(data.cpf_cnpj or "").strip(),
+            )
+            if uid:
+                user_record = db.get_user_by_email(clean_email)
+        except Exception as e:
+            logger.warning(f"Asaas Checkout: não foi possível pré-criar usuário {clean_email}: {e}")
+
+    if user_record:
+        try:
+            db.log_user_activity(
+                user_record["id"],
+                clean_email,
+                "ASAAS_CHECKOUT_CREATED",
+                f"Plano {data.plan_id} ({data.cycle}) · R$ {result.get('value')} · Sub {result.get('subscription_id')}",
+            )
+        except Exception:
+            pass
+
+    return result
+
+
+@app.get("/api/billing/payment-status/{payment_id}")
+async def check_billing_payment_status(payment_id: str):
+    from src.engine.asaas_service import get_asaas_payment_status
+    try:
+        return get_asaas_payment_status(payment_id)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.post("/api/billing/webhook/asaas")
+async def asaas_webhook_endpoint(request: Request, asaas_access_token: Optional[str] = Header(None)):
+    expected_token = (os.environ.get("ASAAS_WEBHOOK_TOKEN") or "").strip()
+    if expected_token and asaas_access_token != expected_token:
+        raise HTTPException(status_code=401, detail="Webhook token inválido")
+
+    payload = await request.json()
+    event = str(payload.get("event") or "").upper()
+    payment = payload.get("payment") or {}
+    ext_ref = str(payment.get("externalReference") or "")
+
+    email = ""
+    if ext_ref.startswith("prospecton:"):
+        parts = ext_ref.split(":", 3)
+        if len(parts) == 4:
+            email = parts[3].strip().lower()
+
+    logger.info(f"Asaas Webhook: event={event} payment={payment.get('id')} ext_ref={ext_ref}")
+
+    if event in ("PAYMENT_CONFIRMED", "PAYMENT_RECEIVED") and email:
+        u = db.get_user_by_email(email)
+        if u:
+            try:
+                db.set_user_blocked(u["id"], False)
+            except Exception:
+                pass
+            try:
+                db.log_user_activity(
+                    u["id"],
+                    email,
+                    "ASAAS_PAYMENT_CONFIRMED",
+                    f"Pagamento {payment.get('id')} confirmado ({event}) · {ext_ref}",
+                )
+            except Exception:
+                pass
+
+    return {"received": True, "event": event}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8002)
