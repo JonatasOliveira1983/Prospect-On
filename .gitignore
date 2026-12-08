@@ -42,3 +42,6 @@ backend/static/screenshots/
 backend/*.png
 backend/server.log
 backend/backend_clean.log
+
+# Embedded local tool repo (avoid broken gitlink/submodule on Cloudflare)
+tools/rea/
