@@ -41,6 +41,20 @@ function LoginContent() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [savedUser, setSavedUser] = useState<any>(null);
+  const [bgIndex, setBgIndex] = useState(0);
+
+  const LOGIN_SLIDES = [
+    "/login-slide-1.jpg",
+    "/login-slide-2.jpg",
+    "/login-slide-3.jpg",
+  ];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setBgIndex((prev) => (prev + 1) % LOGIN_SLIDES.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     try {
@@ -145,21 +159,21 @@ function LoginContent() {
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink flex flex-col justify-between overflow-hidden">
-      {/* Fundos dedicados Claro / Escuro */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 z-0 dark:hidden bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 z-0 hidden dark:block bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg-dark.svg')" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 z-0 hidden dark:block bg-gradient-to-b from-[#090B0F]/45 via-transparent to-[#090B0F]/70"
-      />
+      {/* Carrossel de fundo (3 variações executivas ao pôr do sol) */}
+      <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0">
+        {LOGIN_SLIDES.map((src, idx) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
+              idx === bgIndex ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
+        {/* Overlay suave para manter leitura nítida no modo claro e escuro */}
+        <div className="absolute inset-0 bg-canvas/35 dark:bg-[#090B0F]/65 backdrop-blur-[1px]" />
+      </div>
 
       {/* Header */}
       <header className="relative z-10 w-full border-b border-hairline bg-canvas/85 dark:bg-[#0B0D12]/80 backdrop-blur-md">

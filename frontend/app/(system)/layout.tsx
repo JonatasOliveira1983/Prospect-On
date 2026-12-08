@@ -35,6 +35,7 @@ export default function SystemLayout({
   const { theme, toggleTheme, mounted } = useTheme();
   const [authorized, setAuthorized] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [viewMode, setViewMode] = useState<"desktop" | "app">("desktop");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -61,28 +62,36 @@ export default function SystemLayout({
   };
 
   useEffect(() => {
-    const userJson = localStorage.getItem("currentUser");
-    if (!userJson) {
-      router.push("/login");
-      return;
-    }
-
-    try {
-      const user = JSON.parse(userJson);
-      setCurrentUser(user);
-
-      const isAdminEmail =
-        String(user?.email || "").trim().toLowerCase() === "jonatasprojetos2013@gmail.com";
-      if ((pathname === "/admin" || pathname === "/configuracoes") && !isAdminEmail) {
-        router.push("/captacao-oportunidades");
+    const syncProfile = () => {
+      const userJson = localStorage.getItem("currentUser");
+      if (!userJson) {
+        router.push("/login");
         return;
       }
 
-      setAuthorized(true);
-    } catch (e) {
-      console.error(e);
-      router.push("/");
-    }
+      try {
+        const user = JSON.parse(userJson);
+        setCurrentUser(user);
+        const emailKey = String(user?.email || "").trim().toLowerCase();
+        const savedAvatar = emailKey ? localStorage.getItem(`userAvatar:${emailKey}`) : "";
+        setAvatarUrl(user?.avatar_url || user?.picture || user?.photo_url || savedAvatar || "");
+
+        const isAdminEmail = emailKey === "jonatasprojetos2013@gmail.com";
+        if ((pathname === "/admin" || pathname === "/configuracoes") && !isAdminEmail) {
+          router.push("/captacao-oportunidades");
+          return;
+        }
+
+        setAuthorized(true);
+      } catch (e) {
+        console.error(e);
+        router.push("/");
+      }
+    };
+
+    syncProfile();
+    window.addEventListener("userprofilechange", syncProfile);
+    return () => window.removeEventListener("userprofilechange", syncProfile);
   }, [pathname, router]);
 
   if (!authorized) {
@@ -120,7 +129,7 @@ export default function SystemLayout({
               : "w-full max-w-[480px] mx-auto border-x border-hairline bg-canvas"
           }`}
         >
-          {/* Top Header (Mobile + Modo Aplicativo) */}
+          {/* Top Header (Mobile + Modo Aplicativo) — limpo sem botões App / Claro-Escuro */}
           <header
             className={`${
               viewMode === "app" ? "flex" : "lg:hidden flex"
@@ -138,35 +147,6 @@ export default function SystemLayout({
               <Link href="/captacao-oportunidades" className="flex items-center">
                 <ProspectLogo height={24} />
               </Link>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="w-9 h-9 rounded-lg bg-surface border border-hairline text-ink-secondary hover:text-ink inline-flex items-center justify-center cursor-pointer"
-                title={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
-                aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
-              >
-                {mounted && theme === "dark" ? (
-                  <Sun size={16} strokeWidth={1.5} />
-                ) : (
-                  <Moon size={16} strokeWidth={1.5} />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleViewMode(viewMode === "app" ? "desktop" : "app")}
-                className="h-9 px-3 rounded-lg bg-surface border border-hairline text-ink-secondary hover:text-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                title="Alternar modo Desktop / App"
-              >
-                {viewMode === "app" ? (
-                  <Monitor size={16} strokeWidth={1.5} />
-                ) : (
-                  <Smartphone size={16} strokeWidth={1.5} />
-                )}
-                <span>{viewMode === "app" ? "Desktop" : "App"}</span>
-              </button>
             </div>
           </header>
 
@@ -261,37 +241,68 @@ export default function SystemLayout({
                         <span>Painel admin</span>
                       </Link>
                     )}
+
+                    {/* Tema e Modo de visualização logo abaixo do Painel admin */}
+                    <div className="pt-2 mt-2 border-t border-hairline space-y-1">
+                      <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className={`${drawerLinkClass} w-full cursor-pointer`}
+                      >
+                        {mounted && theme === "dark" ? (
+                          <Sun size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        ) : (
+                          <Moon size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        )}
+                        <span>{mounted && theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleViewMode(viewMode === "app" ? "desktop" : "app")}
+                        className={`${drawerLinkClass} w-full cursor-pointer`}
+                      >
+                        {viewMode === "app" ? (
+                          <Monitor size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        ) : (
+                          <Smartphone size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        )}
+                        <span>{viewMode === "app" ? "Modo desktop" : "Modo aplicativo"}</span>
+                      </button>
+                    </div>
                   </nav>
                 </div>
 
-                <div className="space-y-2 border-t border-hairline pt-4">
-                  <button
-                    type="button"
-                    onClick={toggleTheme}
-                    className="w-full h-9 px-3 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
+                {/* Rodapé: avatar circular + e-mail cadastrado + ícone de sair da conta */}
+                <div className="border-t border-hairline pt-3 flex items-center justify-between gap-2">
+                  <Link
+                    href="/minha-conta"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 min-w-0 flex-1 px-1.5 py-1 rounded-lg hover:bg-surface transition-colors"
+                    title="Abrir Minha conta"
                   >
-                    {mounted && theme === "dark" ? (
-                      <Sun size={16} strokeWidth={1.5} />
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={currentUser?.name || "Avatar"}
+                        className="w-8 h-8 rounded-full object-cover border border-hairline shrink-0"
+                      />
                     ) : (
-                      <Moon size={16} strokeWidth={1.5} />
+                      <div className="w-8 h-8 rounded-full bg-surface border border-hairline flex items-center justify-center text-[11px] font-semibold text-ink shrink-0">
+                        {(currentUser?.name || currentUser?.email || "U").slice(0, 2).toUpperCase()}
+                      </div>
                     )}
-                    <span>{mounted && theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleViewMode("desktop")}
-                    className="w-full h-9 px-3 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Monitor size={16} strokeWidth={1.5} />
-                    <span>Modo desktop</span>
-                  </button>
+                    <span className="text-xs text-ink truncate">
+                      {currentUser?.email || ""}
+                    </span>
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full h-9 px-3 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-8 h-8 rounded-lg text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    title="Sair da conta"
+                    aria-label="Sair da conta"
                   >
                     <LogOut size={16} strokeWidth={1.5} />
-                    <span>Sair da conta</span>
                   </button>
                 </div>
               </div>

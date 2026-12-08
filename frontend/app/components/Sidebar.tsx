@@ -229,47 +229,42 @@ function SidebarNavContent() {
                 <span className="truncate">Modo aplicativo</span>
               </span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-normal text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
-            >
-              <LogOut size={16} strokeWidth={1.5} className="shrink-0" />
-              <span>Sair da conta</span>
-            </button>
           </div>
         </div>
       </nav>
 
-      {/* Rodapé padrão: apenas avatar circular + nome e e-mail do usuário */}
+      {/* Rodapé padrão: avatar circular + e-mail cadastrado + ícone de sair da conta */}
       {currentUser && (
-        <div className="pt-3 border-t border-hairline">
+        <div className="pt-3 border-t border-hairline flex items-center justify-between gap-2">
           <Link
             href="/minha-conta"
-            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-elevated/70 transition-colors"
+            className="flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-elevated/70 transition-colors min-w-0 flex-1"
             title="Abrir Minha conta"
           >
             {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={currentUser.name || "Avatar"}
-                className="w-9 h-9 rounded-full object-cover border border-hairline shrink-0"
+                className="w-8 h-8 rounded-full object-cover border border-hairline shrink-0"
               />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-elevated border border-hairline flex items-center justify-center text-xs font-medium text-ink shrink-0">
+              <div className="w-8 h-8 rounded-full bg-elevated border border-hairline flex items-center justify-center text-xs font-medium text-ink shrink-0">
                 {getInitials(currentUser.name, currentUser.email)}
               </div>
             )}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-ink truncate">
-                {currentUser.name || "Usuário"}
-              </p>
-              <p className="text-[11px] text-ink-muted truncate">
-                {currentUser.email || ""}
-              </p>
-            </div>
+            <span className="text-xs text-ink truncate">
+              {currentUser.email || ""}
+            </span>
           </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-8 h-8 rounded-lg text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            title="Sair da conta"
+            aria-label="Sair da conta"
+          >
+            <LogOut size={16} strokeWidth={1.5} />
+          </button>
         </div>
       )}
     </aside>
