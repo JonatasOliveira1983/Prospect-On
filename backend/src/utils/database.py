@@ -2636,7 +2636,18 @@ class Database:
         comps = self.get_user_companies(user_id)
         if not comps:
             return None
-        return next((c for c in comps if c.get("is_default")), comps[0])
+        return next((c for c in comps if c.get("is_default")), None)
+
+    def clear_default_user_companies(self, user_id: int) -> bool:
+        """Desativa todas as empresas do usuário (nenhuma empresa fica ativa para cruzamento)."""
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                "UPDATE user_companies SET is_default = 0 WHERE user_id = ?",
+                (user_id,),
+            )
+            conn.commit()
+        return True
 
     def set_default_user_company(self, user_id: int, company_id: str) -> bool:
         full_id = company_id if ":" in company_id else f"{user_id}:{company_id}"

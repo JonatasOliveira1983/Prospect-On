@@ -304,8 +304,12 @@ export default function DocumentVaultPanel() {
     }
   };
 
-  const handleSetDefaultCompany = async (id: string) => {
-    await api.setDefaultUserCompany(id);
+  const handleToggleActiveCompany = async (id: string, currentlyActive: boolean) => {
+    if (currentlyActive) {
+      await api.clearDefaultUserCompanies();
+    } else {
+      await api.setDefaultUserCompany(id);
+    }
     await loadCompanies(editingCompanyId === id ? id : undefined);
     window.dispatchEvent(new Event("activecompanychange"));
   };
@@ -517,17 +521,23 @@ export default function DocumentVaultPanel() {
                         <span>Abrir empresa &amp; Cofre</span>
                       </button>
 
-                      {!comp.is_default && (
-                        <button
-                          type="button"
-                          onClick={() => handleSetDefaultCompany(comp.id)}
-                          className="h-8 px-2.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand-ink text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                          title="Fixar como empresa ativa na Captação PNCP e Dossiê A4"
-                        >
-                          <Pin size={12} />
-                          <span>Fixar</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActiveCompany(comp.id, Boolean(comp.is_default))}
+                        className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                          comp.is_default
+                            ? "bg-[var(--status-success-bg)] text-[var(--status-success)] hover:opacity-85"
+                            : "bg-brand/10 hover:bg-brand/20 text-brand-ink"
+                        }`}
+                        title={
+                          comp.is_default
+                            ? "Desativar empresa (buscas sem cruzar com empresa)"
+                            : "Ativar empresa na Captação PNCP, Chat e Dossiê A4"
+                        }
+                      >
+                        <Pin size={12} />
+                        <span>{comp.is_default ? "Desativar" : "Ativar"}</span>
+                      </button>
 
                       <button
                         type="button"
@@ -586,20 +596,23 @@ export default function DocumentVaultPanel() {
 
         <div className="flex items-center gap-2 shrink-0">
           {currentCompany && (
-            currentCompany.is_default ? (
-              <span className="h-9 px-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)] text-xs font-semibold inline-flex items-center gap-1.5">
-                <Check size={14} /> Empresa Ativa Fixada
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleSetDefaultCompany(currentCompany.id)}
-                className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Pin size={13} />
-                <span>Fixar como empresa ativa</span>
-              </button>
-            )
+            <button
+              type="button"
+              onClick={() => handleToggleActiveCompany(currentCompany.id, Boolean(currentCompany.is_default))}
+              className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                currentCompany.is_default
+                  ? "bg-[var(--status-success-bg)] text-[var(--status-success)] hover:opacity-85 border border-[var(--status-success)]/30"
+                  : "bg-brand hover:bg-brand-hover text-white"
+              }`}
+              title={
+                currentCompany.is_default
+                  ? "Clique para desativar e pesquisar sem vincular empresa"
+                  : "Ativar empresa para cruzar oportunidades, chat e dossiê"
+              }
+            >
+              {currentCompany.is_default ? <Check size={14} /> : <Pin size={13} />}
+              <span>{currentCompany.is_default ? "Empresa Ativa (Desativar)" : "Ativar empresa"}</span>
+            </button>
           )}
         </div>
       </div>

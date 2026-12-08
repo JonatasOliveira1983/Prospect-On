@@ -1797,7 +1797,7 @@ async def cloud_bidding_history(x_user_id: str = Header(None)):
 def _get_active_company_context(uid: int):
     profile = dict(db.get_user_profile_settings(uid) or {})
     companies = db.get_user_companies(uid)
-    active_comp = next((c for c in companies if c.get("is_default")), companies[0] if companies else None)
+    active_comp = next((c for c in companies if c.get("is_default")), None)
     if active_comp:
         brand = (active_comp.get("nome_fantasia") or active_comp.get("razao_social") or "").strip()
         cnaes_joined = " | ".join(
@@ -1822,7 +1822,20 @@ def _get_active_company_context(uid: int):
         if not user_docs:
             user_docs = db.get_user_documents(uid)
     else:
-        user_docs = db.get_user_documents(uid)
+        # Nenhuma empresa ativada: busca livre sem confluir/cruzar com empresa
+        user_docs = []
+        profile.update(
+            {
+                "company_id": "",
+                "company_name": "",
+                "nome_fantasia": "",
+                "razao_social": "",
+                "cnpj": "",
+                "niche": "",
+                "cnaes": "",
+                "logo_data": "",
+            }
+        )
     profile["has_company"] = bool(active_comp)
     return profile, companies, active_comp, user_docs
 
@@ -1993,6 +2006,13 @@ async def upsert_user_company_endpoint(data: UserCompanySchema, x_user_id: str =
 async def set_default_company_endpoint(company_id: str, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     db.set_default_user_company(uid, company_id)
+    return {"success": True}
+
+
+@app.delete("/api/user/companies/default")
+async def clear_default_company_endpoint(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    db.clear_default_user_companies(uid)
     return {"success": True}
 
 

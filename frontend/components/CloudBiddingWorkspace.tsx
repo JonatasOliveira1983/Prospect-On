@@ -163,7 +163,7 @@ export default function CloudBiddingWorkspace() {
       if (res.ok) {
         const d = await res.json();
         const list = d.items || [];
-        const active = list.find((c: any) => c.is_default) || list[0] || null;
+        const active = list.find((c: any) => c.is_default) || null;
         setActiveCompany(active);
       }
     } catch {}
@@ -504,66 +504,47 @@ export default function CloudBiddingWorkspace() {
             }}
             topSlot={
               <>
-                {/* Faixa da Empresa Participante Fixada na Captação PNCP */}
-                <div className="bg-elevated border border-hairline rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-                  {activeCompany ? (
-                    <>
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-white border border-hairline flex items-center justify-center overflow-hidden shrink-0">
-                          {activeCompany.logo_data ? (
-                            <img
-                              src={activeCompany.logo_data}
-                              alt={activeCompany.nome_fantasia || activeCompany.razao_social}
-                              className="w-full h-full object-contain p-0.5"
-                            />
-                          ) : (
-                            <Building2 size={18} className="text-[#181715]" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--status-success)]">
-                              Empresa Participante Fixada
-                            </span>
-                            <span className="text-[10px] text-ink-muted font-mono tabular-nums">
-                              CNPJ {activeCompany.cnpj || "N/I"}
-                            </span>
-                          </div>
-                          <p className="text-sm font-black tracking-tight text-ink uppercase truncate">
-                            {activeCompany.nome_fantasia || activeCompany.razao_social}
-                          </p>
-                          <p className="text-[11px] text-ink-muted truncate">
-                            {activeCompany.city ? `${activeCompany.city}/${activeCompany.uf}` : activeCompany.uf || "BRASIL"} ·{" "}
-                            {activeCompany.niche || "Multi-nicho"}
-                          </p>
-                        </div>
+                {activeCompany && (
+                  <div className="bg-elevated border border-hairline rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-lg bg-white border border-hairline flex items-center justify-center overflow-hidden shrink-0">
+                        {activeCompany.logo_data ? (
+                          <img
+                            src={activeCompany.logo_data}
+                            alt={activeCompany.nome_fantasia || activeCompany.razao_social}
+                            className="w-full h-full object-contain p-0.5"
+                          />
+                        ) : (
+                          <Building2 size={18} className="text-[#181715]" />
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => switchTab("vault")}
-                        className="h-8 px-3 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-xs font-medium text-ink cursor-pointer shrink-0"
-                      >
-                        Trocar / Gerenciar empresa
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Building2 size={18} className="text-brand-ink shrink-0" />
-                        <p className="text-xs text-ink-secondary">
-                          Nenhuma empresa participante fixada ainda. Cadastre sua empresa e logo primeiro para vincular os Dossiês A4 e a auditoria da Laura.
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--status-success)]">
+                            Empresa Ativa no Cruzamento
+                          </span>
+                          <span className="text-[10px] text-ink-muted font-mono tabular-nums">
+                            CNPJ {activeCompany.cnpj || "N/I"}
+                          </span>
+                        </div>
+                        <p className="text-sm font-black tracking-tight text-ink uppercase truncate">
+                          {activeCompany.nome_fantasia || activeCompany.razao_social}
+                        </p>
+                        <p className="text-[11px] text-ink-muted truncate">
+                          {activeCompany.city ? `${activeCompany.city}/${activeCompany.uf}` : activeCompany.uf || "BRASIL"} ·{" "}
+                          {activeCompany.niche || "Multi-nicho"}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => switchTab("vault")}
-                        className="h-8 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer shrink-0"
-                      >
-                        Cadastrar empresa participante
-                      </button>
-                    </>
-                  )}
-                </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => switchTab("vault")}
+                      className="h-8 px-3 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-xs font-medium text-ink cursor-pointer shrink-0"
+                    >
+                      Trocar / Desativar
+                    </button>
+                  </div>
+                )}
 
                 {batchMsg && (
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between gap-2">

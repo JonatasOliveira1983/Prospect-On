@@ -72,7 +72,7 @@ def _merge_active_company_into_profile(
 ) -> tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     profile = dict(user_profile or {})
     comp_list = companies or []
-    active_comp = next((c for c in comp_list if c.get("is_default")), comp_list[0] if comp_list else None)
+    active_comp = next((c for c in comp_list if c.get("is_default")), None)
     if active_comp:
         cnaes_joined = " | ".join(
             x for x in [active_comp.get("cnae_principal", ""), active_comp.get("cnaes_secundarios", "")] if x
@@ -93,6 +93,13 @@ def _merge_active_company_into_profile(
             profile["target_cities"] = active_comp["city"]
         if active_comp.get("min_margin") is not None:
             profile["min_margin"] = active_comp["min_margin"]
+        profile["has_company"] = True
+    else:
+        profile["has_company"] = False
+        profile["company_name"] = ""
+        profile["cnpj"] = ""
+        profile["cnaes"] = ""
+        profile["niche"] = ""
     return profile, active_comp
 
 
@@ -320,7 +327,7 @@ def _build_vault_summary(
     companies: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     comps = companies or []
-    active_comp = next((c for c in comps if c.get("is_default")), comps[0] if comps else None)
+    active_comp = next((c for c in comps if c.get("is_default")), None)
 
     total = len(user_documents)
     valid = [d for d in user_documents if d.get("validity_status") in ("VALIDO", "SEM_VALIDADE")]
@@ -337,6 +344,10 @@ def _build_vault_summary(
         )
         if len(comps) > 1:
             lines.append(f"Você tem **{len(comps)}** empresas cadastradas no Cofre.")
+    elif comps:
+        lines.append(
+            f"Nenhuma empresa está ativada no momento (**{len(comps)}** cadastrada(s), todas desativadas — modo busca livre, sem cruzamento com empresa)."
+        )
     else:
         lines.append(
             "Nenhuma empresa cadastrada no **Cofre da Laura** ainda. Informe o CNPJ na aba **Cofre de certidões** para puxar Razão Social, CNAEs e porte automaticamente."
