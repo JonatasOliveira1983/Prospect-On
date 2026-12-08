@@ -6,30 +6,36 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Lock,
   Mail,
   Phone,
   ShieldCheck,
-  Sun,
-  Moon,
   Ticket,
   User,
 } from "lucide-react";
 import { api, BACKEND } from "../../lib/api";
 import ProspectLogo from "../../components/ProspectLogo";
-import { useTheme } from "../../components/ThemeProvider";
+
+const LOGIN_SLIDES = [
+  "/login-slide-1.jpg",
+  "/login-slide-2.jpg",
+  "/login-slide-3.jpg",
+];
 
 function LoginContent() {
   const searchParams = useSearchParams();
-  const { theme, toggleTheme, mounted } = useTheme();
 
   const paramVoucher = (searchParams.get("voucher") || "").trim().toUpperCase();
   const paramGuest = (searchParams.get("convidado") || "").trim();
   const paramMode = (searchParams.get("mode") || "").trim().toLowerCase();
 
-  const [isVoucherMode, setIsVoucherMode] = useState(
-    Boolean(paramVoucher || paramMode === "voucher" || paramMode === "register")
+  const initialVoucher = Boolean(
+    paramVoucher || paramMode === "voucher" || paramMode === "register"
   );
+
+  const [isVoucherMode, setIsVoucherMode] = useState(initialVoucher);
+  const [isExpanded, setIsExpanded] = useState(initialVoucher);
   const [voucherCode, setVoucherCode] = useState(paramVoucher);
   const [voucherInfo, setVoucherInfo] = useState<any>(null);
   const [checkingVoucher, setCheckingVoucher] = useState(false);
@@ -42,12 +48,6 @@ function LoginContent() {
   const [loading, setLoading] = useState(false);
   const [savedUser, setSavedUser] = useState<any>(null);
   const [bgIndex, setBgIndex] = useState(0);
-
-  const LOGIN_SLIDES = [
-    "/login-slide-1.jpg",
-    "/login-slide-2.jpg",
-    "/login-slide-3.jpg",
-  ];
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -107,7 +107,9 @@ function LoginContent() {
     }
 
     if (isVoucherMode && !voucherCode.trim()) {
-      setError("Informe o código do voucher promocional para ativar os 7 dias gratuitos");
+      setError(
+        "Informe o código do voucher promocional para ativar os 7 dias gratuitos"
+      );
       return;
     }
 
@@ -133,18 +135,16 @@ function LoginContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
         throw new Error(
-          errData.detail ||
+          data.detail ||
             (isVoucherMode
-              ? "Não foi possível ativar este voucher"
+              ? "Não foi possível ativar o voucher"
               : "E-mail ou senha incorretos")
         );
       }
 
-      const data = await res.json();
       if (data.success && data.user) {
         localStorage.setItem("currentUser", JSON.stringify(data.user));
         window.location.href = "/captacao-oportunidades";
@@ -157,157 +157,212 @@ function LoginContent() {
     }
   };
 
+  const openLoginExpanded = () => {
+    setIsVoucherMode(false);
+    setError("");
+    setIsExpanded(true);
+  };
+
+  const openVoucherExpanded = () => {
+    setIsVoucherMode(true);
+    setError("");
+    setIsExpanded(true);
+  };
+
   return (
-    <div className="relative min-h-screen bg-canvas text-ink flex flex-col justify-between overflow-hidden">
-      {/* Carrossel de fundo (3 variações editoriais centradas para mobile e desktop) */}
-      <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0">
+    <div className="relative min-h-screen bg-[#090B0F] text-white flex flex-col justify-between overflow-hidden">
+      {/* Carrossel Full-Bleed (Mulher sorrindo, Homem sorrindo, Os dois juntos) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 z-0"
+      >
         {LOGIN_SLIDES.map((src, idx) => (
           <img
             key={src}
             src={src}
             alt=""
-            className={`absolute inset-0 w-full h-full object-cover object-[50%_15%] sm:object-[50%_20%] transition-opacity duration-1000 ease-in-out ${
+            className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-1000 ease-in-out ${
               idx === bgIndex ? "opacity-100" : "opacity-0"
             }`}
           />
         ))}
-        {/* Gradiente elegante: preserva a modelo e o pôr do sol no topo e garante contraste na base */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-black/30 to-black/75 dark:from-black/30 dark:via-black/50 dark:to-black/85" />
+        {/* Gradiente editorial estilo C6 Bank: centro limpo, topo e base suaves para contraste */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-black/80" />
       </div>
 
-      {/* Header */}
-      <header className="relative z-10 w-full border-b border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0D12]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center">
-            <ProspectLogo height={28} />
+      {/* Topo minimalista transparente com logo centralizada (estilo C6 Bank) */}
+      <header className="relative z-10 w-full pt-6 pb-3 px-6">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="w-20 hidden sm:block" />
+          <Link
+            href="/"
+            className="inline-flex flex-col items-center gap-1 mx-auto sm:mx-0"
+          >
+            <ProspectLogo height={30} forceTheme="dark" />
+            <span className="text-[11px] tracking-wide text-white/80 font-normal">
+              Inteligência em Licitações · PNCP
+            </span>
           </Link>
-
-          <div className="flex items-center gap-3">
+          <div className="w-20 hidden sm:flex justify-end">
             <Link
               href="/#planos"
-              className="text-xs font-medium text-ink-secondary hover:text-ink transition-colors"
+              className="text-xs font-medium text-white/85 hover:text-white transition-colors"
             >
               Ver planos
             </Link>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="h-9 px-3 rounded-lg bg-surface border border-hairline text-ink-secondary hover:text-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-              aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
-            >
-              {mounted && theme === "dark" ? (
-                <Sun size={15} strokeWidth={1.5} />
-              ) : (
-                <Moon size={15} strokeWidth={1.5} />
-              )}
-              <span className="hidden sm:inline">
-                {mounted && theme === "dark" ? "Modo claro" : "Modo escuro"}
-              </span>
-            </button>
           </div>
         </div>
       </header>
 
-      {/* Main Card — no mobile abre janela superior para exibir a modelo e o pôr do sol */}
-      <main className="relative z-10 flex-1 flex items-end sm:items-center justify-center px-4 pt-48 sm:pt-10 pb-6 sm:pb-10">
-        <div className="w-full max-w-md space-y-4">
+      {/* Espaço central livre para exibir a foto + Dock flutuante expansível na base */}
+      <main className="relative z-10 flex-1 flex flex-col justify-end items-center px-4 pb-5 pt-28">
+        <div className="w-full max-w-md space-y-3">
           {/* Banner de Voucher validado */}
           {voucherInfo?.valid && (
-            <div className="rounded-xl bg-white/95 dark:bg-[#111318]/92 backdrop-blur-xl border border-brand/40 p-4 space-y-1.5 shadow-lg">
+            <div className="rounded-2xl bg-[#11141B]/88 backdrop-blur-2xl border border-brand/50 p-4 space-y-1.5 shadow-2xl">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
                   <Ticket size={15} strokeWidth={1.5} />
                   Convite promocional confirmado
                 </span>
-                <span className="px-2 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] text-[11px] font-medium tabular-nums">
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-medium tabular-nums">
                   {voucherInfo.days_valid} dias gratuitos
                 </span>
               </div>
-              <p className="text-xs text-ink font-medium">
+              <p className="text-xs text-white font-medium">
                 {voucherInfo.recipient_name
                   ? `Liberado para ${voucherInfo.recipient_name}`
                   : `Código ${voucherInfo.code} pronto para ativação`}
               </p>
               {voucherInfo.promo_copy && (
-                <p className="text-[11px] text-ink-secondary leading-relaxed">
+                <p className="text-[11px] text-white/75 leading-relaxed">
                   {voucherInfo.promo_copy}
                 </p>
               )}
             </div>
           )}
 
-          <div className="bg-white/95 dark:bg-[#111318]/92 backdrop-blur-xl border border-black/10 dark:border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
-            <div className="space-y-1">
-              <h1 className="text-xl font-semibold text-ink tracking-tight">
-                {savedUser
-                  ? "Continuar sessão ativa"
-                  : isVoucherMode
-                  ? "Ativar voucher de 7 dias gratuitos"
-                  : "Acessar o Prospect-On"}
-              </h1>
-              <p className="text-xs text-ink-muted">
-                {isVoucherMode
-                  ? "Crie seu acesso com o código promocional recebido pelo WhatsApp"
-                  : "Entre com sua conta ou ative seu cupom de acesso"}
-              </p>
-            </div>
-
-            {savedUser ? (
+          {/* Dock Flutuante Estilo C6 Bank (Compacto -> Expande ao clicar) */}
+          <div className="bg-[#11141B]/84 backdrop-blur-2xl border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl transition-all duration-300">
+            {!isExpanded ? (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-lg bg-surface border border-hairline flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center text-xs font-medium">
-                    {(savedUser.name || "U").slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-ink truncate">
-                      {savedUser.name}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-white truncate">
+                      {savedUser
+                        ? `Olá, ${savedUser.name || savedUser.email}`
+                        : "Acesse o Prospect-On"}
                     </p>
-                    <p className="text-[11px] text-ink-muted truncate">
-                      {savedUser.email}
+                    <p className="text-xs text-white/70 truncate">
+                      {savedUser
+                        ? savedUser.email
+                        : "Do edital ao lance vencedor com IA"}
                     </p>
                   </div>
-                  <ShieldCheck
-                    size={16}
-                    strokeWidth={1.5}
-                    className="text-[var(--status-success)] shrink-0"
-                  />
+
+                  {/* Indicadores sutis do carrossel */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {LOGIN_SLIDES.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setBgIndex(i)}
+                        aria-label={`Slide ${i + 1}`}
+                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                          i === bgIndex
+                            ? "w-5 bg-brand"
+                            : "w-1.5 bg-white/35 hover:bg-white/60"
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.href = "/captacao-oportunidades";
-                  }}
-                  className="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Entrar no painel</span>
-                  <ArrowRight size={15} strokeWidth={1.5} />
-                </button>
+                {savedUser ? (
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.location.href = "/captacao-oportunidades";
+                      }}
+                      className="w-full h-12 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-lg"
+                    >
+                      <span>Acessar conta</span>
+                      <ArrowRight size={16} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        localStorage.removeItem("currentUser");
+                        setSavedUser(null);
+                        openLoginExpanded();
+                      }}
+                      className="w-full h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <span>Entrar com outra conta ou voucher</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={openLoginExpanded}
+                      className="w-full h-12 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-lg"
+                    >
+                      <span>Acessar conta</span>
+                      <ArrowRight size={16} strokeWidth={1.75} />
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    localStorage.removeItem("currentUser");
-                    setSavedUser(null);
-                  }}
-                  className="w-full text-xs text-ink-muted hover:text-ink text-center cursor-pointer"
-                >
-                  Entrar com outra conta ou ativar outro voucher
-                </button>
+                    <button
+                      type="button"
+                      onClick={openVoucherExpanded}
+                      className="w-full h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Ticket size={14} strokeWidth={1.5} className="text-brand" />
+                      <span>Ativar voucher de 7 dias gratuitos</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
-              <>
-                <div className="grid grid-cols-2 rounded-lg bg-surface p-1 border border-hairline">
+              <div className="space-y-4">
+                {/* Cabeçalho do modo expandido com botão de recolher */}
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h1 className="text-lg font-semibold text-white tracking-tight">
+                      {isVoucherMode
+                        ? "Ativar voucher de 7 dias"
+                        : "Acessar o Prospect-On"}
+                    </h1>
+                    <p className="text-xs text-white/70">
+                      {isVoucherMode
+                        ? "Crie seu acesso com o código recebido"
+                        : "Informe seu e-mail e senha cadastrados"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsExpanded(false)}
+                    className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white/85 hover:text-white text-xs inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                    title="Recolher para ver a foto"
+                  >
+                    <ChevronDown size={15} />
+                    <span>Recolher</span>
+                  </button>
+                </div>
+
+                {/* Alternância Entrar / Voucher */}
+                <div className="grid grid-cols-2 rounded-xl bg-white/8 p-1 border border-white/10">
                   <button
                     type="button"
                     onClick={() => {
                       setIsVoucherMode(false);
                       setError("");
                     }}
-                    className={`h-8 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    className={`h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       !isVoucherMode
-                        ? "bg-elevated text-ink shadow-sm border border-hairline"
-                        : "text-ink-muted hover:text-ink"
+                        ? "bg-white text-zinc-900 shadow-sm"
+                        : "text-white/75 hover:text-white"
                     }`}
                   >
                     Entrar na conta
@@ -318,10 +373,10 @@ function LoginContent() {
                       setIsVoucherMode(true);
                       setError("");
                     }}
-                    className={`h-8 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    className={`h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       isVoucherMode
-                        ? "bg-elevated text-ink shadow-sm border border-hairline"
-                        : "text-ink-muted hover:text-ink"
+                        ? "bg-white text-zinc-900 shadow-sm"
+                        : "text-white/75 hover:text-white"
                     }`}
                   >
                     Tenho um voucher
@@ -329,16 +384,16 @@ function LoginContent() {
                 </div>
 
                 {error && (
-                  <div className="p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger)]/30 text-[var(--status-danger)] text-xs font-medium text-center">
+                  <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-100 text-xs font-medium text-center">
                     {error}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-3.5">
+                <form onSubmit={handleSubmit} className="space-y-3">
                   {isVoucherMode && (
                     <>
                       <div className="space-y-1">
-                        <label className="text-xs font-medium text-ink-secondary">
+                        <label className="text-xs font-medium text-white/85">
                           Código do voucher / cupom
                         </label>
                         <div className="flex gap-2">
@@ -346,7 +401,7 @@ function LoginContent() {
                             <Ticket
                               size={15}
                               strokeWidth={1.5}
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
                             />
                             <input
                               type="text"
@@ -356,14 +411,14 @@ function LoginContent() {
                               }
                               placeholder="EX: PROSPECT-7DIAS"
                               required
-                              className="w-full h-10 pl-9 pr-3 rounded-lg bg-canvas border border-hairline-strong text-xs font-mono text-ink placeholder:text-ink-muted outline-none focus:border-brand"
+                              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-xs font-mono text-white placeholder:text-white/45 outline-none focus:border-brand"
                             />
                           </div>
                           <button
                             type="button"
                             onClick={handleCheckVoucherManual}
                             disabled={checkingVoucher || !voucherCode.trim()}
-                            className="h-10 px-3 rounded-lg bg-surface hover:bg-canvas border border-hairline text-xs font-medium text-ink cursor-pointer disabled:opacity-50"
+                            className="h-10 px-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                           >
                             {checkingVoucher ? "..." : "Validar"}
                           </button>
@@ -372,14 +427,14 @@ function LoginContent() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <label className="text-xs font-medium text-ink-secondary">
+                          <label className="text-xs font-medium text-white/85">
                             Seu nome ou empresa
                           </label>
                           <div className="relative">
                             <User
                               size={15}
                               strokeWidth={1.5}
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
                             />
                             <input
                               type="text"
@@ -387,27 +442,27 @@ function LoginContent() {
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Razão social ou nome"
                               required
-                              className="w-full h-10 pl-9 pr-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted outline-none focus:border-brand"
+                              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/45 outline-none focus:border-brand"
                             />
                           </div>
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-medium text-ink-secondary">
+                          <label className="text-xs font-medium text-white/85">
                             WhatsApp
                           </label>
                           <div className="relative">
                             <Phone
                               size={15}
                               strokeWidth={1.5}
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
                             />
                             <input
                               type="text"
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
                               placeholder="(11) 99999-9999"
-                              className="w-full h-10 pl-9 pr-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted outline-none focus:border-brand tabular-nums"
+                              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/45 outline-none focus:border-brand tabular-nums"
                             />
                           </div>
                         </div>
@@ -416,14 +471,14 @@ function LoginContent() {
                   )}
 
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-ink-secondary">
+                    <label className="text-xs font-medium text-white/85">
                       E-mail
                     </label>
                     <div className="relative">
                       <Mail
                         size={15}
                         strokeWidth={1.5}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
                       />
                       <input
                         type="email"
@@ -431,20 +486,20 @@ function LoginContent() {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="seu@email.com"
                         required
-                        className="w-full h-10 pl-9 pr-3 rounded-lg bg-canvas border border-hairline-strong text-sm text-ink placeholder:text-ink-muted outline-none focus:border-brand"
+                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/45 outline-none focus:border-brand"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-ink-secondary">
+                    <label className="text-xs font-medium text-white/85">
                       Senha
                     </label>
                     <div className="relative">
                       <Lock
                         size={15}
                         strokeWidth={1.5}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
                       />
                       <input
                         type="password"
@@ -452,7 +507,7 @@ function LoginContent() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="w-full h-10 pl-9 pr-3 rounded-lg bg-canvas border border-hairline-strong text-sm text-ink placeholder:text-ink-muted outline-none focus:border-brand"
+                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/45 outline-none focus:border-brand"
                       />
                     </div>
                   </div>
@@ -460,7 +515,7 @@ function LoginContent() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                    className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors shadow-lg"
                   >
                     <span>
                       {loading
@@ -469,41 +524,42 @@ function LoginContent() {
                         ? "Ativar voucher e entrar"
                         : "Entrar no sistema"}
                     </span>
-                    <ArrowRight size={15} strokeWidth={1.5} />
+                    <ArrowRight size={15} strokeWidth={1.75} />
                   </button>
                 </form>
 
-                {/* Direcionamento direto para compra/planos na Landing Page */}
-                <div className="pt-3 border-t border-hairline text-center space-y-2">
-                  <p className="text-xs text-ink-muted">
-                    Ainda não tem voucher promocional?
-                  </p>
+                <div className="pt-2.5 border-t border-white/10 text-center">
                   <Link
                     href="/#planos"
-                    className="w-full h-9 rounded-lg bg-surface hover:bg-canvas border border-hairline text-xs font-medium text-ink inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white transition-colors"
                   >
-                    <CheckCircle2
-                      size={14}
-                      strokeWidth={1.5}
-                      className="text-brand-ink"
-                    />
+                    <CheckCircle2 size={14} strokeWidth={1.5} className="text-brand" />
                     <span>Conhecer os planos e contratar acesso</span>
                   </Link>
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0D12]/92 backdrop-blur-md py-3.5 px-6 text-xs text-ink-secondary">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>© {new Date().getFullYear()} Prospect-On · Lei nº 13.709/2018 (LGPD)</span>
+      {/* Rodapé discreto e legível sobre o gradiente escuro da base */}
+      <footer className="relative z-10 py-3 px-6 text-[11px] text-white/75">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>
+            © {new Date().getFullYear()} Prospect-On · Lei nº 13.709/2018 (LGPD)
+          </span>
           <div className="flex items-center gap-5">
-            <Link href="/politica-privacidade" className="hover:text-ink">
+            <Link
+              href="/politica-privacidade"
+              className="hover:text-white transition-colors"
+            >
               Política de privacidade
             </Link>
-            <Link href="/termos-uso" className="hover:text-ink">
+            <Link
+              href="/termos-uso"
+              className="hover:text-white transition-colors"
+            >
               Termos de uso
             </Link>
           </div>
@@ -517,8 +573,8 @@ export default function LoginClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-canvas flex items-center justify-center text-xs text-ink-muted">
-          Carregando acesso...
+        <div className="min-h-screen bg-[#090B0F] flex items-center justify-center">
+          <ProspectLogo height={30} forceTheme="dark" />
         </div>
       }
     >
