@@ -1,16 +1,30 @@
 /**
- * Chama o backend FastAPI DIRETAMENTE do browser.
- * Em produção (Railway), NEXT_PUBLIC_API_URL é injetado em build-time.
- * Em desenvolvimento local, aponta para http://localhost:8002.
+ * Resolve o endpoint do backend FastAPI de forma segura:
+ * - Em produção (prospect-on.com / workers.dev), usa sempre https://prospect-on.onrender.com
+ *   mesmo que NEXT_PUBLIC_API_URL não tenha sido injetada em build-time na Cloudflare.
+ * - Em desenvolvimento local (localhost / 127.0.0.1), usa http://localhost:8002.
  */
-let rawBackend = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002';
+const DEFAULT_PROD_BACKEND = 'https://prospect-on.onrender.com';
 
-// Adicionar protocolo https:// se a URL vier sem protocolo (ex: do Railway env var) e não for vazia
-if (rawBackend && !rawBackend.startsWith('http://') && !rawBackend.startsWith('https://') && !rawBackend.startsWith('//')) {
-  rawBackend = `https://${rawBackend}`;
+function resolveBackendUrl(): string {
+  let raw = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+  if (!raw) {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      raw = host === 'localhost' || host === '127.0.0.1'
+        ? 'http://localhost:8002'
+        : DEFAULT_PROD_BACKEND;
+    } else {
+      raw = (process.env.BACKEND_URL || DEFAULT_PROD_BACKEND).trim();
+    }
+  }
+  if (raw && !raw.startsWith('http://') && !raw.startsWith('https://') && !raw.startsWith('//')) {
+    raw = `https://${raw}`;
+  }
+  return raw.replace(/\/$/, '');
 }
 
-export const BACKEND = rawBackend;
+export const BACKEND = resolveBackendUrl();
 
 function getUserIdHeader(): { [key: string]: string } {
   if (typeof window !== "undefined") {

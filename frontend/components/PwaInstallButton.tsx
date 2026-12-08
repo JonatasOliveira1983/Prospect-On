@@ -86,11 +86,6 @@ export default function PwaInstallButton({
             {isInstalled ? "App instalado" : "Baixar aplicativo"}
           </span>
         </span>
-        {!isInstalled && (
-          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand/15 text-brand-ink shrink-0">
-            PWA
-          </span>
-        )}
       </button>
 
       {showGuide && (
