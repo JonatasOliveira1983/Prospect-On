@@ -249,7 +249,7 @@ class Database:
                     elif columns:
                         logger.info("DB: Migrando leads_quentes para suportar chaves compostas e user_id...")
                         conn.execute("ALTER TABLE leads_quentes RENAME TO leads_quentes_old")
-                except sqlite3.OperationalError:
+                except (sqlite3.OperationalError, RuntimeError):
                     pass
             else:
                 try:
@@ -446,7 +446,7 @@ class Database:
                 for col_name, col_type in [("lat", "REAL"), ("lng", "REAL"), ("vision_image_url", "TEXT")]:
                     try:
                         conn.execute(f"ALTER TABLE private_demands ADD COLUMN {col_name} {col_type}")
-                    except sqlite3.OperationalError:
+                    except (sqlite3.OperationalError, RuntimeError):
                         pass
 
             # 4. Tabela de Histórico de Buscas
