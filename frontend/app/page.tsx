@@ -180,7 +180,7 @@ export default function LandingPage() {
     <div className="relative min-h-screen bg-canvas text-ink flex flex-col">
       {/* Navbar fixa */}
       <header className="sticky top-0 z-40 w-full border-b border-hairline bg-canvas/85 dark:bg-[#0B0D12]/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center">
             <ProspectLogo height={28} />
           </Link>
@@ -254,7 +254,7 @@ export default function LandingPage() {
           className="pointer-events-none select-none absolute inset-0 z-0 hidden dark:block bg-gradient-to-b from-[#090B0F]/35 via-transparent to-[#090B0F]/70"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 border border-hairline text-xs font-medium text-ink-secondary">
               <span className="w-1.5 h-1.5 rounded-full bg-brand" />
@@ -307,15 +307,15 @@ export default function LandingPage() {
           {/* Preview Visual 3D da Plataforma */}
           <div className="lg:col-span-6">
             <div className="rounded-xl overflow-hidden border border-hairline-strong bg-elevated/95 dark:bg-[#15171C]/95 shadow-2xl transition-transform duration-300 lg:hover:-translate-y-1">
-              <div className="px-4 h-10 border-b border-hairline bg-surface/80 flex items-center justify-between text-xs text-ink-muted">
-                <span className="font-medium text-ink">Oráculo PNCP · Fluxo MCP ao vivo</span>
-                <span className="font-mono text-[11px]">PNCP + Cofre + Kanban</span>
+              <div className="px-4 h-10 border-b border-hairline bg-surface/80 flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink truncate">Oráculo PNCP · Fluxo MCP ao vivo</span>
+                <span className="font-mono text-[11px] shrink-0">PNCP + Cofre + Kanban</span>
               </div>
-              <div className="aspect-[16/10] w-full overflow-hidden">
+              <div className="aspect-video w-full overflow-hidden bg-[#FAF7F2]">
                 <img
                   src="/carousel-1.jpg"
                   alt="Radar PNCP e Dossiê Prospect-On"
-                  className="w-full h-full object-cover dark:brightness-[0.92]"
+                  className="w-full h-full object-contain dark:brightness-[0.94]"
                 />
               </div>
             </div>
@@ -324,7 +324,7 @@ export default function LandingPage() {
       </section>
 
       {/* BLOCOS DE RECURSOS COM IMAGENS E PREVIEWS */}
-      <section id="recursos" className="max-w-7xl mx-auto px-6 py-20 space-y-20">
+      <section id="recursos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 space-y-16 lg:space-y-20">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-medium text-brand-ink">Arquitetura operacional</p>
           <h2 className="text-3xl font-semibold text-ink tracking-tight">
@@ -362,11 +362,11 @@ export default function LandingPage() {
             </ul>
           </div>
           <div className="lg:col-span-7">
-            <div className="rounded-xl overflow-hidden border border-hairline bg-elevated shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5">
+            <div className="rounded-xl overflow-hidden border border-hairline bg-[#FAF7F2] shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5 aspect-video">
               <img
                 src="/carousel-2.jpg"
                 alt="Análise de editais e dossiê A4"
-                className="w-full aspect-[16/9] object-cover dark:brightness-[0.92]"
+                className="w-full h-full object-contain dark:brightness-[0.94]"
               />
             </div>
           </div>
@@ -375,11 +375,11 @@ export default function LandingPage() {
         {/* Bloco 2: Cofre Multi-Empresa */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 order-2 lg:order-1">
-            <div className="rounded-xl overflow-hidden border border-hairline bg-elevated shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5">
+            <div className="rounded-xl overflow-hidden border border-hairline bg-[#FAF7F2] shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5 aspect-video">
               <img
                 src="/carousel-3.jpg"
                 alt="Planilha isolada e controle documental"
-                className="w-full aspect-[16/9] object-cover dark:brightness-[0.92]"
+                className="w-full h-full object-contain dark:brightness-[0.94]"
               />
             </div>
           </div>
@@ -442,7 +442,7 @@ export default function LandingPage() {
       {/* SEÇÃO: 3 PLANOS DETALHADOS */}
       <section
         id="planos"
-        className="border-y border-hairline bg-surface/60 py-20 px-6"
+        className="border-y border-hairline bg-surface/60 py-16 lg:py-20 px-4 sm:px-6"
       >
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-2">
@@ -543,7 +543,7 @@ export default function LandingPage() {
       </section>
 
       {/* DEPOIMENTOS EM CARROSSEL */}
-      <section id="depoimentos" className="max-w-7xl mx-auto px-6 py-20 space-y-10">
+      <section id="depoimentos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 space-y-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-brand-ink">Prova real de operação</p>

@@ -129,6 +129,18 @@ function CircularGauge({
   );
 }
 
+function UsageBar({ pct, colorClass }: { pct: number; colorClass: string }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div className="w-full h-1.5 rounded-full bg-surface border border-hairline overflow-hidden">
+      <div
+        className={`h-full rounded-full transition-all duration-500 ${colorClass}`}
+        style={{ width: `${Math.max(clamped, clamped > 0 ? 3 : 0)}%` }}
+      />
+    </div>
+  );
+}
+
 function statusBadge(status: string) {
   if (status === "ok" || status === "active" || status === "live" || status === "folga") {
     return (
@@ -194,6 +206,15 @@ export default function InfraCapacityPanel({
       ? "stroke-amber-500"
       : "stroke-emerald-500";
 
+  const collectedLabel = telemetry.collected_at
+    ? new Date(telemetry.collected_at).toLocaleString("pt-BR")
+    : null;
+
+  const cfCacheHitPct =
+    services.cloudflare.requests_30d > 0
+      ? (services.cloudflare.cached_requests_30d / services.cloudflare.requests_30d) * 100
+      : 0;
+
   return (
     <div className="space-y-6">
       {/* Cabeçalho Consolidado + Círculo de Capacidade */}
@@ -205,6 +226,7 @@ export default function InfraCapacityPanel({
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
               Monitoramento de consumo real e projeção de folga operacional antes de exigir assinaturas pagas.
+              {collectedLabel ? ` · Atualizado em ${collectedLabel}` : ""}
             </p>
           </div>
           {onRefresh && (
@@ -284,122 +306,152 @@ export default function InfraCapacityPanel({
       </div>
 
       {/* Cards Individuais dos 3 Serviços */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {/* TURSO */}
-        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Database size={18} className="text-emerald-500" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Turso (LibSQL Cloud)</h3>
-                <p className="text-[11px] text-ink-muted">
-                  {services.turso.org}/{services.turso.database}
-                </p>
+        <div className="bg-elevated border border-hairline rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Database size={18} className="text-emerald-500 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink truncate">Turso (LibSQL Cloud)</h3>
+                  <p className="text-[11px] text-ink-muted truncate">
+                    {services.turso.org}/{services.turso.database}
+                  </p>
+                </div>
+              </div>
+              {statusBadge(services.turso.status)}
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Armazenamento</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.turso.storage_mb.toFixed(2)} MB / {(services.turso.limits.storage_mb / 1024).toFixed(0)} GB
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Linhas lidas (mês)</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.turso.rows_read.toLocaleString("pt-BR")} / 500M
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Linhas escritas (mês)</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.turso.rows_written.toLocaleString("pt-BR")} / 10M
+                </span>
               </div>
             </div>
-            {statusBadge(services.turso.status)}
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Armazenamento</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.turso.storage_mb.toFixed(2)} MB / {(services.turso.limits.storage_mb / 1024).toFixed(0)} GB
-              </span>
+          <div className="space-y-1.5 pt-2 border-t border-hairline">
+            <div className="flex justify-between text-[11px]">
+              <span className="text-ink-muted">Uso da cota gratuita</span>
+              <span className="font-semibold text-ink tabular-nums">{services.turso.usage_pct.toFixed(1)}%</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Linhas lidas (mês)</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.turso.rows_read.toLocaleString("pt-BR")} / 500M
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Linhas escritas (mês)</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.turso.rows_written.toLocaleString("pt-BR")} / 10M
-              </span>
-            </div>
+            <UsageBar pct={services.turso.usage_pct} colorClass="bg-emerald-500" />
+            {services.turso.error && (
+              <p className="text-[11px] text-[var(--status-danger)] pt-1">{services.turso.error}</p>
+            )}
           </div>
-          {services.turso.error && (
-            <p className="text-[11px] text-[var(--status-danger)]">{services.turso.error}</p>
-          )}
         </div>
 
         {/* RENDER */}
-        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Server size={18} className="text-indigo-400" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Render (Backend API)</h3>
-                <p className="text-[11px] text-ink-muted">
-                  Plano {services.render.plan} • {services.render.last_deploy_commit || "—"}
-                </p>
+        <div className="bg-elevated border border-hairline rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Server size={18} className="text-indigo-400 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink truncate">Render (Backend API)</h3>
+                  <p className="text-[11px] text-ink-muted truncate">
+                    Plano {services.render.plan} • {services.render.last_deploy_commit || "—"}
+                  </p>
+                </div>
+              </div>
+              {statusBadge(services.render.last_deploy_status || services.render.status)}
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Memória RAM</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.render.ram_used_mb.toFixed(1)} MB / {services.render.ram_limit_mb.toFixed(0)} MB
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Horas no mês</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.render.hours_elapsed_month}h / {services.render.hours_limit_mo.toFixed(0)}h
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Endpoint</span>
+                <span className="font-medium text-brand-ink truncate max-w-[170px]" title={services.render.service_url || ""}>
+                  {services.render.service_url?.replace("https://", "") || services.render.service_id}
+                </span>
               </div>
             </div>
-            {statusBadge(services.render.last_deploy_status || services.render.status)}
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Memória RAM</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.render.ram_used_mb.toFixed(1)} MB / {services.render.ram_limit_mb.toFixed(0)} MB
-              </span>
+          <div className="space-y-1.5 pt-2 border-t border-hairline">
+            <div className="flex justify-between text-[11px]">
+              <span className="text-ink-muted">Uso de RAM (512 MB)</span>
+              <span className="font-semibold text-ink tabular-nums">{services.render.usage_pct.toFixed(1)}%</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Horas no mês</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.render.hours_elapsed_month}h / {services.render.hours_limit_mo.toFixed(0)}h
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Endpoint</span>
-              <span className="font-medium text-brand-ink truncate max-w-[170px]" title={services.render.service_url || ""}>
-                {services.render.service_url?.replace("https://", "") || services.render.service_id}
-              </span>
-            </div>
+            <UsageBar
+              pct={services.render.usage_pct}
+              colorClass={services.render.usage_pct >= 75 ? "bg-rose-500" : services.render.usage_pct >= 50 ? "bg-amber-500" : "bg-indigo-400"}
+            />
+            {services.render.error && (
+              <p className="text-[11px] text-[var(--status-danger)] pt-1">{services.render.error}</p>
+            )}
           </div>
-          {services.render.error && (
-            <p className="text-[11px] text-[var(--status-danger)]">{services.render.error}</p>
-          )}
         </div>
 
         {/* CLOUDFLARE */}
-        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Cloud size={18} className="text-amber-500" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Cloudflare (Borda & DNS)</h3>
-                <p className="text-[11px] text-ink-muted">
-                  Zona {services.cloudflare.zone_status || services.cloudflare.status}
-                </p>
+        <div className="bg-elevated border border-hairline rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Cloud size={18} className="text-amber-500 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink truncate">Cloudflare (Workers & DNS)</h3>
+                  <p className="text-[11px] text-ink-muted truncate">
+                    Zona {services.cloudflare.zone_status || services.cloudflare.status}
+                  </p>
+                </div>
+              </div>
+              {statusBadge(services.cloudflare.zone_status || services.cloudflare.status)}
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Requests (30d)</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.cloudflare.requests_30d.toLocaleString("pt-BR")}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Tráfego (30d)</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.cloudflare.bandwidth_mb_30d.toFixed(2)} MB ({services.cloudflare.limits.bandwidth})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Cache na borda (30d)</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {services.cloudflare.cached_requests_30d.toLocaleString("pt-BR")} ({cfCacheHitPct.toFixed(0)}%)
+                </span>
               </div>
             </div>
-            {statusBadge(services.cloudflare.zone_status || services.cloudflare.status)}
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Requests (30d)</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.cloudflare.requests_30d.toLocaleString("pt-BR")}
-              </span>
+          <div className="space-y-1.5 pt-2 border-t border-hairline">
+            <div className="flex justify-between text-[11px]">
+              <span className="text-ink-muted">Uso diário (100k req/dia)</span>
+              <span className="font-semibold text-ink tabular-nums">{services.cloudflare.usage_pct.toFixed(1)}%</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Tráfego (30d)</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.cloudflare.bandwidth_mb_30d.toFixed(2)} MB ({services.cloudflare.limits.bandwidth})
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Cache na borda (30d)</span>
-              <span className="font-medium text-ink tabular-nums">
-                {services.cloudflare.cached_requests_30d.toLocaleString("pt-BR")} reqs
-              </span>
-            </div>
+            <UsageBar pct={services.cloudflare.usage_pct} colorClass="bg-amber-500" />
+            {services.cloudflare.error && (
+              <p className="text-[11px] text-[var(--status-danger)] pt-1">{services.cloudflare.error}</p>
+            )}
           </div>
-          {services.cloudflare.error && (
-            <p className="text-[11px] text-[var(--status-danger)]">{services.cloudflare.error}</p>
-          )}
         </div>
       </div>
     </div>

@@ -228,17 +228,27 @@ def _fetch_cloudflare_metrics(client: httpx.Client) -> Dict[str, Any]:
                     avg_daily = reqs / 30.0
                     result["usage_pct"] = round(min(100.0, (avg_daily / free_limits["functions_requests_day"]) * 100.0), 2)
 
-        # 3) Projeto Cloudflare Pages (se já existir)
+        # 3) Projeto Cloudflare Workers (OpenNext) ou Pages
         if pages_project:
-            p_resp = client.get(
-                f"https://api.cloudflare.com/client/v4/accounts/{account_id}/pages/projects/{pages_project}",
+            w_resp = client.get(
+                f"https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/services/{pages_project}",
                 headers=headers,
             )
-            if p_resp.status_code == 200 and p_resp.json().get("success"):
-                p_res = p_resp.json().get("result") or {}
-                result["pages_url"] = p_res.get("subdomain")
+            if w_resp.status_code == 200 and w_resp.json().get("success"):
+                w_res = w_resp.json().get("result") or {}
+                result["pages_url"] = w_res.get("default_environment", {}).get("script", {}).get("id") or pages_project
                 if result["status"] != "ok":
                     result["status"] = "ok"
+            else:
+                p_resp = client.get(
+                    f"https://api.cloudflare.com/client/v4/accounts/{account_id}/pages/projects/{pages_project}",
+                    headers=headers,
+                )
+                if p_resp.status_code == 200 and p_resp.json().get("success"):
+                    p_res = p_resp.json().get("result") or {}
+                    result["pages_url"] = p_res.get("subdomain")
+                    if result["status"] != "ok":
+                        result["status"] = "ok"
     except Exception as e:
         if result["status"] != "ok":
             result["status"] = "error"
