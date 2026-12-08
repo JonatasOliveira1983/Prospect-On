@@ -159,24 +159,24 @@ function LoginContent() {
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink flex flex-col justify-between overflow-hidden">
-      {/* Carrossel de fundo (3 variações executivas ao pôr do sol) */}
+      {/* Carrossel de fundo (3 variações editoriais centradas para mobile e desktop) */}
       <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0">
         {LOGIN_SLIDES.map((src, idx) => (
           <img
             key={src}
             src={src}
             alt=""
-            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
+            className={`absolute inset-0 w-full h-full object-cover object-[50%_15%] sm:object-[50%_20%] transition-opacity duration-1000 ease-in-out ${
               idx === bgIndex ? "opacity-100" : "opacity-0"
             }`}
           />
         ))}
-        {/* Overlay suave para manter leitura nítida no modo claro e escuro */}
-        <div className="absolute inset-0 bg-canvas/35 dark:bg-[#090B0F]/65 backdrop-blur-[1px]" />
+        {/* Gradiente elegante: preserva a modelo e o pôr do sol no topo e garante contraste na base */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-black/30 to-black/75 dark:from-black/30 dark:via-black/50 dark:to-black/85" />
       </div>
 
       {/* Header */}
-      <header className="relative z-10 w-full border-b border-hairline bg-canvas/85 dark:bg-[#0B0D12]/80 backdrop-blur-md">
+      <header className="relative z-10 w-full border-b border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0D12]/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center">
             <ProspectLogo height={28} />
@@ -208,12 +208,12 @@ function LoginContent() {
         </div>
       </header>
 
-      {/* Main Card */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
+      {/* Main Card — no mobile abre janela superior para exibir a modelo e o pôr do sol */}
+      <main className="relative z-10 flex-1 flex items-end sm:items-center justify-center px-4 pt-48 sm:pt-10 pb-6 sm:pb-10">
         <div className="w-full max-w-md space-y-4">
           {/* Banner de Voucher validado */}
           {voucherInfo?.valid && (
-            <div className="rounded-xl bg-elevated/95 border border-brand/40 p-4 space-y-1.5 shadow-lg">
+            <div className="rounded-xl bg-white/95 dark:bg-[#111318]/92 backdrop-blur-xl border border-brand/40 p-4 space-y-1.5 shadow-lg">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink">
                   <Ticket size={15} strokeWidth={1.5} />
@@ -236,7 +236,7 @@ function LoginContent() {
             </div>
           )}
 
-          <div className="bg-elevated/92 dark:bg-[#15171C]/90 backdrop-blur-md border border-hairline rounded-xl p-6 sm:p-8 shadow-2xl space-y-5">
+          <div className="bg-white/95 dark:bg-[#111318]/92 backdrop-blur-xl border border-black/10 dark:border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
             <div className="space-y-1">
               <h1 className="text-xl font-semibold text-ink tracking-tight">
                 {savedUser
@@ -496,7 +496,7 @@ function LoginContent() {
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-hairline bg-surface/90 dark:bg-[#0B0D12]/90 py-4 px-6 text-xs text-ink-muted">
+      <footer className="relative z-10 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0D12]/92 backdrop-blur-md py-3.5 px-6 text-xs text-ink-secondary">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>© {new Date().getFullYear()} Prospect-On · Lei nº 13.709/2018 (LGPD)</span>
           <div className="flex items-center gap-5">
