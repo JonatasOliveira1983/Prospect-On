@@ -25,6 +25,7 @@ import {
 import ProspectLogo from "../../components/ProspectLogo";
 import ProspectLoader from "../../components/ProspectLoader";
 import PwaInstallButton from "../../components/PwaInstallButton";
+import AppVersionButton from "../../components/AppVersionButton";
 import { useTheme } from "../../components/ThemeProvider";
 
 export default function SystemLayout({
@@ -269,6 +270,9 @@ export default function SystemLayout({
                       <PwaInstallButton
                         className={`${drawerLinkClass} w-full justify-between cursor-pointer`}
                         onAction={() => setDrawerOpen(false)}
+                      />
+                      <AppVersionButton
+                        className={`${drawerLinkClass} w-full justify-between cursor-pointer`}
                       />
                     </div>
                   </nav>

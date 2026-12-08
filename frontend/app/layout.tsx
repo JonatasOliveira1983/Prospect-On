@@ -3,7 +3,11 @@ import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 
 export const viewport: Viewport = {
-  themeColor: "#090B0F",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#090B0F" },
+    { media: "(prefers-color-scheme: dark)", color: "#090B0F" },
+  ],
+  colorScheme: "dark light",
 };
 
 export const metadata: Metadata = {

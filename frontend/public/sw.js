@@ -1,16 +1,6 @@
-const CACHE_NAME = "prospect-on-pwa-v1";
-const STATIC_ASSETS = [
-  "/manifest.json",
-  "/icon-192x192.png",
-  "/icon-512x512.png",
-  "/apple-touch-icon.png",
-  "/logo-prospect-on.svg",
-];
+const CACHE_NAME = "prospect-on-pwa-v2";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
-  );
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -23,27 +13,24 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Network-first para manifest, ícones e assets: garante que atualizações de cor/ícone cheguem na hora
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.pathname.startsWith("/api/")) return;
 
-  if (
-    url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2?)$/i) ||
-    url.pathname === "/manifest.json"
-  ) {
+  if (url.pathname === "/manifest.json" || url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp)$/i)) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
+      fetch(req, { cache: "no-cache" })
+        .then((res) => {
           if (res.ok && res.type === "basic") {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
           }
           return res;
-        });
-      })
+        })
+        .catch(() => caches.match(req))
     );
   }
 });

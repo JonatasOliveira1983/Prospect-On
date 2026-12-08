@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import PwaInstallButton from "../../components/PwaInstallButton";
+import AppVersionButton from "../../components/AppVersionButton";
 import { useTheme } from "../../components/ThemeProvider";
 
 const ADMIN_EMAIL = "jonatasprojetos2013@gmail.com";
@@ -232,6 +233,7 @@ function SidebarNavContent() {
             </button>
 
             <PwaInstallButton className={actionButtonClass} />
+            <AppVersionButton className={actionButtonClass} />
           </div>
         </div>
       </nav>
