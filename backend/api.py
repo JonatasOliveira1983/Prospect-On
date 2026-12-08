@@ -2010,6 +2010,7 @@ async def set_default_company_endpoint(company_id: str, x_user_id: str = Header(
 
 
 @app.delete("/api/user/companies/default")
+@app.post("/api/user/companies/deactivate")
 async def clear_default_company_endpoint(x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     db.clear_default_user_companies(uid)

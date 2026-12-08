@@ -4,8 +4,8 @@
   "description": "Plataforma Cloud de Licitações PNCP, Dossiês A4 e Prospecção Multi-Nicho",
   "start_url": "/captacao-oportunidades",
   "display": "standalone",
-  "background_color": "#0E0F12",
-  "theme_color": "#D00000",
+  "background_color": "#090B0F",
+  "theme_color": "#E04F16",
   "icons": [
     {
       "src": "/icon-192x192.png",

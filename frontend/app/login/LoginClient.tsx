@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api, BACKEND } from "../../lib/api";
 import ProspectLogo from "../../components/ProspectLogo";
+import ProspectLoader from "../../components/ProspectLoader";
 
 const LOGIN_SLIDES = [
   "/login-slide-1.jpg",
@@ -573,9 +574,10 @@ export default function LoginClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#090B0F] flex items-center justify-center">
-          <ProspectLogo height={30} forceTheme="dark" />
-        </div>
+        <ProspectLoader
+          label="Carregando acesso seguro"
+          sublabel="Prospect-On · Inteligência em Licitações"
+        />
       }
     >
       <LoginContent />

@@ -252,8 +252,8 @@ export const api = {
       headers: { ...getUserIdHeader() },
     }),
   clearDefaultUserCompanies: () =>
-    fetch(`${BACKEND}/api/user/companies/default`, {
-      method: 'DELETE',
+    fetch(`${BACKEND}/api/user/companies/deactivate`, {
+      method: 'POST',
       headers: { ...getUserIdHeader() },
     }),
   deleteUserCompany: (companyId: string) =>

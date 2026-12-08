@@ -112,6 +112,7 @@ export default function DocumentVaultPanel() {
   const [minMargin, setMinMargin] = useState("15");
   const [logoData, setLogoData] = useState("");
   const [savingComp, setSavingComp] = useState(false);
+  const [togglingCompId, setTogglingCompId] = useState<string | null>(null);
 
   // Documentos da empresa em edição/visualização
   const [docs, setDocs] = useState<any[]>([]);
@@ -305,13 +306,30 @@ export default function DocumentVaultPanel() {
   };
 
   const handleToggleActiveCompany = async (id: string, currentlyActive: boolean) => {
-    if (currentlyActive) {
-      await api.clearDefaultUserCompanies();
-    } else {
-      await api.setDefaultUserCompany(id);
+    setTogglingCompId(id);
+    setLookupError("");
+    // Atualização otimista imediata na UI
+    setCompanies((prev) =>
+      prev.map((c) => ({
+        ...c,
+        is_default: currentlyActive ? false : c.id === id,
+      }))
+    );
+    try {
+      const res = currentlyActive
+        ? await api.clearDefaultUserCompanies()
+        : await api.setDefaultUserCompany(id);
+      if (!res.ok) {
+        setLookupError("Não foi possível atualizar o status da empresa. Tente novamente.");
+      }
+      await loadCompanies(editingCompanyId === id ? id : undefined);
+      window.dispatchEvent(new Event("activecompanychange"));
+    } catch {
+      setLookupError("Erro de conexão ao atualizar a empresa.");
+      await loadCompanies(editingCompanyId === id ? id : undefined);
+    } finally {
+      setTogglingCompId(null);
     }
-    await loadCompanies(editingCompanyId === id ? id : undefined);
-    window.dispatchEvent(new Event("activecompanychange"));
   };
 
   const handleDeleteCompany = async (id: string) => {
@@ -523,8 +541,9 @@ export default function DocumentVaultPanel() {
 
                       <button
                         type="button"
+                        disabled={togglingCompId === comp.id}
                         onClick={() => handleToggleActiveCompany(comp.id, Boolean(comp.is_default))}
-                        className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-60 ${
                           comp.is_default
                             ? "bg-[var(--status-success-bg)] text-[var(--status-success)] hover:opacity-85"
                             : "bg-brand/10 hover:bg-brand/20 text-brand-ink"
@@ -536,7 +555,13 @@ export default function DocumentVaultPanel() {
                         }
                       >
                         <Pin size={12} />
-                        <span>{comp.is_default ? "Desativar" : "Ativar"}</span>
+                        <span>
+                          {togglingCompId === comp.id
+                            ? "..."
+                            : comp.is_default
+                            ? "Desativar"
+                            : "Ativar"}
+                        </span>
                       </button>
 
                       <button
@@ -598,8 +623,9 @@ export default function DocumentVaultPanel() {
           {currentCompany && (
             <button
               type="button"
+              disabled={togglingCompId === currentCompany.id}
               onClick={() => handleToggleActiveCompany(currentCompany.id, Boolean(currentCompany.is_default))}
-              className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 ${
                 currentCompany.is_default
                   ? "bg-[var(--status-success-bg)] text-[var(--status-success)] hover:opacity-85 border border-[var(--status-success)]/30"
                   : "bg-brand hover:bg-brand-hover text-white"
@@ -611,7 +637,13 @@ export default function DocumentVaultPanel() {
               }
             >
               {currentCompany.is_default ? <Check size={14} /> : <Pin size={13} />}
-              <span>{currentCompany.is_default ? "Empresa Ativa (Desativar)" : "Ativar empresa"}</span>
+              <span>
+                {togglingCompId === currentCompany.id
+                  ? "Atualizando..."
+                  : currentCompany.is_default
+                  ? "Empresa Ativa (Desativar)"
+                  : "Ativar empresa"}
+              </span>
             </button>
           )}
         </div>

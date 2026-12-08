@@ -19,6 +19,7 @@ import {
   Building2,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
+import PwaInstallButton from "../../components/PwaInstallButton";
 import { useTheme } from "../../components/ThemeProvider";
 
 const ADMIN_EMAIL = "jonatasprojetos2013@gmail.com";
@@ -229,6 +230,8 @@ function SidebarNavContent() {
                 <span className="truncate">Modo aplicativo</span>
               </span>
             </button>
+
+            <PwaInstallButton className={actionButtonClass} />
           </div>
         </div>
       </nav>

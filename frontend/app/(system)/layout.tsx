@@ -23,6 +23,8 @@ import {
   Building2,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
+import ProspectLoader from "../../components/ProspectLoader";
+import PwaInstallButton from "../../components/PwaInstallButton";
 import { useTheme } from "../../components/ThemeProvider";
 
 export default function SystemLayout({
@@ -96,14 +98,10 @@ export default function SystemLayout({
 
   if (!authorized) {
     return (
-      <div className="bg-canvas min-h-screen flex items-center justify-center text-ink">
-        <div className="flex flex-col items-center gap-4">
-          <ProspectLogo height={30} />
-          <p className="text-xs font-medium agent-text-shimmer">
-            Carregando ambiente de trabalho
-          </p>
-        </div>
-      </div>
+      <ProspectLoader
+        label="Carregando ambiente de trabalho"
+        sublabel="Validando sessão segura no Prospect-On"
+      />
     );
   }
 
@@ -268,6 +266,10 @@ export default function SystemLayout({
                         )}
                         <span>{viewMode === "app" ? "Modo desktop" : "Modo aplicativo"}</span>
                       </button>
+                      <PwaInstallButton
+                        className={`${drawerLinkClass} w-full justify-between cursor-pointer`}
+                        onAction={() => setDrawerOpen(false)}
+                      />
                     </div>
                   </nav>
                 </div>
