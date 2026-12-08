@@ -1,7 +1,8 @@
 import sqlite3
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Optional
 from src.utils.logger import logger
 from src.utils.turso_client import TursoConnection, is_turso_configured
 
@@ -17,6 +18,8 @@ class Database:
         return True
 
     def __init__(self, db_path=None):
+        if db_path is None:
+            db_path = os.environ.get("PROSPECTON_DB_PATH")
         if db_path is None:
             base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             self.db_path = os.path.join(base_dir, "data", "prospecton.db")
@@ -115,6 +118,52 @@ class Database:
                     )
                 """)
             
+            # 0.1 Migrações seguras da tabela users (vouchers, plano, auditoria de login e troca de senha)
+            for col, col_type in [
+                ("voucher_code", "TEXT DEFAULT ''"),
+                ("plan_tier", "TEXT DEFAULT 'FREE'"),
+                ("trial_expires_at", "TEXT DEFAULT ''"),
+                ("last_login_at", "TEXT DEFAULT ''"),
+                ("login_count", "INTEGER DEFAULT 0"),
+                ("password_changed_at", "TEXT DEFAULT ''"),
+                ("blocked", "INTEGER DEFAULT 0"),
+            ]:
+                try:
+                    self._run_query(conn, f"ALTER TABLE users ADD COLUMN {col} {col_type}")
+                except Exception:
+                    pass
+
+            # 0.2 Vouchers Promocionais (7 dias gratuitos e campanhas)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS vouchers (
+                    code TEXT PRIMARY KEY,
+                    recipient_name TEXT DEFAULT '',
+                    days_valid INTEGER DEFAULT 7,
+                    max_uses INTEGER DEFAULT 1,
+                    used_count INTEGER DEFAULT 0,
+                    active INTEGER DEFAULT 1,
+                    promo_copy TEXT DEFAULT '',
+                    created_at TEXT,
+                    updated_at TEXT
+                )
+            """)
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+
+            # 0.3 Auditoria de Atividades de Usuários (Login, Troca de Senha, Voucher, Admin)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS user_activity_logs (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    user_email TEXT DEFAULT '',
+                    event_type TEXT NOT NULL,
+                    details TEXT DEFAULT '',
+                    created_at TEXT
+                )
+            """)
+
             # Seed de administradores padrão
             now_str = datetime.now().isoformat()
             if self.is_postgres:
@@ -184,6 +233,10 @@ class Database:
                     updated_at TEXT
                 )
             """)
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
             
             # 2. Tabela blindada leads_quentes (Migração para chave composta com user_id)
             has_user_id = False
@@ -314,8 +367,9 @@ class Database:
                 for col, col_type in cols:
                     try:
                         conn.execute(f"ALTER TABLE leads ADD COLUMN {col} {col_type}")
-                    except sqlite3.OperationalError:
-                        pass
+                    except (sqlite3.OperationalError, RuntimeError) as col_err:
+                        if "duplicate column name" not in str(col_err).lower():
+                            raise
 
                 # Migracao leads_quentes: adicionar colunas faltantes
                 lq_cols = [
@@ -327,8 +381,9 @@ class Database:
                 for col, col_type in lq_cols:
                     try:
                         conn.execute(f"ALTER TABLE leads_quentes ADD COLUMN {col} {col_type}")
-                    except sqlite3.OperationalError:
-                        pass
+                    except (sqlite3.OperationalError, RuntimeError) as col_err:
+                        if "duplicate column name" not in str(col_err).lower():
+                            raise
 
             # 3. Tabela de estatísticas de uso (IA)
             self._run_query(conn, """
@@ -526,6 +581,7 @@ class Database:
                     modality TEXT,
                     edital_number TEXT,
                     estimated_value REAL DEFAULT 0,
+                    orcamento_sigiloso BOOLEAN DEFAULT FALSE,
                     session_date TEXT,
                     publish_date TEXT,
                     pncp_url TEXT,
@@ -535,8 +591,111 @@ class Database:
                     laya_score INTEGER DEFAULT 0,
                     notes TEXT DEFAULT '',
                     status TEXT DEFAULT 'SALVA',
+                    pipeline_stage TEXT DEFAULT 'ANALISANDO',
+                    bid_value REAL DEFAULT 0,
+                    outcome_notes TEXT DEFAULT '',
                     created_at TEXT,
                     updated_at TEXT
+                )
+            """)
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+            for col, col_type in [
+                ("pipeline_stage", "TEXT DEFAULT 'ANALISANDO'"),
+                ("bid_value", "REAL DEFAULT 0"),
+                ("outcome_notes", "TEXT DEFAULT ''"),
+                ("orcamento_sigiloso", "BOOLEAN DEFAULT FALSE"),
+            ]:
+                try:
+                    self._run_query(conn, f"ALTER TABLE saved_opportunities ADD COLUMN {col} {col_type}")
+                except Exception:
+                    pass
+
+            # Migração idempotente: oportunidades que já possuem Dossiê gerado passam para DOSSIE_GERADO
+            try:
+                self._run_query(
+                    conn,
+                    """
+                    UPDATE saved_opportunities
+                    SET pipeline_stage = 'DOSSIE_GERADO'
+                    WHERE dossier_json IS NOT NULL
+                      AND TRIM(dossier_json) NOT IN ('', '{}', 'null')
+                      AND UPPER(COALESCE(pipeline_stage, '')) IN ('', 'PLANILHA', 'ANALISANDO')
+                    """,
+                )
+            except Exception:
+                pass
+
+            # 8. Cofre de Documentos & Certidões por Usuário (Habilitação)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS user_documents (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    doc_type TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    issuer TEXT DEFAULT '',
+                    issue_date TEXT DEFAULT '',
+                    expiry_date TEXT DEFAULT '',
+                    notes TEXT DEFAULT '',
+                    created_at TEXT,
+                    updated_at TEXT
+                )
+            """)
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+            for col, col_type in [
+                ("company_id", "TEXT DEFAULT ''"),
+                ("file_name", "TEXT DEFAULT ''"),
+                ("file_path", "TEXT DEFAULT ''"),
+                ("mime_type", "TEXT DEFAULT ''"),
+                ("extracted_text", "TEXT DEFAULT ''"),
+            ]:
+                try:
+                    self._run_query(conn, f"ALTER TABLE user_documents ADD COLUMN {col} {col_type}")
+                except Exception:
+                    pass
+
+            # 8.1 Empresas Cadastradas no Cofre da Laura por Usuário
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS user_companies (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    cnpj TEXT DEFAULT '',
+                    razao_social TEXT NOT NULL,
+                    nome_fantasia TEXT DEFAULT '',
+                    porte TEXT DEFAULT '',
+                    situacao_cadastral TEXT DEFAULT '',
+                    cnae_principal TEXT DEFAULT '',
+                    cnaes_secundarios TEXT DEFAULT '',
+                    uf TEXT DEFAULT 'BRASIL',
+                    city TEXT DEFAULT '',
+                    address TEXT DEFAULT '',
+                    niche TEXT DEFAULT '',
+                    min_margin REAL DEFAULT 15.0,
+                    capacity_notes TEXT DEFAULT '',
+                    is_default INTEGER DEFAULT 0,
+                    created_at TEXT,
+                    updated_at TEXT
+                )
+            """)
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+
+            # 9. Histórico Persistente do Chat Agêntico (Oráculo PNCP)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS bidding_chat_messages (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    meta_json TEXT DEFAULT '{}',
+                    created_at TEXT
                 )
             """)
             conn.commit()
@@ -1022,13 +1181,15 @@ class Database:
 
     def update_user_profile(self, user_id, name, phone, document, password=None):
         try:
+            now_str = datetime.now().isoformat()
+            user = self.get_user_by_id(user_id)
             with self._get_connection() as conn:
                 if password:
                     self._run_query(conn, """
                         UPDATE users
-                        SET name = ?, phone = ?, document = ?, password = ?
+                        SET name = ?, phone = ?, document = ?, password = ?, password_changed_at = ?
                         WHERE id = ?
-                    """, (name, phone or '', document or '', password, user_id))
+                    """, (name, phone or '', document or '', password, now_str, user_id))
                 else:
                     self._run_query(conn, """
                         UPDATE users
@@ -1036,6 +1197,10 @@ class Database:
                         WHERE id = ?
                     """, (name, phone or '', document or '', user_id))
                 conn.commit()
+            if password and user:
+                self.log_user_activity(user_id, user.get("email", ""), "PASSWORD_CHANGED", "Usuário alterou a senha em Minha conta")
+            elif user:
+                self.log_user_activity(user_id, user.get("email", ""), "PROFILE_UPDATED", "Usuário atualizou dados cadastrais")
             logger.info(f"DB: Perfil do usuário {user_id} atualizado com sucesso.")
             return True
         except Exception as e:
@@ -1216,7 +1381,7 @@ class Database:
     def send_lead_message(self, lead_id: str, user_id: int, user_name: str, message: str):
         """Envia uma mensagem no chat do lead."""
         try:
-            from datetime import datetime
+            from datetime import datetime, timedelta
             conn = self._get_connection()
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             if self.is_postgres:
@@ -1433,27 +1598,347 @@ class Database:
     # MULTI-TENANT: REGISTRO, PERSONIFICAÇÃO, BUSCAS E PLANILHA DE OPORTUNIDADES
     # =========================================================================
 
+    def log_user_activity(self, user_id: int, user_email: str, event_type: str, details: str = ""):
+        import uuid
+        now_str = datetime.now().isoformat()
+        log_id = f"act_{uuid.uuid4().hex[:12]}"
+        try:
+            with self._get_connection() as conn:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO user_activity_logs (id, user_id, user_email, event_type, details, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (log_id, int(user_id), (user_email or "").strip().lower(), event_type, details, now_str),
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"DB: Erro ao registrar atividade {event_type}: {e}")
+
+    def get_user_activity_logs(self, user_id: Optional[int] = None, limit: int = 50) -> list:
+        try:
+            with self._get_connection() as conn:
+                if user_id is not None:
+                    cur = self._run_query(
+                        conn,
+                        f"""
+                        SELECT id, user_id, user_email, event_type, details, created_at
+                        FROM user_activity_logs
+                        WHERE user_id = ?
+                        ORDER BY created_at DESC
+                        LIMIT {int(limit)}
+                        """,
+                        (int(user_id),),
+                    )
+                else:
+                    cur = self._run_query(
+                        conn,
+                        f"""
+                        SELECT id, user_id, user_email, event_type, details, created_at
+                        FROM user_activity_logs
+                        ORDER BY created_at DESC
+                        LIMIT {int(limit)}
+                        """,
+                    )
+                rows = cur.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "user_id": r[1],
+                    "user_email": r[2] or "",
+                    "event_type": r[3] or "",
+                    "details": r[4] or "",
+                    "created_at": r[5] or "",
+                }
+                for r in rows
+            ]
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar logs de atividade: {e}")
+            return []
+
+    def record_user_login(self, user_id: int, user_email: str):
+        now_str = datetime.now().isoformat()
+        try:
+            with self._get_connection() as conn:
+                self._run_query(
+                    conn,
+                    """
+                    UPDATE users
+                    SET last_login_at = ?, login_count = COALESCE(login_count, 0) + 1
+                    WHERE id = ?
+                    """,
+                    (now_str, int(user_id)),
+                )
+                conn.commit()
+            self.log_user_activity(user_id, user_email, "LOGIN", "Acesso realizado no sistema")
+        except Exception as e:
+            logger.error(f"DB: Erro ao registrar login do usuário {user_id}: {e}")
+
+    def _normalize_voucher_code(self, code: str) -> str:
+        import re
+        cleaned = re.sub(r"[^A-Z0-9-]", "", (code or "").strip().upper())
+        return cleaned
+
+    def create_voucher(
+        self,
+        code: str,
+        recipient_name: str = "",
+        days_valid: int = 7,
+        max_uses: int = 1,
+        promo_copy: str = "",
+    ) -> dict:
+        norm_code = self._normalize_voucher_code(code)
+        if len(norm_code) < 3:
+            raise ValueError("Código do voucher deve ter pelo menos 3 caracteres.")
+        if self.get_voucher(norm_code):
+            raise ValueError(f"O código '{norm_code}' já existe.")
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                INSERT INTO vouchers (code, recipient_name, days_valid, max_uses, used_count, active, promo_copy, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 0, 1, ?, ?, ?)
+                """,
+                (
+                    norm_code,
+                    (recipient_name or "").strip(),
+                    max(1, int(days_valid or 7)),
+                    max(1, int(max_uses or 1)),
+                    (promo_copy or "").strip(),
+                    now_str,
+                    now_str,
+                ),
+            )
+            conn.commit()
+        return self.get_voucher(norm_code)
+
+    def get_voucher(self, code: str) -> Optional[dict]:
+        norm_code = self._normalize_voucher_code(code)
+        if not norm_code:
+            return None
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT code, recipient_name, days_valid, max_uses, used_count, active, promo_copy, created_at, updated_at
+                    FROM vouchers
+                    WHERE code = ?
+                    """,
+                    (norm_code,),
+                )
+                r = cur.fetchone()
+            if not r:
+                return None
+            return {
+                "code": r[0],
+                "recipient_name": r[1] or "",
+                "days_valid": int(r[2] or 7),
+                "max_uses": int(r[3] or 1),
+                "used_count": int(r[4] or 0),
+                "active": bool(r[5]),
+                "promo_copy": r[6] or "",
+                "created_at": r[7] or "",
+                "updated_at": r[8] or "",
+            }
+        except Exception as e:
+            logger.error(f"DB: Erro ao buscar voucher {code}: {e}")
+            return None
+
+    def get_vouchers(self) -> list:
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT code, recipient_name, days_valid, max_uses, used_count, active, promo_copy, created_at, updated_at
+                    FROM vouchers
+                    ORDER BY created_at DESC
+                    """,
+                )
+                rows = cur.fetchall()
+            return [
+                {
+                    "code": r[0],
+                    "recipient_name": r[1] or "",
+                    "days_valid": int(r[2] or 7),
+                    "max_uses": int(r[3] or 1),
+                    "used_count": int(r[4] or 0),
+                    "active": bool(r[5]),
+                    "promo_copy": r[6] or "",
+                    "created_at": r[7] or "",
+                    "updated_at": r[8] or "",
+                }
+                for r in rows
+            ]
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar vouchers: {e}")
+            return []
+
+    def toggle_voucher_status(self, code: str) -> Optional[dict]:
+        v = self.get_voucher(code)
+        if not v:
+            return None
+        new_active = 0 if v["active"] else 1
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                "UPDATE vouchers SET active = ?, updated_at = ? WHERE code = ?",
+                (new_active, datetime.now().isoformat(), v["code"]),
+            )
+            conn.commit()
+        return self.get_voucher(v["code"])
+
+    def delete_voucher(self, code: str) -> bool:
+        norm_code = self._normalize_voucher_code(code)
+        with self._get_connection() as conn:
+            self._run_query(conn, "DELETE FROM vouchers WHERE code = ?", (norm_code,))
+            conn.commit()
+        return True
+
+    def validate_voucher(self, code: str) -> dict:
+        v = self.get_voucher(code)
+        if not v:
+            return {"valid": False, "reason": "Código de voucher não encontrado.", "voucher": None}
+        if not v["active"]:
+            return {"valid": False, "reason": "Este voucher foi pausado pelo administrador.", "voucher": v}
+        if v["used_count"] >= v["max_uses"]:
+            return {"valid": False, "reason": "Este voucher já atingiu o limite máximo de resgates.", "voucher": v}
+        return {"valid": True, "reason": "Voucher válido.", "voucher": v}
+
     def register_user(self, email: str, password: str, name: str, phone: str = "", document: str = "") -> dict:
+        return self.register_user_with_voucher(
+            email=email,
+            password=password,
+            name=name,
+            phone=phone,
+            document=document,
+            voucher_code="",
+        )
+
+    def register_user_with_voucher(
+        self,
+        email: str,
+        password: str,
+        name: str,
+        phone: str = "",
+        document: str = "",
+        voucher_code: str = "",
+    ) -> dict:
         email_clean = email.strip().lower()
         existing = self.get_user_by_email(email_clean)
         if existing:
             raise ValueError("E-mail já cadastrado no sistema.")
+
+        clean_voucher = self._normalize_voucher_code(voucher_code)
+        plan_tier = "FREE"
+        trial_expires_at = ""
+        days_valid = 0
+
+        if clean_voucher:
+            check = self.validate_voucher(clean_voucher)
+            if not check["valid"]:
+                raise ValueError(check["reason"])
+            v = check["voucher"]
+            days_valid = int(v["days_valid"] or 7)
+            plan_tier = "TRIAL_VOUCHER"
+            trial_expires_at = (datetime.now() + timedelta(days=days_valid)).isoformat()
 
         now_str = datetime.now().isoformat()
         with self._get_connection() as conn:
             self._run_query(
                 conn,
                 """
-                INSERT INTO users (email, password, name, role, phone, document, created_at)
-                VALUES (?, ?, ?, 'user', ?, ?, ?)
+                INSERT INTO users (
+                    email, password, name, role, phone, document,
+                    voucher_code, plan_tier, trial_expires_at, last_login_at, login_count, blocked, created_at
+                ) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, 1, 0, ?)
                 """,
-                (email_clean, password.strip(), name.strip(), phone.strip(), document.strip(), now_str),
+                (
+                    email_clean,
+                    password.strip(),
+                    name.strip(),
+                    phone.strip(),
+                    document.strip(),
+                    clean_voucher,
+                    plan_tier,
+                    trial_expires_at,
+                    now_str,
+                    now_str,
+                ),
             )
+            if clean_voucher:
+                self._run_query(
+                    conn,
+                    "UPDATE vouchers SET used_count = COALESCE(used_count, 0) + 1, updated_at = ? WHERE code = ?",
+                    (now_str, clean_voucher),
+                )
             conn.commit()
         user = self.get_user_by_email(email_clean)
         if user:
             self.upsert_user_profile_settings(user["id"], {"company_name": name.strip(), "cnpj": document.strip()})
+            if clean_voucher:
+                self.log_user_activity(
+                    user["id"],
+                    email_clean,
+                    "VOUCHER_REDEEMED",
+                    f"Voucher {clean_voucher} ativado ({days_valid} dias gratuitos)",
+                )
+            else:
+                self.log_user_activity(user["id"], email_clean, "REGISTER", "Cadastro gratuito realizado")
         return user
+
+    def admin_update_user_access(
+        self,
+        user_id: int,
+        plan_tier: Optional[str] = None,
+        extend_days: Optional[int] = None,
+        blocked: Optional[bool] = None,
+    ) -> Optional[dict]:
+        user = self.get_user_by_id(user_id)
+        if not user:
+            return None
+
+        new_plan = plan_tier if plan_tier is not None else (user.get("plan_tier") or "FREE")
+        new_blocked = (1 if blocked else 0) if blocked is not None else int(user.get("blocked") or 0)
+        new_expiry = user.get("trial_expires_at") or ""
+
+        if extend_days is not None and int(extend_days) != 0:
+            base_dt = datetime.now()
+            if new_expiry:
+                try:
+                    cur_dt = datetime.fromisoformat(new_expiry)
+                    if cur_dt > base_dt:
+                        base_dt = cur_dt
+                except Exception:
+                    pass
+            new_expiry = (base_dt + timedelta(days=int(extend_days))).isoformat()
+            if new_plan == "FREE":
+                new_plan = "TRIAL_VOUCHER"
+
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                UPDATE users
+                SET plan_tier = ?, trial_expires_at = ?, blocked = ?
+                WHERE id = ?
+                """,
+                (new_plan, new_expiry, new_blocked, int(user_id)),
+            )
+            conn.commit()
+
+        changes = []
+        if plan_tier is not None:
+            changes.append(f"plano={new_plan}")
+        if extend_days is not None:
+            changes.append(f"+{extend_days}d")
+        if blocked is not None:
+            changes.append("bloqueado" if blocked else "desbloqueado")
+        self.log_user_activity(user_id, user.get("email", ""), "ADMIN_ACCESS_UPDATE", ", ".join(changes) or "Atualização ADM")
+        return self.get_user_by_id(user_id)
 
     def get_user_profile_settings(self, user_id: int) -> dict:
         try:
@@ -1621,12 +2106,117 @@ class Database:
             logger.error(f"DB: Erro ao listar buscas do usuário {user_id}: {e}")
             return []
 
+    def save_bidding_chat_message(
+        self,
+        user_id: int,
+        role: str,
+        content: str,
+        meta: dict = None,
+        msg_id: str = "",
+    ) -> dict:
+        import uuid
+        mid = msg_id or f"msg_{uuid.uuid4().hex[:12]}"
+        now_str = datetime.now().isoformat()
+        meta_str = json.dumps(meta or {}, ensure_ascii=False)
+        try:
+            with self._get_connection() as conn:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO bidding_chat_messages (id, user_id, role, content, meta_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (mid, user_id, role, content, meta_str, now_str),
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"DB: Erro ao salvar mensagem do chat: {e}")
+        return {
+            "id": mid,
+            "role": role,
+            "text": content,
+            "meta": meta or {},
+            "created_at": now_str,
+        }
+
+    def get_bidding_chat_messages(self, user_id: int, limit: int = 40) -> list:
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    f"""
+                    SELECT id, role, content, meta_json, created_at
+                    FROM bidding_chat_messages
+                    WHERE user_id = ?
+                    ORDER BY created_at ASC
+                    LIMIT {int(limit)}
+                    """,
+                    (user_id,),
+                )
+                rows = cur.fetchall()
+                items = []
+                for r in rows:
+                    try:
+                        meta = json.loads(r[3]) if r[3] else {}
+                    except Exception:
+                        meta = {}
+                    items.append({
+                        "id": r[0],
+                        "role": r[1],
+                        "text": r[2] or "",
+                        "meta": meta,
+                        "created_at": r[4] or "",
+                    })
+                return items
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar mensagens do chat: {e}")
+            return []
+
+    def clear_bidding_chat_messages(self, user_id: int) -> bool:
+        try:
+            with self._get_connection() as conn:
+                self._run_query(
+                    conn,
+                    "DELETE FROM bidding_chat_messages WHERE user_id = ?",
+                    (user_id,),
+                )
+                conn.commit()
+            return True
+        except Exception as e:
+            logger.error(f"DB: Erro ao limpar chat: {e}")
+            return False
+
     def save_opportunity(self, user_id: int, opp: dict) -> dict:
+        import re
+        import unicodedata
+
+        def _norm_key(s: str) -> str:
+            t = "".join(c for c in unicodedata.normalize("NFKD", str(s or "")) if not unicodedata.combining(c)).lower()
+            return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", t)).strip()
+
         pncp_id = str(opp.get("pncp_id") or opp.get("id") or "").strip()
         if not pncp_id:
             raise ValueError("pncp_id obrigatório para salvar oportunidade.")
         row_id = f"{user_id}:{pncp_id}"
         now_str = datetime.now().isoformat()
+
+        # Deduplicação por (órgão + objeto + sessão) para evitar linhas repetidas na Planilha mesmo com IDs distintos
+        incoming_org = _norm_key(opp.get("orgao", ""))[:60]
+        incoming_obj = _norm_key(opp.get("objeto", ""))[:160]
+        if incoming_org and incoming_obj:
+            with self._get_connection() as conn:
+                cur_dup = self._run_query(
+                    conn,
+                    "SELECT id, pncp_id, orgao, objeto, session_date FROM saved_opportunities WHERE user_id = ?",
+                    (user_id,),
+                )
+                for r_dup in cur_dup.fetchall():
+                    if r_dup[1] == pncp_id:
+                        break
+                    if _norm_key(r_dup[2])[:60] == incoming_org and _norm_key(r_dup[3])[:160] == incoming_obj:
+                        row_id = r_dup[0]
+                        pncp_id = r_dup[1]
+                        break
 
         links_json = json.dumps(opp.get("edital_links") or opp.get("anexos") or [], ensure_ascii=False)
         dossier_json = json.dumps(opp.get("dossier") or {}, ensure_ascii=False) if opp.get("dossier") else ""
@@ -1634,7 +2224,7 @@ class Database:
         with self._get_connection() as conn:
             cur = self._run_query(
                 conn,
-                "SELECT created_at, dossier_json, notes, status FROM saved_opportunities WHERE id = ? AND user_id = ?",
+                "SELECT created_at, dossier_json, notes, status, pipeline_stage, bid_value, outcome_notes, orcamento_sigiloso FROM saved_opportunities WHERE id = ? AND user_id = ?",
                 (row_id, user_id),
             )
             existing = cur.fetchone()
@@ -1643,6 +2233,13 @@ class Database:
                 dossier_json = existing[1]
             notes = opp.get("notes") if opp.get("notes") is not None else (existing[2] if existing else "")
             status = opp.get("status") or (existing[3] if existing else "SALVA")
+            pipeline_stage = opp.get("pipeline_stage") or (existing[4] if existing and existing[4] else "PLANILHA")
+            bid_value = float(opp.get("bid_value") if opp.get("bid_value") is not None else (existing[5] if existing and existing[5] is not None else 0))
+            outcome_notes = opp.get("outcome_notes") if opp.get("outcome_notes") is not None else (existing[6] if existing and existing[6] else "")
+            if opp.get("orcamento_sigiloso") is not None:
+                orcamento_sigiloso = bool(opp.get("orcamento_sigiloso"))
+            else:
+                orcamento_sigiloso = bool(existing[7]) if existing and len(existing) > 7 else False
 
             params = (
                 row_id,
@@ -1664,8 +2261,12 @@ class Database:
                 int(opp.get("laya_score") or 0),
                 notes,
                 status,
+                pipeline_stage,
+                bid_value,
+                outcome_notes,
                 created_at,
                 now_str,
+                orcamento_sigiloso,
             )
 
             if self.is_postgres:
@@ -1676,8 +2277,8 @@ class Database:
                         id, user_id, pncp_id, orgao, objeto, uf, city, modality,
                         edital_number, estimated_value, session_date, publish_date,
                         pncp_url, edital_links_json, dossier_json, laya_status, laya_score,
-                        notes, status, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        notes, status, pipeline_stage, bid_value, outcome_notes, created_at, updated_at, orcamento_sigiloso
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (id) DO UPDATE SET
                         orgao = EXCLUDED.orgao,
                         objeto = EXCLUDED.objeto,
@@ -1687,7 +2288,11 @@ class Database:
                         laya_score = EXCLUDED.laya_score,
                         notes = EXCLUDED.notes,
                         status = EXCLUDED.status,
-                        updated_at = EXCLUDED.updated_at
+                        pipeline_stage = EXCLUDED.pipeline_stage,
+                        bid_value = EXCLUDED.bid_value,
+                        outcome_notes = EXCLUDED.outcome_notes,
+                        updated_at = EXCLUDED.updated_at,
+                        orcamento_sigiloso = EXCLUDED.orcamento_sigiloso
                     """,
                     params,
                 )
@@ -1699,13 +2304,27 @@ class Database:
                         id, user_id, pncp_id, orgao, objeto, uf, city, modality,
                         edital_number, estimated_value, session_date, publish_date,
                         pncp_url, edital_links_json, dossier_json, laya_status, laya_score,
-                        notes, status, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        notes, status, pipeline_stage, bid_value, outcome_notes, created_at, updated_at, orcamento_sigiloso
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     params,
                 )
             conn.commit()
         return self.get_saved_opportunity_by_id(user_id, pncp_id)
+
+    def save_opportunities_batch(self, user_id: int, opportunities: list, list_label: str = "") -> list:
+        saved = []
+        for opp in opportunities:
+            if not opp.get("pncp_id"):
+                continue
+            payload = {
+                **opp,
+                "notes": opp.get("notes") or list_label,
+                "status": opp.get("status") or "SALVA",
+                "pipeline_stage": opp.get("pipeline_stage") or "PLANILHA",
+            }
+            saved.append(self.save_opportunity(user_id, payload))
+        return saved
 
     def get_saved_opportunity_by_id(self, user_id: int, pncp_id: str) -> dict:
         row_id = f"{user_id}:{pncp_id}"
@@ -1716,7 +2335,7 @@ class Database:
                 SELECT id, user_id, pncp_id, orgao, objeto, uf, city, modality,
                        edital_number, estimated_value, session_date, publish_date,
                        pncp_url, edital_links_json, dossier_json, laya_status, laya_score,
-                       notes, status, created_at, updated_at
+                       notes, status, pipeline_stage, bid_value, outcome_notes, created_at, updated_at, orcamento_sigiloso
                 FROM saved_opportunities
                 WHERE id = ? AND user_id = ?
                 """,
@@ -1734,7 +2353,7 @@ class Database:
                     SELECT id, user_id, pncp_id, orgao, objeto, uf, city, modality,
                            edital_number, estimated_value, session_date, publish_date,
                            pncp_url, edital_links_json, dossier_json, laya_status, laya_score,
-                           notes, status, created_at, updated_at
+                           notes, status, pipeline_stage, bid_value, outcome_notes, created_at, updated_at, orcamento_sigiloso
                     FROM saved_opportunities
                     WHERE user_id = ?
                     ORDER BY updated_at DESC
@@ -1776,20 +2395,481 @@ class Database:
             "laya_score": int(r[16] or 0),
             "notes": r[17] or "",
             "status": r[18] or "SALVA",
-            "created_at": r[19] or "",
-            "updated_at": r[20] or "",
+            "pipeline_stage": r[19] or "ANALISANDO",
+            "bid_value": float(r[20] or 0),
+            "outcome_notes": r[21] or "",
+            "created_at": r[22] or "",
+            "updated_at": r[23] or "",
+            "orcamento_sigiloso": bool(r[24]) if len(r) > 24 else False,
         }
 
-    def delete_saved_opportunity(self, user_id: int, pncp_id: str) -> bool:
+    def update_saved_opportunity_stage(
+        self,
+        user_id: int,
+        pncp_id: str,
+        pipeline_stage: str,
+        bid_value: float = None,
+        outcome_notes: str = None,
+        notes: str = None,
+    ) -> dict:
         row_id = pncp_id if ":" in pncp_id else f"{user_id}:{pncp_id}"
+        clean_pncp_id = pncp_id.split(":", 1)[1] if ":" in pncp_id else pncp_id
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            cur = self._run_query(
+                conn,
+                "SELECT bid_value, outcome_notes, notes FROM saved_opportunities WHERE (id = ? OR pncp_id = ?) AND user_id = ?",
+                (row_id, clean_pncp_id, user_id),
+            )
+            existing = cur.fetchone()
+            if not existing:
+                return {}
+            new_bid = float(bid_value) if bid_value is not None else float(existing[0] or 0)
+            new_outcome = outcome_notes if outcome_notes is not None else (existing[1] or "")
+            new_notes = notes if notes is not None else (existing[2] or "")
+            self._run_query(
+                conn,
+                """
+                UPDATE saved_opportunities
+                SET pipeline_stage = ?, bid_value = ?, outcome_notes = ?, notes = ?, updated_at = ?
+                WHERE (id = ? OR pncp_id = ?) AND user_id = ?
+                """,
+                (pipeline_stage, new_bid, new_outcome, new_notes, now_str, row_id, clean_pncp_id, user_id),
+            )
+            conn.commit()
+        return self.get_saved_opportunity_by_id(user_id, clean_pncp_id)
+
+    def get_user_bidding_metrics(self, user_id: int) -> dict:
+        items = self.get_saved_opportunities(user_id, limit=500)
+        stages = ["ANALISANDO", "DOSSIE_GERADO", "HABILITACAO_OK", "PROPOSTA_ENVIADA", "EM_DISPUTA", "GANHA", "PERDIDA"]
+        counts = {s: 0 for s in stages}
+        total_estimated = 0.0
+        total_won_value = 0.0
+        total_planilha = 0
+        total_kanban = 0
+        for it in items:
+            st = (it.get("pipeline_stage") or "PLANILHA").upper()
+            if st == "PLANILHA":
+                total_planilha += 1
+            else:
+                total_kanban += 1
+                counts[st] = counts.get(st, 0) + 1
+            total_estimated += float(it.get("estimated_value") or 0)
+            if st == "GANHA":
+                total_won_value += float(it.get("bid_value") or it.get("estimated_value") or 0)
+        decided = counts.get("GANHA", 0) + counts.get("PERDIDA", 0)
+        win_rate = round((counts.get("GANHA", 0) / decided) * 100, 1) if decided > 0 else 0.0
+        return {
+            "total_saved": len(items),
+            "total_planilha": total_planilha,
+            "total_kanban": total_kanban,
+            "by_stage": counts,
+            "total_estimated_value": round(total_estimated, 2),
+            "total_won_value": round(total_won_value, 2),
+            "win_rate_pct": win_rate,
+            "items": items,
+        }
+
+    def upsert_user_company(self, user_id: int, comp: dict) -> dict:
+        import uuid
+        comp_id = str(comp.get("id") or "").strip() or f"{user_id}:comp_{uuid.uuid4().hex[:10]}"
+        if ":" not in comp_id:
+            comp_id = f"{user_id}:{comp_id}"
+        now_str = datetime.now().isoformat()
+        existing_list = self.get_user_companies(user_id)
+        make_default = bool(comp.get("is_default")) or len(existing_list) == 0
+
+        with self._get_connection() as conn:
+            cur = self._run_query(
+                conn,
+                "SELECT created_at, is_default, logo_data FROM user_companies WHERE id = ? AND user_id = ?",
+                (comp_id, user_id),
+            )
+            existing = cur.fetchone()
+            created_at = existing[0] if existing else now_str
+            if existing and comp.get("is_default") is None:
+                make_default = bool(existing[1])
+            if comp.get("logo_data") is not None:
+                logo_val = (comp.get("logo_data") or "").strip()
+            else:
+                logo_val = (existing[2] or "") if existing else ""
+
+            if make_default:
+                self._run_query(
+                    conn,
+                    "UPDATE user_companies SET is_default = 0 WHERE user_id = ?",
+                    (user_id,),
+                )
+
+            params = (
+                comp_id,
+                user_id,
+                (comp.get("cnpj") or "").strip(),
+                (comp.get("razao_social") or comp.get("nome_fantasia") or "Empresa").strip(),
+                (comp.get("nome_fantasia") or "").strip(),
+                (comp.get("porte") or "").strip(),
+                (comp.get("situacao_cadastral") or "").strip(),
+                (comp.get("cnae_principal") or "").strip(),
+                (comp.get("cnaes_secundarios") or "").strip(),
+                (comp.get("uf") or "BRASIL").strip().upper(),
+                (comp.get("city") or "").strip(),
+                (comp.get("address") or "").strip(),
+                (comp.get("niche") or "").strip(),
+                float(comp.get("min_margin") if comp.get("min_margin") is not None else 15.0),
+                (comp.get("capacity_notes") or "").strip(),
+                1 if make_default else 0,
+                created_at,
+                now_str,
+                logo_val,
+            )
+            if self.is_postgres:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO user_companies (
+                        id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
+                        cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
+                        capacity_notes, is_default, created_at, updated_at, logo_data
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (id) DO UPDATE SET
+                        cnpj = EXCLUDED.cnpj,
+                        razao_social = EXCLUDED.razao_social,
+                        nome_fantasia = EXCLUDED.nome_fantasia,
+                        porte = EXCLUDED.porte,
+                        situacao_cadastral = EXCLUDED.situacao_cadastral,
+                        cnae_principal = EXCLUDED.cnae_principal,
+                        cnaes_secundarios = EXCLUDED.cnaes_secundarios,
+                        uf = EXCLUDED.uf,
+                        city = EXCLUDED.city,
+                        address = EXCLUDED.address,
+                        niche = EXCLUDED.niche,
+                        min_margin = EXCLUDED.min_margin,
+                        capacity_notes = EXCLUDED.capacity_notes,
+                        is_default = EXCLUDED.is_default,
+                        updated_at = EXCLUDED.updated_at,
+                        logo_data = EXCLUDED.logo_data
+                    """,
+                    params,
+                )
+            else:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT OR REPLACE INTO user_companies (
+                        id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
+                        cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
+                        capacity_notes, is_default, created_at, updated_at, logo_data
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    params,
+                )
+            conn.commit()
+
+        saved = next((c for c in self.get_user_companies(user_id) if c["id"] == comp_id), {})
+        if make_default and saved:
+            try:
+                cnaes_joined = " | ".join(
+                    x for x in [saved.get("cnae_principal", ""), saved.get("cnaes_secundarios", "")] if x
+                )
+                self.upsert_user_profile_settings(
+                    user_id,
+                    {
+                        "niche": saved.get("niche") or saved.get("cnae_principal") or "",
+                        "company_name": (saved.get("nome_fantasia") or saved.get("razao_social") or "").strip(),
+                        "cnpj": saved.get("cnpj") or "",
+                        "cnaes": cnaes_joined,
+                        "target_ufs": saved.get("uf") or "BRASIL",
+                        "target_cities": saved.get("city") or "",
+                        "capacity_notes": saved.get("capacity_notes") or "",
+                        "min_margin": saved.get("min_margin") or 15.0,
+                    },
+                )
+            except Exception as e:
+                logger.warning(f"DB: Aviso ao sincronizar empresa padrão no profile: {e}")
+        return saved
+
+    def get_user_companies(self, user_id: int) -> list:
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
+                           cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
+                           capacity_notes, is_default, created_at, updated_at, logo_data
+                    FROM user_companies
+                    WHERE user_id = ?
+                    ORDER BY is_default DESC, updated_at DESC
+                    """,
+                    (user_id,),
+                )
+                rows = cur.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "user_id": r[1],
+                    "cnpj": r[2] or "",
+                    "razao_social": r[3] or "",
+                    "nome_fantasia": r[4] or "",
+                    "porte": r[5] or "",
+                    "situacao_cadastral": r[6] or "",
+                    "cnae_principal": r[7] or "",
+                    "cnaes_secundarios": r[8] or "",
+                    "uf": r[9] or "BRASIL",
+                    "city": r[10] or "",
+                    "address": r[11] or "",
+                    "niche": r[12] or "",
+                    "min_margin": float(r[13] if r[13] is not None else 15.0),
+                    "capacity_notes": r[14] or "",
+                    "is_default": bool(r[15]),
+                    "created_at": r[16] or "",
+                    "updated_at": r[17] or "",
+                    "logo_data": r[18] or "",
+                }
+                for r in rows
+            ]
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar empresas do usuário {user_id}: {e}")
+            return []
+
+    def get_active_user_company(self, user_id: int) -> Optional[dict]:
+        comps = self.get_user_companies(user_id)
+        if not comps:
+            return None
+        return next((c for c in comps if c.get("is_default")), comps[0])
+
+    def set_default_user_company(self, user_id: int, company_id: str) -> bool:
+        full_id = company_id if ":" in company_id else f"{user_id}:{company_id}"
         with self._get_connection() as conn:
             self._run_query(
                 conn,
-                "DELETE FROM saved_opportunities WHERE id = ? AND user_id = ?",
-                (row_id, user_id),
+                "UPDATE user_companies SET is_default = 0 WHERE user_id = ?",
+                (user_id,),
+            )
+            self._run_query(
+                conn,
+                "UPDATE user_companies SET is_default = 1, updated_at = ? WHERE id = ? AND user_id = ?",
+                (datetime.now().isoformat(), full_id, user_id),
+            )
+            conn.commit()
+        active = self.get_active_user_company(user_id)
+        if active and active.get("id") == full_id:
+            try:
+                cnaes_joined = " | ".join(
+                    x for x in [active.get("cnae_principal", ""), active.get("cnaes_secundarios", "")] if x
+                )
+                self.upsert_user_profile_settings(
+                    user_id,
+                    {
+                        "niche": active.get("niche") or active.get("cnae_principal") or "",
+                        "company_name": (active.get("nome_fantasia") or active.get("razao_social") or "").strip(),
+                        "cnpj": active.get("cnpj") or "",
+                        "cnaes": cnaes_joined,
+                        "target_ufs": active.get("uf") or "BRASIL",
+                        "target_cities": active.get("city") or "",
+                        "capacity_notes": active.get("capacity_notes") or "",
+                        "min_margin": active.get("min_margin") or 15.0,
+                    },
+                )
+            except Exception:
+                pass
+        return True
+
+    def delete_user_company(self, user_id: int, company_id: str) -> bool:
+        full_id = company_id if ":" in company_id else f"{user_id}:{company_id}"
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                "DELETE FROM user_companies WHERE id = ? AND user_id = ?",
+                (full_id, user_id),
             )
             conn.commit()
         return True
+
+    def upsert_user_document(self, user_id: int, doc: dict) -> dict:
+        import uuid
+        doc_id = str(doc.get("id") or "").strip() or f"{user_id}:{uuid.uuid4().hex[:10]}"
+        if ":" not in doc_id:
+            doc_id = f"{user_id}:{doc_id}"
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            cur = self._run_query(
+                conn,
+                "SELECT created_at, file_name, file_path, mime_type, extracted_text, company_id FROM user_documents WHERE id = ? AND user_id = ?",
+                (doc_id, user_id),
+            )
+            existing = cur.fetchone()
+            created_at = existing[0] if existing else now_str
+            file_name = (doc.get("file_name") if doc.get("file_name") is not None else (existing[1] if existing else "")) or ""
+            file_path = (doc.get("file_path") if doc.get("file_path") is not None else (existing[2] if existing else "")) or ""
+            mime_type = (doc.get("mime_type") if doc.get("mime_type") is not None else (existing[3] if existing else "")) or ""
+            extracted_text = (doc.get("extracted_text") if doc.get("extracted_text") is not None else (existing[4] if existing else "")) or ""
+            company_id = (doc.get("company_id") if doc.get("company_id") is not None else (existing[5] if existing else "")) or ""
+            params = (
+                doc_id,
+                user_id,
+                (doc.get("doc_type") or "CERTIDAO").strip(),
+                (doc.get("title") or "Documento de Habilitação").strip(),
+                (doc.get("issuer") or "").strip(),
+                (doc.get("issue_date") or "").strip(),
+                (doc.get("expiry_date") or "").strip(),
+                (doc.get("notes") or "").strip(),
+                company_id.strip(),
+                file_name.strip(),
+                file_path.strip(),
+                mime_type.strip(),
+                extracted_text,
+                created_at,
+                now_str,
+            )
+            if self.is_postgres:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO user_documents (
+                        id, user_id, doc_type, title, issuer, issue_date, expiry_date, notes,
+                        company_id, file_name, file_path, mime_type, extracted_text, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (id) DO UPDATE SET
+                        doc_type = EXCLUDED.doc_type,
+                        title = EXCLUDED.title,
+                        issuer = EXCLUDED.issuer,
+                        issue_date = EXCLUDED.issue_date,
+                        expiry_date = EXCLUDED.expiry_date,
+                        notes = EXCLUDED.notes,
+                        company_id = EXCLUDED.company_id,
+                        file_name = EXCLUDED.file_name,
+                        file_path = EXCLUDED.file_path,
+                        mime_type = EXCLUDED.mime_type,
+                        extracted_text = EXCLUDED.extracted_text,
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    params,
+                )
+            else:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT OR REPLACE INTO user_documents (
+                        id, user_id, doc_type, title, issuer, issue_date, expiry_date, notes,
+                        company_id, file_name, file_path, mime_type, extracted_text, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    params,
+                )
+            conn.commit()
+        docs = self.get_user_documents(user_id)
+        return next((d for d in docs if d["id"] == doc_id), {})
+
+    def get_user_documents(self, user_id: int, company_id: str = "") -> list:
+        try:
+            with self._get_connection() as conn:
+                if company_id:
+                    cur = self._run_query(
+                        conn,
+                        """
+                        SELECT id, user_id, doc_type, title, issuer, issue_date, expiry_date, notes,
+                               company_id, file_name, file_path, mime_type, extracted_text, created_at, updated_at
+                        FROM user_documents
+                        WHERE user_id = ? AND (company_id = ? OR company_id = '')
+                        ORDER BY updated_at DESC
+                        """,
+                        (user_id, company_id),
+                    )
+                else:
+                    cur = self._run_query(
+                        conn,
+                        """
+                        SELECT id, user_id, doc_type, title, issuer, issue_date, expiry_date, notes,
+                               company_id, file_name, file_path, mime_type, extracted_text, created_at, updated_at
+                        FROM user_documents
+                        WHERE user_id = ?
+                        ORDER BY updated_at DESC
+                        """,
+                        (user_id,),
+                    )
+                rows = cur.fetchall()
+            today = datetime.now().date()
+            result = []
+            for r in rows:
+                expiry_str = (r[6] or "").strip()
+                validity_status = "SEM_VALIDADE"
+                days_left = None
+                if expiry_str:
+                    try:
+                        exp_date = datetime.fromisoformat(expiry_str[:10]).date()
+                        days_left = (exp_date - today).days
+                        if days_left < 0:
+                            validity_status = "VENCIDO"
+                        elif days_left <= 15:
+                            validity_status = "VENCE_EM_BREVE"
+                        else:
+                            validity_status = "VALIDO"
+                    except Exception:
+                        validity_status = "SEM_VALIDADE"
+                f_path = r[10] or ""
+                ext_text = r[12] or ""
+                result.append({
+                    "id": r[0],
+                    "user_id": r[1],
+                    "doc_type": r[2] or "CERTIDAO",
+                    "title": r[3] or "",
+                    "issuer": r[4] or "",
+                    "issue_date": r[5] or "",
+                    "expiry_date": expiry_str,
+                    "notes": r[7] or "",
+                    "company_id": r[8] or "",
+                    "file_name": r[9] or "",
+                    "file_path": f_path,
+                    "mime_type": r[11] or "",
+                    "extracted_text": ext_text,
+                    "has_file": bool(f_path),
+                    "has_extracted_text": bool(ext_text.strip()),
+                    "validity_status": validity_status,
+                    "days_to_expiry": days_left,
+                    "created_at": r[13] or "",
+                    "updated_at": r[14] or "",
+                })
+            return result
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar documentos do usuário {user_id}: {e}")
+            return []
+
+    def get_user_document_by_id(self, user_id: int, doc_id: str) -> Optional[dict]:
+        full_id = doc_id if ":" in doc_id else f"{user_id}:{doc_id}"
+        docs = self.get_user_documents(user_id)
+        return next((d for d in docs if d["id"] == full_id or d["id"] == doc_id), None)
+
+    def delete_user_document(self, user_id: int, doc_id: str) -> bool:
+        full_id = doc_id if ":" in doc_id else f"{user_id}:{doc_id}"
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                "DELETE FROM user_documents WHERE id = ? AND user_id = ?",
+                (full_id, user_id),
+            )
+            conn.commit()
+        return True
+
+    def delete_saved_opportunity(self, user_id: int, pncp_id: str) -> bool:
+        row_id = pncp_id if ":" in pncp_id else f"{user_id}:{pncp_id}"
+        clean_pncp = pncp_id.split(":", 1)[1] if ":" in pncp_id else pncp_id
+        with self._get_connection() as conn:
+            cur = self._run_query(
+                conn,
+                "DELETE FROM saved_opportunities WHERE (id = ? OR pncp_id = ?) AND user_id = ?",
+                (row_id, clean_pncp, user_id),
+            )
+            conn.commit()
+            return bool(getattr(cur, "rowcount", 0) > 0)
+
+    def delete_saved_opportunities_batch(self, user_id: int, pncp_ids: list) -> int:
+        deleted = 0
+        for pid in pncp_ids or []:
+            pid_s = str(pid or "").strip()
+            if pid_s and self.delete_saved_opportunity(user_id, pid_s):
+                deleted += 1
+        return deleted
 
     def admin_update_user_password(self, user_id: int, new_password: str) -> bool:
         with self._get_connection() as conn:
@@ -1819,18 +2899,31 @@ class Database:
                 conn,
                 """
                 SELECT u.id, u.email, u.name, u.role, u.phone, u.document, u.created_at,
-                       COALESCE(p.niche, ''), COALESCE(p.company_name, ''), COALESCE(p.target_ufs, 'BRASIL')
+                       COALESCE(p.niche, ''), COALESCE(p.company_name, ''), COALESCE(p.target_ufs, 'BRASIL'),
+                       COALESCE(u.voucher_code, ''), COALESCE(u.plan_tier, 'FREE'),
+                       COALESCE(u.trial_expires_at, ''), COALESCE(u.last_login_at, ''),
+                       COALESCE(u.login_count, 0), COALESCE(u.password_changed_at, ''),
+                       COALESCE(u.blocked, 0)
                 FROM users u
                 LEFT JOIN user_profiles p ON p.user_id = u.id
                 ORDER BY u.id DESC
                 """,
             ).fetchall()
 
+            now_dt = datetime.now()
             users_list = []
             for r in users_rows:
                 uid = r[0]
                 s_cnt = self._run_query(conn, "SELECT COUNT(*) FROM bidding_searches WHERE user_id = ?", (uid,)).fetchone()[0]
                 o_cnt = self._run_query(conn, "SELECT COUNT(*) FROM saved_opportunities WHERE user_id = ?", (uid,)).fetchone()[0]
+                exp_str = r[12] or ""
+                days_rem = None
+                if exp_str:
+                    try:
+                        exp_dt = datetime.fromisoformat(exp_str)
+                        days_rem = (exp_dt.date() - now_dt.date()).days
+                    except Exception:
+                        days_rem = None
                 users_list.append({
                     "id": uid,
                     "email": r[1],
@@ -1842,6 +2935,14 @@ class Database:
                     "niche": r[7] or "",
                     "company_name": r[8] or "",
                     "target_ufs": r[9] or "BRASIL",
+                    "voucher_code": r[10] or "",
+                    "plan_tier": r[11] or "FREE",
+                    "trial_expires_at": exp_str,
+                    "days_remaining": days_rem,
+                    "last_login_at": r[13] or "",
+                    "login_count": int(r[14] or 0),
+                    "password_changed_at": r[15] or "",
+                    "blocked": bool(r[16]),
                     "searches_count": s_cnt,
                     "saved_count": o_cnt,
                 })
@@ -1886,6 +2987,8 @@ class Database:
             },
             "users": users_list,
             "recent_searches": recent_searches,
+            "vouchers": self.get_vouchers(),
+            "recent_activity": self.get_user_activity_logs(limit=40),
         }
 
 if __name__ == "__main__":

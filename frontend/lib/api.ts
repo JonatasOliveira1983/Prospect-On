@@ -149,21 +149,241 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(opportunity),
     }),
-  biddingDeleteSaved: (pncpId: string) =>
-    fetch(`${BACKEND}/api/bidding/saved/${encodeURIComponent(pncpId)}`, {
+  biddingSaveBatch: (opportunities: unknown[], list_label: string = "") =>
+    fetch(`${BACKEND}/api/bidding/saved/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ opportunities, list_label }),
+    }),
+  biddingChat: (body: {
+    message: string;
+    history?: unknown[];
+    pending_filters?: unknown;
+    confirmed?: boolean;
+    mode?: string;
+    page?: number;
+    active_results?: unknown[];
+  }) =>
+    fetch(`${BACKEND}/api/bidding/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  biddingChatStream: (
+    body: {
+      message: string;
+      history?: unknown[];
+      pending_filters?: unknown;
+      confirmed?: boolean;
+      mode?: string;
+      page?: number;
+      active_results?: unknown[];
+    },
+    signal?: AbortSignal
+  ) =>
+    fetch(`${BACKEND}/api/bidding/chat/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...getUserIdHeader(),
+      },
+      body: JSON.stringify(body),
+      signal,
+    }),
+  biddingChatHistory: () =>
+    fetch(`${BACKEND}/api/bidding/chat/history`, {
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingChatClear: () =>
+    fetch(`${BACKEND}/api/bidding/chat/history`, {
       method: 'DELETE',
       headers: { ...getUserIdHeader() },
     }),
+  biddingDeleteSaved: (pncpId: string) =>
+    fetch(`${BACKEND}/api/bidding/saved?pncp_id=${encodeURIComponent(pncpId)}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingDeleteSavedBatch: (pncpIds: string[]) =>
+    fetch(`${BACKEND}/api/bidding/saved/delete-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ pncp_ids: pncpIds }),
+    }),
+  biddingAskEdital: (opportunity: unknown, question: string, pdfUrl: string = "") =>
+    fetch(`${BACKEND}/api/bidding/ask-edital`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ opportunity, question, pdf_url: pdfUrl }),
+    }),
+  biddingPetitions: (opportunity: unknown, petition_type: string, contested_point: string, legal_basis: string = "") =>
+    fetch(`${BACKEND}/api/bidding/petitions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ opportunity, petition_type, contested_point, legal_basis }),
+    }),
+  biddingUpdateStage: (pncpId: string, body: { pipeline_stage: string; bid_value?: number; outcome_notes?: string; notes?: string }) =>
+    fetch(`${BACKEND}/api/bidding/saved/stage`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ pncp_id: pncpId, ...body }),
+    }),
+  biddingMyHistory: () =>
+    fetch(`${BACKEND}/api/bidding/my-history`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  biddingDigestRun: () =>
+    fetch(`${BACKEND}/api/bidding/digest/run`, { method: 'POST', headers: { ...getUserIdHeader() } }),
+  lookupCompanyCnpj: (cnpj: string) =>
+    fetch(`${BACKEND}/api/user/companies/lookup-cnpj/${encodeURIComponent(cnpj)}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  getUserCompanies: () =>
+    fetch(`${BACKEND}/api/user/companies`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  saveUserCompany: (company: unknown) =>
+    fetch(`${BACKEND}/api/user/companies`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(company),
+    }),
+  setDefaultUserCompany: (companyId: string) =>
+    fetch(`${BACKEND}/api/user/companies/${encodeURIComponent(companyId)}/default`, {
+      method: 'PUT',
+      headers: { ...getUserIdHeader() },
+    }),
+  deleteUserCompany: (companyId: string) =>
+    fetch(`${BACKEND}/api/user/companies/${encodeURIComponent(companyId)}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  getUserDocuments: (companyId: string = "") =>
+    fetch(`${BACKEND}/api/user/documents${companyId ? `?company_id=${encodeURIComponent(companyId)}` : ''}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  saveUserDocument: (doc: unknown) =>
+    fetch(`${BACKEND}/api/user/documents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(doc),
+    }),
+  uploadUserDocument: (formData: FormData) =>
+    fetch(`${BACKEND}/api/user/documents/upload`, {
+      method: 'POST',
+      headers: { ...getUserIdHeader() },
+      body: formData,
+    }),
+  getUserDocumentFileUrl: (docId: string) =>
+    `${BACKEND}/api/user/documents/${encodeURIComponent(docId)}/file`,
+  deleteUserDocument: (docId: string) =>
+    fetch(`${BACKEND}/api/user/documents/${encodeURIComponent(docId)}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingPriceBenchmark: (keyword: string, uf: string = "BRASIL", estimated_value: number = 0) =>
+    fetch(`${BACKEND}/api/bidding/price-benchmark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify({ keyword, uf, estimated_value }),
+    }),
+  biddingMarketCompetitors: (keyword: string = "", uf: string = "BRASIL", days_ahead: number = 90) =>
+    fetch(`${BACKEND}/api/bidding/market/competitors?keyword=${encodeURIComponent(keyword)}&uf=${encodeURIComponent(uf)}&days_ahead=${days_ahead}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingCatalogSearch: (q: string, catalogType: string = "ALL") =>
+    fetch(`${BACKEND}/api/bidding/catalog/search?q=${encodeURIComponent(q)}&catalog_type=${encodeURIComponent(catalogType)}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingMonitorStart: (body: { pncp_id: string; orgao?: string; edital_number?: string; portal?: string }) =>
+    fetch(`${BACKEND}/api/bidding/monitor/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  biddingMonitorPushEvent: (body: { pncp_id: string; sender?: string; message: string; is_urgent?: boolean }) =>
+    fetch(`${BACKEND}/api/bidding/monitor/event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  biddingMonitorEvents: (pncpId?: string) =>
+    fetch(`${BACKEND}/api/bidding/monitor/events${pncpId ? `?pncp_id=${encodeURIComponent(pncpId)}` : ''}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingDisputeSimulate: (body: {
+    estimated_value: number;
+    min_margin_pct?: number;
+    current_best_bid?: number;
+    decrement_pct?: number;
+    decrement_fixed?: number;
+    cost_floor?: number;
+    mode?: string;
+  }) =>
+    fetch(`${BACKEND}/api/bidding/dispute/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
   adminOverview: () =>
     fetch(`${BACKEND}/api/admin/overview`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  adminInfraTelemetry: () =>
+    fetch(`${BACKEND}/api/admin/infra-telemetry`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
   adminResetPassword: (userId: number, password: string) =>
     fetch(`${BACKEND}/api/admin/users/${userId}/password`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify({ password }),
     }),
+  adminUpdateUserAccess: (
+    userId: number,
+    body: { plan_tier?: string; extend_days?: number; blocked?: boolean }
+  ) =>
+    fetch(`${BACKEND}/api/admin/users/${userId}/access`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  adminGetUserActivity: (userId: number) =>
+    fetch(`${BACKEND}/api/admin/users/${userId}/activity`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   adminDeleteUser: (userId: number) =>
     fetch(`${BACKEND}/api/admin/users/${userId}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  validateVoucher: (code: string) =>
+    fetch(`${BACKEND}/api/vouchers/validate/${encodeURIComponent(code)}`, {
+      cache: 'no-store',
+    }),
+  adminGetVouchers: () =>
+    fetch(`${BACKEND}/api/admin/vouchers`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminCreateVoucher: (body: {
+    code: string;
+    recipient_name?: string;
+    days_valid?: number;
+    max_uses?: number;
+    promo_copy?: string;
+  }) =>
+    fetch(`${BACKEND}/api/admin/vouchers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  adminToggleVoucher: (code: string) =>
+    fetch(`${BACKEND}/api/admin/vouchers/${encodeURIComponent(code)}/toggle`, {
+      method: 'PUT',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminDeleteVoucher: (code: string) =>
+    fetch(`${BACKEND}/api/admin/vouchers/${encodeURIComponent(code)}`, {
       method: 'DELETE',
       headers: { ...getUserIdHeader() },
     }),

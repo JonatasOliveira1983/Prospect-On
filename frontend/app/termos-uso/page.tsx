@@ -1,55 +1,70 @@
-"use client";
+﻿"use client";
+
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
+import ProspectLogo from "../../components/ProspectLogo";
 
-export default function TermosUso() {
+export default function TermosUsoPage() {
   return (
-    <div className="bg-slate-950 min-h-screen text-white font-sans selection:bg-yellow-400 selection:text-slate-900 flex flex-col">
-      <header className="w-full py-4 px-6 md:px-8 flex justify-between items-center bg-slate-900/60 border-b border-white/5 backdrop-blur-md">
-        <Link href="/" className="font-black text-xl text-white tracking-tight">
-          PROSPECT<span className="text-yellow-400">ONE</span>
-        </Link>
-        <Link 
-          href="/" 
-          className="text-xs font-bold text-slate-400 hover:text-yellow-400 transition-colors flex items-center gap-1.5"
-        >
-          <ArrowLeft size={14} /> Voltar ao Acesso
-        </Link>
+    <div className="min-h-screen bg-canvas text-ink flex flex-col justify-between">
+      <header className="w-full border-b border-hairline bg-canvas">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+          <Link href="/">
+            <ProspectLogo height={30} />
+          </Link>
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-xl bg-surface hover:bg-elevated border border-hairline text-xs font-medium text-ink inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={14} /> Voltar
+          </Link>
+        </div>
       </header>
-      
-      <main className="container mx-auto px-6 py-16 max-w-4xl flex-1">
-        <h1 className="text-3xl md:text-4xl font-black text-yellow-400 mb-8 uppercase tracking-widest">
-          Termos de Uso
-        </h1>
-        
-        <div className="space-y-6 text-slate-300 font-light leading-relaxed">
-          <p>
-            Bem-vindo à <strong>ProspectOne</strong>. Ao acessar e utilizar este sistema, você concorda com os presentes Termos de Uso e diretrizes operacionais.
-          </p>
-          
-          <h2 className="text-xl font-bold text-white mt-8 mb-4">1. Finalidade do Sistema</h2>
-          <p>
-            A ProspectOne é uma ferramenta de inteligência de mercado, prospecção e gestão estratégica de oportunidades comerciais de grande porte.
-          </p>
-          
-          <h2 className="text-xl font-bold text-white mt-8 mb-4">2. Credenciais e Acesso Restrito</h2>
-          <p>
-            O acesso aos módulos do sistema é restrito a operadores e administradores devidamente cadastrados. As credenciais são individuais e intransferíveis.
-          </p>
-          
-          <h2 className="text-xl font-bold text-white mt-8 mb-4">3. Propriedade Intelectual</h2>
-          <p>
-            Todos os algoritmos, modelos de enriquecimento de dados, interface e arquitetura pertencem à ProspectOne. É vedada a reprodução ou engenharia reversa sem autorização expressa.
-          </p>
 
-          <p className="pt-8 text-sm text-slate-500">
-            Última atualização: {new Date().toLocaleDateString("pt-BR")}
-          </p>
+      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-10 space-y-6">
+        <div className="bg-elevated border border-hairline rounded-xl p-6 sm:p-10 space-y-6 shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-medium text-brand-ink">
+            <FileText size={16} />
+            <span>Condições de Uso</span>
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">
+            Termos de Uso — Prospect-On
+          </h1>
+          <p className="text-xs text-ink-muted">Última atualização: Dezembro de 2026</p>
+
+          <section className="space-y-2 text-sm text-ink-secondary leading-relaxed">
+            <h2 className="text-base font-medium text-ink">1. Finalidade da Plataforma</h2>
+            <p>
+              O <strong>Prospect-On</strong> é uma ferramenta gratuita de inteligência e organização de oportunidades de licitações públicas e prospecção comercial. Os dossiês gerados pelos agentes Hermes e Laya têm caráter analítico e de apoio à decisão.
+            </p>
+          </section>
+
+          <section className="space-y-2 text-sm text-ink-secondary leading-relaxed">
+            <h2 className="text-base font-medium text-ink">2. Conferência nos Documentos Oficiais</h2>
+            <p>
+              Toda oportunidade e dossiê exibido no Prospect-On inclui os links oficiais do Portal Nacional de Contratações Públicas (PNCP) e dos anexos originais do órgão licitante. É responsabilidade do usuário validar os documentos oficiais antes de protocolar propostas ou lances.
+            </p>
+          </section>
+
+          <section className="space-y-2 text-sm text-ink-secondary leading-relaxed">
+            <h2 className="text-base font-medium text-ink">3. Uso Responsável</h2>
+            <p>
+              O acesso é pessoal e intransferível. É vedado o uso automatizado abusivo que comprometa a estabilidade da plataforma ou viole os termos dos portais públicos integrados.
+            </p>
+          </section>
         </div>
       </main>
 
-      <footer className="w-full border-t border-white/5 py-6 px-4 text-center text-slate-500 text-xs bg-slate-950/60">
-        &copy; {new Date().getFullYear()} ProspectOne. Todos os direitos reservados.
+      <footer className="w-full border-t border-hairline bg-surface py-6 px-6">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
+          <div className="flex items-center gap-3">
+            <ProspectLogo height={22} />
+            <span>&copy; {new Date().getFullYear()} Prospect-On</span>
+          </div>
+          <Link href="/politica-privacidade" className="font-semibold hover:text-brand-ink">
+            Política de Privacidade
+          </Link>
+        </div>
       </footer>
     </div>
   );

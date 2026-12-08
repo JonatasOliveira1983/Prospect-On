@@ -1,6 +1,6 @@
 # 🔬 GUIA DE FINE-TUNING & ALINHAMENTO DE MODELOS SOBERANOS
-**ProspectOne Intelligence &bull; Versão 5.0.0-PRO**
-*Especialização de Modelos de Linguagem para Engenharia de Licitações Públicas, Composição SINAPI e Veto Zero à Contaminação Cruzada*
+**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
+*Especialização de Modelos de Linguagem para Licitações Públicas (Lei 14.133/2021), Q&A Factual em Edital, Petições Jurídicas, Predição de Preços e Auditoria Documental (Laya + Hermes)*
 
 ---
 
@@ -159,3 +159,12 @@ Todas as atas de sessões de licitação em que a ProspectOne ou seus parceiros 
 Na versão `v6.0.0-CLOUD`, o alinhamento dos agentes foi generalizado para atender **1.000+ usuários de qualquer nicho**:
 - **Hermes Multi-Nicho (`cloud_bidding_service.py`):** Recebe dinamicamente o perfil da empresa usuária (`niche`, `company_name`, `capacity_notes`, `min_margin`) e analisa o PDF oficial do PNCP extraindo resumo executivo, requisitos de habilitação, escopo e estratégia de lances com regra estrita anti-alucinação (`NÃO INFORMADO NO DOCUMENTO OFICIAL`).
 - **Laya Multi-Nicho (`run_laya_niche_audit`):** Parametriza o bloqueio e pontuação de aderência (`APTO`, `ATENCAO`, `FORA_DO_NICHO`) com base no nicho e UFs cadastrados pelo usuário no Turso Cloud, emitindo selo SHA-256 por análise.
+
+
+---
+
+## 6. Atualização `v7.0.0-CLOUD` — Novos Datasets & Alinhamento Multi-Nicho
+- **Hermes Q&A Factual ("Pergunte ao Edital"):** pares `(trecho paginado do edital PDF, pergunta) -> resposta com citação [Pág. X]` e recusa obrigatória (`NÃO INFORMADO NO DOCUMENTO OFICIAL`) quando ausente.
+- **Hermes Jurídico (Lei nº 14.133/2021):** pares para Esclarecimento (Art. 164), Impugnação (Arts. 9º, 55 §1º, 164) e Recurso Administrativo (Art. 165) ancorados em cláusulas reais.
+- **Hermes Preços & Stop-Loss:** calibração de lances por mediana homologada no PNCP (com remoção de outliers) e trava rígida na `min_margin` do usuário.
+- **Laya Auditora Documental:** cruzamento entre exigências de habilitação extraídas do edital e o **Cofre de Documentos (`user_documents`)** para veto preventivo de certidões vencidas ou ausentes.

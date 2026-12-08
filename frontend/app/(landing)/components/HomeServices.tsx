@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Building2, Home, Plane, Factory, ArrowUpRight } from "lucide-react";
 
@@ -41,10 +41,10 @@ export default function HomeServices() {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 lg:mb-24 gap-8">
           <div className="max-w-3xl">
-            <span className="text-xs font-black text-otto-yellow uppercase tracking-[0.2em] block mb-3">
+            <span className="text-xs font-semibold text-otto-yellow uppercase tracking-[0.2em] block mb-3">
               Especialidades Técnicas
             </span>
-            <h2 className="text-4xl lg:text-6xl font-black tracking-tight leading-none uppercase">
+            <h2 className="text-4xl lg:text-6xl font-semibold tracking-tight leading-none uppercase">
               nossas <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-otto-yellow">soluções</span>
             </h2>
             <p className="text-sm lg:text-base text-slate-300 font-light mt-4 max-w-xl leading-relaxed">
@@ -73,7 +73,7 @@ export default function HomeServices() {
               
               <div className="flex-1 flex flex-col justify-between h-full">
                 <div>
-                  <h3 className="text-xl lg:text-2xl font-black text-white mb-3 tracking-tight group-hover:text-otto-yellow transition-colors flex items-center gap-2">
+                  <h3 className="text-xl lg:text-2xl font-semibold text-white mb-3 tracking-tight group-hover:text-otto-yellow transition-colors flex items-center gap-2">
                     {service.title}
                     <ArrowUpRight size={16} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all text-otto-yellow" />
                   </h3>
@@ -83,7 +83,7 @@ export default function HomeServices() {
                 </div>
                 
                 {/* Outbound Link Indicator */}
-                <div className="mt-4 text-[10px] font-bold text-otto-yellow uppercase tracking-widest flex items-center gap-1 group-hover:underline">
+                <div className="mt-4 text-[10px] font-medium text-otto-yellow uppercase tracking-widest flex items-center gap-1 group-hover:underline">
                   Ver Ficha Técnica Oficial
                 </div>
               </div>

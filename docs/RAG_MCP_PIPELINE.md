@@ -1,12 +1,12 @@
 # 🔌 GUIA TÉCNICO: VIKING RAG & MODEL CONTEXT PROTOCOL (MCP) PIPELINE
-**ProspectOne Intelligence &bull; Versão 5.0.0-PRO**
+**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
 *Sistema de Recuperação Factual ABNT, Servidor MCP Padronizado (2024-11-05) e Context Loading em Camadas*
 
 ---
 
 ## 1. 📌 Visão Geral da Arquitetura RAG & MCP
 
-O ecossistema **ProspectOne v5.0.0-PRO** implementa uma arquitetura híbrida de recuperação semântica e factual orientada a **engenharia predial e licitações públicas**. Para eliminar qualquer risco de alucinação jurídica ou técnica em propostas de alto ticket, o sistema opera sobre dois pilares integrados:
+O ecossistema **Prospect-On v7.1.0-CLOUD** implementa uma arquitetura híbrida de recuperação semântica e factual orientada a **engenharia predial e licitações públicas (Lei nº 14.133/2021)**. Para eliminar qualquer risco de alucinação jurídica ou técnica em propostas de alto ticket, o sistema opera sobre dois pilares integrados:
 
 1. **Viking RAG (Retrieval-Augmented Generation):** Motor de recuperação em camadas que combina busca textual lexical (Okapi BM25) com navegação determinística no sistema de arquivos virtual `viking://`. A cada resposta gerada, são anexadas citações canônicas de normas da ABNT, legislação de licitações e histórico de atas.
 2. **Model Context Protocol (MCP) Server:** Servidor nativo compatível com a especificação internacional **Model Context Protocol (versão 2024-11-05)**, permitindo que LLMs locais e remotos invoquem ferramentas periciais, leiam recursos canônicos e executem fluxos de decisão automatizados via JSON-RPC.
@@ -34,7 +34,7 @@ O servidor MCP expõe as capacidades de inteligência do backend FastAPI (porta 
 ```json
 {
   "name": "prospectone-viking-mcp",
-  "version": "5.0.0-PRO",
+  "version": "7.1.0-CLOUD",
   "protocol_version": "2024-11-05",
   "capabilities": {
     "tools": true,
@@ -263,3 +263,14 @@ Na versão `v6.0.0-CLOUD`, o pipeline **Viking RAG + MCP** passa a coexistir com
 - **Contexto Isolado por Usuário:** As preferências, nicho, empresa e atestados de cada usuário em `user_profiles` alimentam os prompts factuais do **Hermes** e a auditoria da **Laya** sem vazamento de contexto entre contas.
 - **Prova de Origem em Memória:** Além dos chunks ABNT locais do `rag_service.py` (Okapi BM25), o `cloud_bidding_service.py` realiza extração em memória (`BytesIO` + `pypdf`) diretamente dos PDFs oficiais do PNCP, citando página e URL de origem no Dossiê A4.
 - **Compatibilidade MCP:** Os endpoints `/api/mcp/*` e `/api/v1/mcp/*` permanecem ativos no FastAPI para agentes externos.
+
+
+---
+
+## Atualização `v7.0.0-CLOUD` — Novas Ferramentas MCP & RAG Jurídico
+- **Versão MCP:** `7.0.0-CLOUD` (`backend/src/mcp/viking_mcp_server.py`).
+- **Novas Tools Expostas:**
+  - `check_document_vault(user_id)`: consulta certidões e status de validade do Cofre Documental.
+  - `bid_strategy_simulate(...)`: calcula próximo lance seguro respeitando trava Stop-Loss.
+  - `pncp_price_statistics(values, estimated_value)`: média, mediana, mínimo e máximo com tratamento de outliers.
+- **Novo Recurso MCP & RAG:** `viking://resources/normas/lei-14133` integrado ao `VikingRAGService` para consultas de licitação, prazos de impugnação/recurso e habilitação.

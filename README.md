@@ -1,11 +1,23 @@
-﻿# Prospect-On `v6.0.0-CLOUD`
-### Plataforma Multi-Tenant de Inteligência em Licitações Públicas (PNCP), Dossiês A4 (Hermes + Laya) & CRM de Prospecção
+﻿# Prospect-On `v7.1.0-CLOUD`
+### Plataforma Multi-Tenant de Inteligência em Licitações Públicas (PNCP), IA no Edital, Cofre Documental, Mercado, Sala de Disputa & Controle de Infraestrutura Cloud
 
-Sistema em nuvem projetado para operar gratuitamente com arquitetura **Cloudflare Pages + Render + Turso (LibSQL Cloud)**, suportando **1.000+ usuários isolados** em **qualquer nicho de mercado** em todo o Brasil.
+Sistema em nuvem projetado para operar gratuitamente com arquitetura **Cloudflare (Workers/OpenNext + DNS `prospect-on.com`) + Render (`prospect-on.onrender.com`) + Turso (`prospect-on` LibSQL Cloud)**, suportando **1.000+ usuários isolados** em **qualquer nicho de mercado** em todo o Brasil, com painel administrativo de telemetria e capacidade em tempo real (`/admin`).
 
 ---
 
-## Novidades da Versão `v6.0.0-CLOUD`
+## Novidades da Versão `v7.0.0-CLOUD`
+
+1. **Onda 1 — Core Operacional & IA no Edital:**
+   - **Pergunte ao Edital** (`/api/bidding/ask-edital`): Q&A factual em memória RAM citando página oficial.
+   - **Hermes Jurídico** (`/api/bidding/petitions`): minutas de Esclarecimento, Impugnação e Recurso (Lei nº 14.133/2021).
+   - **Cofre de Certidões** (`/api/user/documents`): controle de validade cruzado automaticamente pela **Laya**.
+   - **Kanban de Disputas, Meu Histórico & Boletim Diário** (`/api/bidding/my-history`, `/api/bidding/digest/run`).
+2. **Onda 2 — Inteligência de Mercado & Dados Abertos:**
+   - **Predição de Preços** (`/api/bidding/price-benchmark`), **Análise de Concorrentes & Contratos a Vencer** (`/api/bidding/market/competitors`) e **Consulta CATMAT/CATSER** (`/api/bidding/catalog/search`).
+3. **Onda 3 — Sala de Disputa & Conector Client-Side:**
+   - **Monitor de Chat do Pregão** (`/api/bidding/monitor/*`), **Robô Assistido com Trava Stop-Loss** (`/api/bidding/dispute/simulate`) e **Extensão Conector** (`extension_pregao_connector/`).
+4. **Engenharia Reversa Local (REA):**
+   - Repositório `morluto/rea` disponível em `tools/rea/`.
 
 1. **Arquitetura Cloud Gratuita (Cloudflare + Render + Turso):**
    - **Frontend:** Next.js 16 + React 19 + Tailwind CSS (hospedagem Cloudflare Pages / Vercel).
@@ -28,6 +40,7 @@ Sistema em nuvem projetado para operar gratuitamente com arquitetura **Cloudflar
 
 ## Documentação Técnica Atualizada (`docs/`)
 
+- [Arquitetura do Sistema v7.0.0-CLOUD](docs/ARQUITETURA_SISTEMA_V7.md)
 - [Arquitetura do Sistema v6.0.0-CLOUD](docs/ARQUITETURA_SISTEMA_V6.md)
 - [Motor PNCP Cloud & Leitura em Memória](docs/PNCP_CLOUD_ENGINE.md)
 - [Viking RAG & Pipeline MCP](docs/RAG_MCP_PIPELINE.md)

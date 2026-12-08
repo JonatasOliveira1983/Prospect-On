@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Header, Request
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Header, Request, UploadFile, File, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
@@ -258,9 +258,25 @@ async def analyze_lead(lead: LeadData):
 
 @app.post("/api/auth/login")
 async def auth_login(data: UserLoginSchema):
-    user = db.get_user_by_email(data.email)
+    user = db.get_user_by_email(data.email.strip().lower())
     if not user or user["password"] != data.password:
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
+    is_master_admin = (user.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com"
+    if not is_master_admin and user.get("blocked"):
+        raise HTTPException(status_code=403, detail="Acesso suspenso pelo administrador.")
+    if not is_master_admin and (user.get("plan_tier") or "") == "TRIAL_VOUCHER" and user.get("trial_expires_at"):
+        try:
+            exp_dt = datetime.fromisoformat(user["trial_expires_at"])
+            if datetime.now() > exp_dt:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Seu período gratuito de teste expirou. Escolha um plano para continuar.",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+    db.record_user_login(user["id"], user["email"])
     return {
         "success": True,
         "user": {
@@ -269,7 +285,10 @@ async def auth_login(data: UserLoginSchema):
             "name": user["name"],
             "role": user["role"],
             "phone": user.get("phone", ""),
-            "document": user.get("document", "")
+            "document": user.get("document", ""),
+            "plan_tier": user.get("plan_tier", "FREE"),
+            "trial_expires_at": user.get("trial_expires_at", ""),
+            "voucher_code": user.get("voucher_code", ""),
         }
     }
 
@@ -303,54 +322,29 @@ async def update_user_profile(data: UserProfileUpdateSchema, x_user_id: str = He
 # Rotas Administrativas
 @app.get("/api/admin/users")
 async def get_admin_users(x_user_id: str = Header(None)):
-    if not x_user_id:
-        raise HTTPException(status_code=401, detail="Não autorizado")
-    try:
-        caller = db.get_user_by_id(int(x_user_id))
-        if not caller or caller["role"] != "admin":
-            raise HTTPException(status_code=403, detail="Acesso negado")
-        return db.get_all_users()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+    _require_master_admin(x_user_id)
+    return db.get_all_users()
 
 @app.post("/api/admin/users")
 async def admin_create_user(data: UserCreateSchema, x_user_id: str = Header(None)):
-    if not x_user_id:
-        raise HTTPException(status_code=401, detail="Não autorizado")
-    try:
-        caller = db.get_user_by_id(int(x_user_id))
-        if not caller or caller["role"] != "admin":
-            raise HTTPException(status_code=403, detail="Acesso negado")
-        
-        existing = db.get_user_by_email(data.email)
-        if existing:
-            raise HTTPException(status_code=400, detail="E-mail já cadastrado")
-        
-        user_id = db.create_user(data.email, data.password, data.name, data.role, data.phone, data.document)
-        if user_id:
-            return {"success": True, "id": user_id, "message": "Vendedor criado com sucesso!"}
-        raise HTTPException(status_code=500, detail="Erro ao criar vendedor")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+    _require_master_admin(x_user_id)
+    existing = db.get_user_by_email(data.email)
+    if existing:
+        raise HTTPException(status_code=400, detail="E-mail já cadastrado")
+    user_id = db.create_user(data.email, data.password, data.name, data.role, data.phone, data.document)
+    if user_id:
+        return {"success": True, "id": user_id, "message": "Usuário criado com sucesso!"}
+    raise HTTPException(status_code=500, detail="Erro ao criar usuário")
 
 @app.delete("/api/admin/users/{user_id}")
 async def admin_delete_user(user_id: int, x_user_id: str = Header(None)):
-    if not x_user_id:
-        raise HTTPException(status_code=401, detail="Não autorizado")
-    try:
-        caller = db.get_user_by_id(int(x_user_id))
-        if not caller or caller["role"] != "admin":
-            raise HTTPException(status_code=403, detail="Acesso negado")
-        
-        if caller["id"] == user_id:
-            raise HTTPException(status_code=400, detail="Você não pode excluir o seu próprio usuário administrador")
-        
-        success = db.delete_user(user_id)
-        if success:
-            return {"success": True, "message": "Vendedor excluído com sucesso!"}
-        raise HTTPException(status_code=500, detail="Erro ao excluir vendedor")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="ID de usuário inválido")
+    caller_id = _require_master_admin(x_user_id)
+    if caller_id == user_id:
+        raise HTTPException(status_code=400, detail="Você não pode excluir o seu próprio usuário administrador")
+    success = db.delete_user(user_id)
+    if success:
+        return {"success": True, "message": "Usuário excluído com sucesso!"}
+    raise HTTPException(status_code=500, detail="Erro ao excluir usuário")
 
 @app.get("/api/admin/users/{user_id}/leads-quentes")
 async def get_seller_leads_quentes(user_id: int, x_user_id: str = Header(None)):
@@ -1032,7 +1026,7 @@ async def websocket_endpoint(websocket: WebSocket):
 # ── Documentos / Arquivos ──
 import os
 import shutil
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi import UploadFile, File as FastAPIFile
 
 DOCS_DIR = os.path.join(os.path.dirname(__file__), "static", "documentos")
@@ -1230,7 +1224,7 @@ async def convert_demand_to_lead(demand_id: str, x_user_id: str = Header(None)):
         raise HTTPException(status_code=500, detail=str(e))
 
 # ══════════════════════════════════════════════════════════════════
-# OPENVIKING CONTEXT ENGINE, VIKING RAG & MCP SERVER (v5.0.0-PRO)
+# OPENVIKING CONTEXT ENGINE, VIKING RAG & MCP SERVER (v7.1.0-CLOUD)
 # ══════════════════════════════════════════════════════════════════
 from typing import Dict, Any, List, Optional
 from src.engine.openviking_engine import OpenVikingEngine
@@ -1262,7 +1256,7 @@ class MCPCallSchema(BaseModel):
 def get_viking_status():
     return {
         "status": "online",
-        "system_version": "5.0.0-PRO",
+        "system_version": "7.1.0-CLOUD",
         "filesystem": "viking://",
         "subsystems": {
             "openviking_engine": True,
@@ -1605,7 +1599,20 @@ def execute_mcp_v1_tool(data: MCPCallSchema):
 # ══════════════════════════════════════════════════════════════════
 # MULTI-TENANT CLOUD: REGISTRO, PERSONIFICAÇÃO, BUSCA PNCP E DOSSIÊS
 # ══════════════════════════════════════════════════════════════════
-from src.engine.cloud_bidding_service import search_pncp_cloud, generate_cloud_dossier
+from src.engine.cloud_bidding_service import (
+    search_pncp_cloud,
+    generate_cloud_dossier,
+    ask_edital_in_memory,
+    parse_and_execute_bidding_chat,
+)
+from src.engine.legal_petitions_engine import generate_legal_petition
+from src.engine.market_intelligence_service import (
+    compute_price_benchmark,
+    analyze_competitors_and_contracts,
+    search_catmat_catser,
+)
+from src.engine.bidding_live_monitor import start_monitor_session, push_monitor_event, get_monitor_state
+from src.engine.bid_strategy_engine import calculate_bid_plan
 
 
 class UserRegisterSchema(BaseModel):
@@ -1614,6 +1621,7 @@ class UserRegisterSchema(BaseModel):
     name: str
     phone: Optional[str] = ""
     document: Optional[str] = ""
+    voucher_code: Optional[str] = ""
 
 
 class UserPersonalizationSchema(BaseModel):
@@ -1649,6 +1657,7 @@ class BiddingSaveSchema(BaseModel):
     modality: Optional[str] = ""
     edital_number: Optional[str] = ""
     estimated_value: Optional[float] = 0
+    orcamento_sigiloso: Optional[bool] = False
     session_date: Optional[str] = ""
     publish_date: Optional[str] = ""
     pncp_url: Optional[str] = ""
@@ -1678,15 +1687,39 @@ def _require_user_id(x_user_id: Optional[str]) -> int:
         raise HTTPException(status_code=400, detail="X-User-Id inválido")
 
 
+def _require_master_admin(x_user_id: Optional[str]) -> int:
+    uid = _require_user_id(x_user_id)
+    caller = db.get_user_by_id(uid)
+    email = (caller.get("email") or "").strip().lower() if caller else ""
+    if not caller or email != "jonatasprojetos2013@gmail.com":
+        raise HTTPException(status_code=403, detail="Acesso exclusivo do administrador mestre")
+    return uid
+
+
+@app.get("/api/vouchers/validate/{code}")
+async def validate_voucher_public(code: str):
+    res = db.validate_voucher(code)
+    v = res.get("voucher")
+    return {
+        "valid": bool(res.get("valid")),
+        "reason": res.get("reason") or "",
+        "code": v.get("code") if v else code.strip().upper(),
+        "recipient_name": v.get("recipient_name", "") if v else "",
+        "days_valid": v.get("days_valid", 7) if v else 7,
+        "promo_copy": v.get("promo_copy", "") if v else "",
+    }
+
+
 @app.post("/api/auth/register")
 async def auth_register(data: UserRegisterSchema):
     try:
-        user = db.register_user(
+        user = db.register_user_with_voucher(
             email=data.email,
             password=data.password,
             name=data.name,
             phone=data.phone or "",
             document=data.document or "",
+            voucher_code=data.voucher_code or "",
         )
         return {
             "success": True,
@@ -1697,6 +1730,9 @@ async def auth_register(data: UserRegisterSchema):
                 "role": user["role"],
                 "phone": user.get("phone", ""),
                 "document": user.get("document", ""),
+                "plan_tier": user.get("plan_tier", "FREE"),
+                "trial_expires_at": user.get("trial_expires_at", ""),
+                "voucher_code": user.get("voucher_code", ""),
             },
         }
     except ValueError as e:
@@ -1758,26 +1794,526 @@ async def cloud_bidding_history(x_user_id: str = Header(None)):
     return {"items": db.get_bidding_searches(uid)}
 
 
+def _get_active_company_context(uid: int):
+    profile = dict(db.get_user_profile_settings(uid) or {})
+    companies = db.get_user_companies(uid)
+    active_comp = next((c for c in companies if c.get("is_default")), companies[0] if companies else None)
+    if active_comp:
+        brand = (active_comp.get("nome_fantasia") or active_comp.get("razao_social") or "").strip()
+        cnaes_joined = " | ".join(
+            x for x in [active_comp.get("cnae_principal", ""), active_comp.get("cnaes_secundarios", "")] if x
+        )
+        profile.update(
+            {
+                "company_id": active_comp.get("id") or "",
+                "company_name": brand or profile.get("company_name") or "",
+                "nome_fantasia": active_comp.get("nome_fantasia") or "",
+                "razao_social": active_comp.get("razao_social") or "",
+                "cnpj": active_comp.get("cnpj") or profile.get("cnpj") or "",
+                "niche": active_comp.get("niche") or profile.get("niche") or "",
+                "target_ufs": active_comp.get("uf") or profile.get("target_ufs") or "BRASIL",
+                "target_cities": active_comp.get("city") or profile.get("target_cities") or "",
+                "cnaes": cnaes_joined or profile.get("cnaes") or "",
+                "min_margin": active_comp.get("min_margin") if active_comp.get("min_margin") is not None else profile.get("min_margin", 15.0),
+                "logo_data": active_comp.get("logo_data") or "",
+            }
+        )
+        user_docs = db.get_user_documents(uid, company_id=active_comp["id"])
+        if not user_docs:
+            user_docs = db.get_user_documents(uid)
+    else:
+        user_docs = db.get_user_documents(uid)
+    profile["has_company"] = bool(active_comp)
+    return profile, companies, active_comp, user_docs
+
+
 @app.post("/api/bidding/dossier")
 async def cloud_bidding_dossier(data: BiddingDossierRequestSchema, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
-    profile = db.get_user_profile_settings(uid)
+    profile, _, _, user_docs = _get_active_company_context(uid)
     opp = data.opportunity or {}
-    dossier = await generate_cloud_dossier(opp, profile)
+    dossier = await generate_cloud_dossier(opp, profile, user_documents=user_docs)
 
     saved_item = None
     if data.save_to_sheet and opp.get("pncp_id"):
+        existing_saved = db.get_saved_opportunity_by_id(uid, str(opp["pncp_id"]))
+        cur_stage = (existing_saved.get("pipeline_stage") or "").upper() if existing_saved else ""
+        promoted_stage = "DOSSIE_GERADO" if cur_stage in ("", "PLANILHA", "ANALISANDO") else cur_stage
+        ident = dossier.get("identificacao", {})
+        laya_block = dossier.get("laya") or {}
+        laya_active = bool(laya_block.get("active", True)) and bool(laya_block.get("status"))
         saved_payload = {
             **opp,
+            "estimated_value": float(ident.get("estimated_value") or opp.get("estimated_value") or 0),
+            "session_date": ident.get("session_date") or opp.get("session_date") or "",
+            "process_number": ident.get("process_number") or opp.get("process_number") or "",
             "edital_links": dossier.get("fontes_oficiais", {}).get("anexos", opp.get("edital_links", [])),
+            "orcamento_sigiloso": ident.get("orcamento_sigiloso", opp.get("orcamento_sigiloso")),
             "dossier": dossier,
-            "laya_status": dossier.get("laya", {}).get("status", ""),
-            "laya_score": dossier.get("laya", {}).get("score", 0),
+            "laya_status": laya_block.get("status", "") if laya_active else "",
+            "laya_score": int(laya_block.get("score") or 0) if laya_active else 0,
             "status": "DOSSIE_GERADO",
+            "pipeline_stage": promoted_stage,
         }
         saved_item = db.save_opportunity(uid, saved_payload)
 
     return {"success": True, "dossier": dossier, "saved": saved_item}
+
+
+class AskEditalSchema(BaseModel):
+    opportunity: dict
+    question: str
+    pdf_url: Optional[str] = ""
+
+
+@app.post("/api/bidding/ask-edital")
+async def cloud_ask_edital(data: AskEditalSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile, _, _, user_docs = _get_active_company_context(uid)
+    opp = dict(data.opportunity or {})
+    if opp.get("pncp_id"):
+        saved = db.get_saved_opportunity_by_id(uid, str(opp["pncp_id"]))
+        if saved:
+            if not opp.get("dossier") and saved.get("dossier"):
+                opp["dossier"] = saved.get("dossier")
+            if not opp.get("edital_links") and saved.get("edital_links"):
+                opp["edital_links"] = saved.get("edital_links")
+    return await ask_edital_in_memory(
+        opportunity=opp,
+        question=data.question,
+        pdf_url=data.pdf_url or "",
+        user_profile=profile,
+        user_documents=user_docs,
+    )
+
+
+class LegalPetitionSchema(BaseModel):
+    opportunity: dict
+    petition_type: str = "esclarecimento"
+    contested_point: str
+    legal_basis: Optional[str] = ""
+
+
+@app.post("/api/bidding/petitions")
+async def cloud_legal_petition(data: LegalPetitionSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile, _, _, _ = _get_active_company_context(uid)
+    return await generate_legal_petition(
+        opportunity=data.opportunity or {},
+        user_profile=profile,
+        petition_type=data.petition_type,
+        contested_point=data.contested_point,
+        legal_basis=data.legal_basis or "",
+    )
+
+
+class UserCompanySchema(BaseModel):
+    id: Optional[str] = ""
+    cnpj: Optional[str] = ""
+    razao_social: str
+    nome_fantasia: Optional[str] = ""
+    porte: Optional[str] = ""
+    situacao_cadastral: Optional[str] = ""
+    cnae_principal: Optional[str] = ""
+    cnaes_secundarios: Optional[str] = ""
+    uf: Optional[str] = "BRASIL"
+    city: Optional[str] = ""
+    address: Optional[str] = ""
+    niche: Optional[str] = ""
+    min_margin: Optional[float] = 15.0
+    capacity_notes: Optional[str] = ""
+    is_default: Optional[bool] = None
+    logo_data: Optional[str] = None
+
+
+@app.get("/api/user/companies/lookup-cnpj/{cnpj}")
+async def lookup_company_cnpj_endpoint(cnpj: str, x_user_id: str = Header(None)):
+    _require_user_id(x_user_id)
+    import re
+    import httpx
+    clean_cnpj = re.sub(r"\D", "", cnpj or "")
+    if len(clean_cnpj) != 14:
+        raise HTTPException(status_code=400, detail="Informe um CNPJ válido com 14 dígitos.")
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.get(f"https://brasilapi.com.br/api/cnpj/v1/{clean_cnpj}")
+        if resp.status_code == 404:
+            raise HTTPException(status_code=404, detail="CNPJ não encontrado na base pública.")
+        if resp.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"Falha na consulta oficial de CNPJ ({resp.status_code}).")
+        d = resp.json()
+        cnae_p = f"{d.get('cnae_fiscal', '')} - {d.get('cnae_fiscal_descricao', '')}".strip(" -")
+        sec_list = d.get("cnaes_secundarios") or []
+        cnaes_sec = "; ".join(
+            f"{c.get('codigo', '')} - {c.get('descricao', '')}".strip(" -")
+            for c in sec_list[:6]
+            if c.get("codigo") or c.get("descricao")
+        )
+        addr_parts = [
+            d.get("descricao_tipo_de_logradouro") or "",
+            d.get("logradouro") or "",
+            d.get("numero") or "",
+            d.get("bairro") or "",
+            d.get("cep") or "",
+        ]
+        address = " ".join(p for p in addr_parts if p).strip()
+        return {
+            "cnpj": clean_cnpj,
+            "razao_social": d.get("razao_social") or "",
+            "nome_fantasia": d.get("nome_fantasia") or d.get("razao_social") or "",
+            "porte": d.get("porte") or d.get("descricao_porte") or "",
+            "situacao_cadastral": d.get("descricao_situacao_cadastral") or "",
+            "cnae_principal": cnae_p,
+            "cnaes_secundarios": cnaes_sec,
+            "uf": (d.get("uf") or "BRASIL").upper(),
+            "city": d.get("municipio") or "",
+            "address": address,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"API: Erro ao consultar CNPJ {clean_cnpj}: {e}")
+        raise HTTPException(status_code=502, detail="Não foi possível consultar a BrasilAPI no momento.")
+
+
+@app.get("/api/user/companies")
+async def list_user_companies(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_user_companies(uid)}
+
+
+@app.post("/api/user/companies")
+async def upsert_user_company_endpoint(data: UserCompanySchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    comp = db.upsert_user_company(uid, data.model_dump())
+    return {"success": True, "item": comp}
+
+
+@app.put("/api/user/companies/{company_id}/default")
+async def set_default_company_endpoint(company_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    db.set_default_user_company(uid, company_id)
+    return {"success": True}
+
+
+@app.delete("/api/user/companies/{company_id}")
+async def delete_user_company_endpoint(company_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    db.delete_user_company(uid, company_id)
+    return {"success": True}
+
+
+class UserDocumentSchema(BaseModel):
+    id: Optional[str] = ""
+    company_id: Optional[str] = ""
+    doc_type: str = "CERTIDAO"
+    title: str
+    issuer: Optional[str] = ""
+    issue_date: Optional[str] = ""
+    expiry_date: Optional[str] = ""
+    notes: Optional[str] = ""
+
+
+@app.get("/api/user/documents")
+async def list_user_documents(company_id: str = "", x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_user_documents(uid, company_id=company_id)}
+
+
+@app.post("/api/user/documents")
+async def upsert_user_document_endpoint(data: UserDocumentSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    doc = db.upsert_user_document(uid, data.model_dump())
+    return {"success": True, "item": doc}
+
+
+@app.post("/api/user/documents/upload")
+async def upload_user_document_endpoint(
+    file: UploadFile = File(...),
+    doc_type: str = Form("CERTIDAO"),
+    title: str = Form(""),
+    company_id: str = Form(""),
+    issuer: str = Form(""),
+    expiry_date: str = Form(""),
+    notes: str = Form(""),
+    x_user_id: str = Header(None),
+):
+    import io
+    import re
+    import uuid
+
+    uid = _require_user_id(x_user_id)
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Arquivo enviado está vazio.")
+
+    orig_name = file.filename or "documento.pdf"
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", orig_name)
+    folder_comp = re.sub(r"[^a-zA-Z0-9_-]", "_", company_id or "geral")
+    base_dir = Path(__file__).resolve().parent / "data" / "company_docs" / str(uid) / folder_comp
+    base_dir.mkdir(parents=True, exist_ok=True)
+    disk_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
+    dest_path = base_dir / disk_name
+    dest_path.write_bytes(raw_bytes)
+
+    extracted_text = ""
+    mime = (file.content_type or "").lower()
+    if safe_name.lower().endswith(".pdf") or "pdf" in mime:
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(io.BytesIO(raw_bytes))
+            pages_txt = []
+            for p_idx, page_obj in enumerate(reader.pages[:15]):
+                txt = (page_obj.extract_text() or "").strip()
+                if txt:
+                    pages_txt.append(f"[Pág. {p_idx + 1}] {txt}")
+            extracted_text = "\n".join(pages_txt)[:12000]
+        except Exception as e:
+            logger.warning(f"API: Não foi possível extrair texto do PDF {safe_name}: {e}")
+
+    doc = db.upsert_user_document(
+        uid,
+        {
+            "company_id": company_id,
+            "doc_type": doc_type,
+            "title": (title or orig_name).strip(),
+            "issuer": issuer,
+            "expiry_date": expiry_date,
+            "notes": notes,
+            "file_name": orig_name,
+            "file_path": str(dest_path),
+            "mime_type": file.content_type or "application/octet-stream",
+            "extracted_text": extracted_text,
+        },
+    )
+    return {"success": True, "item": doc}
+
+
+@app.get("/api/user/documents/{doc_id}/file")
+async def download_user_document_file(doc_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    doc = db.get_user_document_by_id(uid, doc_id)
+    if not doc or not doc.get("file_path") or not os.path.exists(doc["file_path"]):
+        raise HTTPException(status_code=404, detail="Arquivo do documento não encontrado.")
+    return FileResponse(
+        doc["file_path"],
+        media_type=doc.get("mime_type") or "application/octet-stream",
+        filename=doc.get("file_name") or "documento",
+    )
+
+
+@app.delete("/api/user/documents/{doc_id}")
+async def delete_user_document_endpoint(doc_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    doc = db.get_user_document_by_id(uid, doc_id)
+    if doc and doc.get("file_path") and os.path.exists(doc["file_path"]):
+        try:
+            os.remove(doc["file_path"])
+        except Exception:
+            pass
+    db.delete_user_document(uid, doc_id)
+    return {"success": True}
+
+
+class OpportunityStageSchema(BaseModel):
+    pipeline_stage: str
+    bid_value: Optional[float] = None
+    outcome_notes: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class OpportunityStageBodySchema(BaseModel):
+    pncp_id: str
+    pipeline_stage: str
+    bid_value: Optional[float] = None
+    outcome_notes: Optional[str] = None
+    notes: Optional[str] = None
+
+
+@app.patch("/api/bidding/saved/stage")
+async def update_opportunity_stage_body_endpoint(
+    data: OpportunityStageBodySchema, x_user_id: str = Header(None)
+):
+    uid = _require_user_id(x_user_id)
+    updated = db.update_saved_opportunity_stage(
+        user_id=uid,
+        pncp_id=data.pncp_id,
+        pipeline_stage=data.pipeline_stage,
+        bid_value=data.bid_value,
+        outcome_notes=data.outcome_notes,
+        notes=data.notes,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Oportunidade não encontrada")
+    return {"success": True, "item": updated}
+
+
+@app.patch("/api/bidding/saved/{pncp_id:path}/stage")
+async def update_opportunity_stage_endpoint(
+    pncp_id: str, data: OpportunityStageSchema, x_user_id: str = Header(None)
+):
+    uid = _require_user_id(x_user_id)
+    updated = db.update_saved_opportunity_stage(
+        user_id=uid,
+        pncp_id=pncp_id,
+        pipeline_stage=data.pipeline_stage,
+        bid_value=data.bid_value,
+        outcome_notes=data.outcome_notes,
+        notes=data.notes,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Oportunidade não encontrada")
+    return {"success": True, "item": updated}
+
+
+@app.get("/api/bidding/my-history")
+async def get_my_bidding_history(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return db.get_user_bidding_metrics(uid)
+
+
+@app.post("/api/bidding/digest/run")
+async def run_daily_bidding_digest(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile = db.get_user_profile_settings(uid)
+    niche = (profile.get("niche") or "").strip()
+    uf = (profile.get("target_ufs") or "BRASIL").split(",")[0].strip().upper() or "BRASIL"
+    from datetime import datetime, timedelta
+    dt_to = datetime.now().strftime("%Y-%m-%d")
+    dt_from = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d")
+
+    search_res = await search_pncp_cloud(
+        keyword=niche,
+        niche=niche,
+        uf=uf,
+        date_from=dt_from,
+        date_to=dt_to,
+        page=1,
+        page_size=10,
+    )
+    docs = db.get_user_documents(uid)
+    expiring_docs = [d for d in docs if d.get("validity_status") in ("VENCE_EM_BREVE", "VENCIDO")]
+
+    prefs = profile.get("preferences") or {}
+    prefs["digest_last_run"] = datetime.now().isoformat()
+    db.upsert_user_profile_settings(uid, {"preferences": prefs})
+
+    return {
+        "generated_at": datetime.now().strftime("%d/%m/%Y às %H:%M"),
+        "filters": {"niche": niche or "Geral", "uf": uf, "period": f"{dt_from} a {dt_to}"},
+        "new_opportunities_count": len(search_res.get("items", [])),
+        "opportunities": search_res.get("items", [])[:8],
+        "expiring_documents": expiring_docs,
+    }
+
+
+class PriceBenchmarkSchema(BaseModel):
+    keyword: str
+    uf: Optional[str] = "BRASIL"
+    estimated_value: Optional[float] = 0.0
+
+
+@app.post("/api/bidding/price-benchmark")
+async def bidding_price_benchmark(data: PriceBenchmarkSchema, x_user_id: str = Header(None)):
+    _require_user_id(x_user_id)
+    return await compute_price_benchmark(
+        keyword=data.keyword,
+        uf=data.uf or "BRASIL",
+        estimated_value=float(data.estimated_value or 0.0),
+    )
+
+
+@app.get("/api/bidding/market/competitors")
+async def bidding_market_competitors(
+    keyword: str = "",
+    uf: str = "BRASIL",
+    days_ahead: int = 90,
+    x_user_id: str = Header(None),
+):
+    _require_user_id(x_user_id)
+    return await analyze_competitors_and_contracts(keyword=keyword, uf=uf, days_ahead=days_ahead)
+
+
+@app.get("/api/bidding/catalog/search")
+async def bidding_catalog_search(
+    q: str = "",
+    catalog_type: str = "ALL",
+    x_user_id: str = Header(None),
+):
+    _require_user_id(x_user_id)
+    return await search_catmat_catser(query=q, catalog_type=catalog_type)
+
+
+class MonitorStartSchema(BaseModel):
+    pncp_id: str
+    orgao: Optional[str] = ""
+    edital_number: Optional[str] = ""
+    portal: Optional[str] = "Compras.gov / PNCP"
+
+
+class MonitorEventSchema(BaseModel):
+    pncp_id: str
+    sender: Optional[str] = "Pregoeiro"
+    message: str
+    is_urgent: Optional[bool] = None
+
+
+@app.post("/api/bidding/monitor/start")
+async def bidding_monitor_start(data: MonitorStartSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    session = start_monitor_session(
+        user_id=uid,
+        pncp_id=data.pncp_id,
+        orgao=data.orgao or "",
+        edital_number=data.edital_number or "",
+        portal=data.portal or "Compras.gov / PNCP",
+    )
+    return {"success": True, "session": session}
+
+
+@app.post("/api/bidding/monitor/event")
+async def bidding_monitor_event(data: MonitorEventSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    evt = push_monitor_event(
+        user_id=uid,
+        pncp_id=data.pncp_id,
+        sender=data.sender or "Pregoeiro",
+        message=data.message,
+        is_urgent=data.is_urgent,
+    )
+    return {"success": True, "event": evt}
+
+
+@app.get("/api/bidding/monitor/events")
+async def bidding_monitor_events(pncp_id: Optional[str] = None, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return get_monitor_state(user_id=uid, pncp_id=pncp_id)
+
+
+class DisputeSimulateSchema(BaseModel):
+    estimated_value: float
+    min_margin_pct: Optional[float] = None
+    current_best_bid: Optional[float] = 0.0
+    decrement_pct: Optional[float] = 0.5
+    decrement_fixed: Optional[float] = 0.0
+    cost_floor: Optional[float] = 0.0
+    mode: Optional[str] = "ASSISTIDO"
+
+
+@app.post("/api/bidding/dispute/simulate")
+async def bidding_dispute_simulate(data: DisputeSimulateSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    profile = db.get_user_profile_settings(uid)
+    margin = data.min_margin_pct if data.min_margin_pct is not None else float(profile.get("min_margin") or 15.0)
+    return calculate_bid_plan(
+        estimated_value=data.estimated_value,
+        min_margin_pct=margin,
+        current_best_bid=float(data.current_best_bid or 0.0),
+        decrement_pct=float(data.decrement_pct or 0.5),
+        decrement_fixed=float(data.decrement_fixed or 0.0),
+        cost_floor=float(data.cost_floor or 0.0),
+        mode=data.mode or "ASSISTIDO",
+    )
 
 
 @app.get("/api/bidding/saved")
@@ -1793,35 +2329,299 @@ async def save_user_opportunity(data: BiddingSaveSchema, x_user_id: str = Header
     return {"success": True, "item": saved}
 
 
-@app.delete("/api/bidding/saved/{pncp_id}")
+class BiddingChatSchema(BaseModel):
+    message: str
+    history: Optional[list] = []
+    pending_filters: Optional[dict] = None
+    confirmed: Optional[bool] = False
+    mode: Optional[str] = "auto"
+    page: Optional[int] = 1
+    active_results: Optional[list] = []
+
+
+@app.get("/api/bidding/chat/history")
+async def get_cloud_bidding_chat_history(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_bidding_chat_messages(uid, limit=40)}
+
+
+@app.delete("/api/bidding/chat/history")
+async def clear_cloud_bidding_chat_history(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    ok = db.clear_bidding_chat_messages(uid)
+    return {"success": ok}
+
+
+@app.post("/api/bidding/chat")
+async def cloud_bidding_chat(data: BiddingChatSchema, x_user_id: str = Header(None)):
+    from src.engine.agentic_bidding_chat import stream_agentic_bidding_chat
+
+    uid = _require_user_id(x_user_id)
+    profile, companies, _, user_docs = _get_active_company_context(uid)
+    saved_opps = db.get_saved_opportunities(uid, limit=200)
+    if (data.message or "").strip():
+        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto"})
+
+    final_res = None
+    async for evt in stream_agentic_bidding_chat(
+        message=data.message,
+        history=data.history or [],
+        pending_filters=data.pending_filters,
+        confirmed=bool(data.confirmed),
+        user_profile=profile,
+        user_documents=user_docs,
+        mode=data.mode or "auto",
+        page=data.page or 1,
+        user_id=uid,
+        db=db,
+        companies=companies,
+        active_results=data.active_results or [],
+        saved_opportunities=saved_opps,
+    ):
+        if evt.get("type") == "done":
+            final_res = evt.get("payload") or {}
+
+    res = final_res or {
+        "status": "conversational",
+        "intent": "conversation",
+        "reply": "Não consegui concluir a resposta. Tente novamente.",
+        "proposed_filters": None,
+        "tool_calls": [],
+    }
+    db.save_bidding_chat_message(
+        uid,
+        "assistant",
+        res.get("reply") or "",
+        meta={
+            "tool_calls": res.get("tool_calls") or [],
+            "proposed_filters": res.get("proposed_filters"),
+            "motor": res.get("motor") or "Oráculo PNCP Agêntico",
+        },
+    )
+    if res.get("status") == "executed":
+        sr = res.get("search_result") or {}
+        f = res.get("filters_applied") or {}
+        db.save_bidding_search(
+            user_id=uid,
+            query=f.get("keyword") or "",
+            niche=profile.get("niche") or f.get("keyword") or "",
+            uf=f.get("uf") or "BRASIL",
+            city=f.get("city") or "",
+            date_from=f.get("date_from") or "",
+            date_to=f.get("date_to") or "",
+            modality=f.get("modality") or "TODAS",
+            total_found=sr.get("returned", 0),
+            results=sr.get("items", []),
+        )
+    return res
+
+
+@app.post("/api/bidding/chat/stream")
+async def cloud_bidding_chat_stream(data: BiddingChatSchema, x_user_id: str = Header(None)):
+    from src.engine.agentic_bidding_chat import stream_agentic_bidding_chat
+
+    uid = _require_user_id(x_user_id)
+    profile, companies, _, user_docs = _get_active_company_context(uid)
+    saved_opps = db.get_saved_opportunities(uid, limit=200)
+    if (data.message or "").strip():
+        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto"})
+
+    async def _event_gen():
+        async for evt in stream_agentic_bidding_chat(
+            message=data.message,
+            history=data.history or [],
+            pending_filters=data.pending_filters,
+            confirmed=bool(data.confirmed),
+            user_profile=profile,
+            user_documents=user_docs,
+            mode=data.mode or "auto",
+            page=data.page or 1,
+            user_id=uid,
+            db=db,
+            companies=companies,
+            active_results=data.active_results or [],
+            saved_opportunities=saved_opps,
+        ):
+            if evt.get("type") == "done":
+                res = evt.get("payload") or {}
+                db.save_bidding_chat_message(
+                    uid,
+                    "assistant",
+                    res.get("reply") or "",
+                    meta={
+                        "tool_calls": res.get("tool_calls") or [],
+                        "proposed_filters": res.get("proposed_filters"),
+                        "motor": res.get("motor") or "Oráculo PNCP Agêntico",
+                    },
+                )
+                if res.get("status") == "executed":
+                    sr = res.get("search_result") or {}
+                    f = res.get("filters_applied") or {}
+                    db.save_bidding_search(
+                        user_id=uid,
+                        query=f.get("keyword") or "",
+                        niche=profile.get("niche") or f.get("keyword") or "",
+                        uf=f.get("uf") or "BRASIL",
+                        city=f.get("city") or "",
+                        date_from=f.get("date_from") or "",
+                        date_to=f.get("date_to") or "",
+                        modality=f.get("modality") or "TODAS",
+                        total_found=sr.get("returned", 0),
+                        results=sr.get("items", []),
+                    )
+            yield f"data: {json.dumps(evt, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        _event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+class BiddingBatchSaveSchema(BaseModel):
+    opportunities: list
+    list_label: Optional[str] = ""
+
+
+@app.post("/api/bidding/saved/batch")
+async def save_user_opportunities_batch(data: BiddingBatchSaveSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    saved = db.save_opportunities_batch(uid, data.opportunities or [], list_label=data.list_label or "")
+    return {"success": True, "count": len(saved), "items": saved}
+
+
+class BiddingDeleteBatchSchema(BaseModel):
+    pncp_ids: list
+
+
+@app.post("/api/bidding/saved/delete-batch")
+async def delete_user_saved_opportunities_batch(
+    data: BiddingDeleteBatchSchema, x_user_id: str = Header(None)
+):
+    uid = _require_user_id(x_user_id)
+    deleted = db.delete_saved_opportunities_batch(uid, data.pncp_ids or [])
+    return {"success": True, "deleted": deleted}
+
+
+@app.delete("/api/bidding/saved")
+async def delete_user_saved_opportunity_query(
+    pncp_id: str = Query(...), x_user_id: str = Header(None)
+):
+    uid = _require_user_id(x_user_id)
+    ok = db.delete_saved_opportunity(uid, pncp_id)
+    return {"success": ok}
+
+
+@app.delete("/api/bidding/saved/{pncp_id:path}")
 async def delete_user_saved_opportunity(pncp_id: str, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
-    db.delete_saved_opportunity(uid, pncp_id)
-    return {"success": True}
+    ok = db.delete_saved_opportunity(uid, pncp_id)
+    return {"success": ok}
 
 
 class AdminPasswordResetSchema(BaseModel):
     password: str
 
 
+class AdminVoucherCreateSchema(BaseModel):
+    code: str
+    recipient_name: Optional[str] = ""
+    days_valid: Optional[int] = 7
+    max_uses: Optional[int] = 1
+    promo_copy: Optional[str] = ""
+
+
+class AdminUserAccessSchema(BaseModel):
+    plan_tier: Optional[str] = None
+    extend_days: Optional[int] = None
+    blocked: Optional[bool] = None
+
+
 @app.get("/api/admin/overview")
 async def get_admin_overview_endpoint(x_user_id: str = Header(None)):
-    uid = _require_user_id(x_user_id)
-    caller = db.get_user_by_id(uid)
-    if not caller or caller.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Acesso exclusivo para Administradores")
+    _require_master_admin(x_user_id)
     return db.get_admin_overview()
+
+
+@app.get("/api/admin/infra-telemetry")
+async def get_admin_infra_telemetry_endpoint(x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    from src.utils.infra_telemetry import collect_infra_telemetry
+    overview = db.get_admin_overview()
+    return collect_infra_telemetry(overview)
 
 
 @app.put("/api/admin/users/{target_user_id}/password")
 async def admin_reset_user_password(target_user_id: int, data: AdminPasswordResetSchema, x_user_id: str = Header(None)):
-    uid = _require_user_id(x_user_id)
-    caller = db.get_user_by_id(uid)
-    if not caller or caller.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Acesso exclusivo para Administradores")
+    _require_master_admin(x_user_id)
     if not data.password.strip():
         raise HTTPException(status_code=400, detail="Senha não pode ser vazia")
     db.admin_update_user_password(target_user_id, data.password.strip())
+    u = db.get_user_by_id(target_user_id)
+    if u:
+        db.log_user_activity(target_user_id, u.get("email", ""), "ADMIN_PASSWORD_RESET", "Senha redefinida pelo administrador")
+    return {"success": True}
+
+
+@app.put("/api/admin/users/{target_user_id}/access")
+async def admin_update_user_access_endpoint(target_user_id: int, data: AdminUserAccessSchema, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    updated = db.admin_update_user_access(
+        user_id=target_user_id,
+        plan_tier=data.plan_tier,
+        extend_days=data.extend_days,
+        blocked=data.blocked,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    return {"success": True, "user": updated}
+
+
+@app.get("/api/admin/users/{target_user_id}/activity")
+async def admin_get_user_activity_endpoint(target_user_id: int, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    return {"items": db.get_user_activity_logs(user_id=target_user_id, limit=50)}
+
+
+@app.get("/api/admin/vouchers")
+async def admin_list_vouchers_endpoint(x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    return {"items": db.get_vouchers()}
+
+
+@app.post("/api/admin/vouchers")
+async def admin_create_voucher_endpoint(data: AdminVoucherCreateSchema, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    try:
+        v = db.create_voucher(
+            code=data.code,
+            recipient_name=data.recipient_name or "",
+            days_valid=data.days_valid or 7,
+            max_uses=data.max_uses or 1,
+            promo_copy=data.promo_copy or "",
+        )
+        return {"success": True, "voucher": v}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.put("/api/admin/vouchers/{code}/toggle")
+async def admin_toggle_voucher_endpoint(code: str, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    v = db.toggle_voucher_status(code)
+    if not v:
+        raise HTTPException(status_code=404, detail="Voucher não encontrado")
+    return {"success": True, "voucher": v}
+
+
+@app.delete("/api/admin/vouchers/{code}")
+async def admin_delete_voucher_endpoint(code: str, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    db.delete_voucher(code)
     return {"success": True}
 
 

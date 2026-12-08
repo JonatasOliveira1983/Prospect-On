@@ -1,93 +1,140 @@
 "use client";
+
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { LayoutDashboard, Target, Users, User, LogOut, Bell, FileText, Flame, Building2, Compass, Sun, Moon, ShieldCheck, Smartphone } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import {
+  User,
+  LogOut,
+  Compass,
+  ShieldCheck,
+  Smartphone,
+  FileSpreadsheet,
+  Bell,
+  TrendingUp,
+  Radio,
+  BookOpen,
+  Sun,
+  Moon,
+  Building2,
+} from "lucide-react";
+import ProspectLogo from "../../components/ProspectLogo";
+import { useTheme } from "../../components/ThemeProvider";
 
-import { BACKEND } from "@/lib/api";
+const ADMIN_EMAIL = "jonatasprojetos2013@gmail.com";
 
-export default function Sidebar() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [pendingCount, setPendingCount] = useState(0);
-  const [isDark, setIsDark] = useState(true);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved === "light") {
-      setIsDark(false);
-      document.documentElement.classList.add("light");
-      document.documentElement.setAttribute("data-theme", "light");
-    } else {
-      setIsDark(true);
-      document.documentElement.classList.remove("light");
-      document.documentElement.setAttribute("data-theme", "dark");
+function getInitials(name?: string, email?: string) {
+  const clean = (name || "").trim();
+  if (clean) {
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-  }, []);
+    return clean.slice(0, 2).toUpperCase();
+  }
+  return (email || "US").slice(0, 2).toUpperCase();
+}
 
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (nextDark) {
-      document.documentElement.classList.remove("light");
-      document.documentElement.setAttribute("data-theme", "dark");
-      localStorage.setItem("theme", "dark");
-      window.dispatchEvent(new Event("themechange"));
-    } else {
-      document.documentElement.classList.add("light");
-      document.documentElement.setAttribute("data-theme", "light");
-      localStorage.setItem("theme", "light");
-      window.dispatchEvent(new Event("themechange"));
+function SidebarNavContent() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { theme, toggleTheme, mounted } = useTheme();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string>("");
+
+  const loadUserFromStorage = () => {
+    try {
+      const userJson = localStorage.getItem("currentUser");
+      if (userJson) {
+        const u = JSON.parse(userJson);
+        setCurrentUser(u);
+        const emailKey = String(u?.email || "").trim().toLowerCase();
+        const savedAvatar = emailKey ? localStorage.getItem(`userAvatar:${emailKey}`) : "";
+        setAvatarUrl(u?.avatar_url || u?.picture || u?.photo_url || savedAvatar || "");
+      }
+    } catch (e) {
+      console.error(e);
     }
   };
 
   useEffect(() => {
-    const userJson = localStorage.getItem("currentUser");
-    if (userJson) {
-      try {
-        const user = JSON.parse(userJson);
-        setCurrentUser(user);
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    loadUserFromStorage();
+    window.addEventListener("userprofilechange", loadUserFromStorage);
+    return () => window.removeEventListener("userprofilechange", loadUserFromStorage);
   }, []);
-
-  useEffect(() => {
-    if (!currentUser) return;
-    const poll = async () => {
-      try {
-        const r = await fetch(`${BACKEND}/api/messages/unread`, {
-          headers: { "X-User-Id": String(currentUser.id) }
-        });
-        const d = await r.json();
-        setPendingCount(d.unread || 0);
-      } catch (e) {}
-    };
-    poll();
-    const iv = setInterval(poll, 10000);
-    return () => clearInterval(iv);
-  }, [currentUser]);
 
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     router.push("/");
   };
 
-  const isAdmin = currentUser?.role === "admin";
+  const isAdmin =
+    String(currentUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL;
+  const currentTab = searchParams.get("tab") || "search";
 
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Cockpit", href: "/dashboard" },
-    { icon: Compass, label: "Captação de Oportunidades", href: "/captacao-oportunidades" },
-    { icon: Flame, label: "Demandas Reais", href: "/demandas-ativas" },
-    { icon: Target, label: "Leads Elite", href: "/leads-quentes" },
-    { icon: FileText, label: "Documentos", href: "/documentos" },
-    ...(isAdmin ? [
-      { icon: ShieldCheck, label: "Painel ADM", href: "/admin" },
-      { icon: Users, label: "Usuários", href: "/usuarios" },
-    ] : []),
-    { icon: User, label: "Minha Conta", href: "/minha-conta" }
+  const workspaceItems = [
+    {
+      icon: Building2,
+      label: "Empresas Participantes",
+      href: "/captacao-oportunidades?tab=vault",
+      active: pathname === "/captacao-oportunidades" && currentTab === "vault",
+    },
+    {
+      icon: Compass,
+      label: "Captação PNCP",
+      href: "/captacao-oportunidades?tab=search",
+      active: pathname === "/captacao-oportunidades" && currentTab === "search",
+    },
+    {
+      icon: FileSpreadsheet,
+      label: "Planilha e Kanban",
+      href: "/captacao-oportunidades?tab=saved",
+      active: pathname === "/captacao-oportunidades" && currentTab === "saved",
+    },
+    {
+      icon: Bell,
+      label: "Boletim diário",
+      href: "/captacao-oportunidades?tab=digest",
+      active: pathname === "/captacao-oportunidades" && currentTab === "digest",
+    },
+    {
+      icon: TrendingUp,
+      label: "Mercado e Catmat",
+      href: "/captacao-oportunidades?tab=market",
+      active: pathname === "/captacao-oportunidades" && currentTab === "market",
+    },
+    {
+      icon: Radio,
+      label: "Sala de disputa",
+      href: "/captacao-oportunidades?tab=dispute",
+      active: pathname === "/captacao-oportunidades" && currentTab === "dispute",
+    },
+  ];
+
+  const accountItems = [
+    {
+      icon: BookOpen,
+      label: "Manual e agentes",
+      href: "/manual",
+      active: pathname === "/manual",
+    },
+    {
+      icon: User,
+      label: "Minha conta",
+      href: "/minha-conta",
+      active: pathname === "/minha-conta",
+    },
+    ...(isAdmin
+      ? [
+          {
+            icon: ShieldCheck,
+            label: "Painel admin",
+            href: "/admin",
+            active: pathname === "/admin",
+          },
+        ]
+      : []),
   ];
 
   const switchToAppMode = () => {
@@ -95,125 +142,148 @@ export default function Sidebar() {
     window.dispatchEvent(new Event("viewmodechange"));
   };
 
+  const navLinkClass = (active: boolean) =>
+    `flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] transition-colors ${
+      active
+        ? "bg-elevated text-ink font-medium border border-hairline shadow-sm"
+        : "text-ink-secondary hover:text-ink hover:bg-elevated/60 font-normal border border-transparent"
+    }`;
+
+  const actionButtonClass =
+    "w-full flex items-center justify-between h-9 px-3 rounded-lg text-[13px] text-ink-secondary hover:text-ink hover:bg-elevated/60 font-normal border border-transparent transition-colors cursor-pointer";
+
   return (
-    <aside className={`hidden lg:flex w-72 h-screen backdrop-blur-xl border-r flex-col p-6 fixed left-0 top-0 z-50 transition-colors duration-200 ${
-      isDark ? "bg-slate-950/40 border-white/5" : "bg-white border-slate-200 shadow-sm"
-    }`}>
-      <Link href="/dashboard" className="flex items-center gap-3 px-2 mb-10 group select-none">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-yellow-500 to-amber-300 p-[1px] shadow-lg shadow-yellow-500/20 flex items-center justify-center shrink-0">
-          <div className="w-full h-full bg-slate-950 rounded-xl flex items-center justify-center">
-            <Building2 className="text-yellow-400 group-hover:scale-110 transition-transform" size={20} />
+    <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline flex-col p-4 fixed left-0 top-0 z-50">
+      <div className="px-2 pt-1 pb-4 border-b border-hairline">
+        <Link href="/captacao-oportunidades?tab=search" className="inline-flex items-center">
+          <ProspectLogo height={26} />
+        </Link>
+        <p className="mt-2 text-xs text-ink-muted">Oráculo PNCP · v7.0</p>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto py-4 space-y-6">
+        <div>
+          <p className="px-3 mb-2 text-xs font-medium text-ink-muted">Operação</p>
+          <div className="space-y-1">
+            {workspaceItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
+                  <Icon
+                    size={16}
+                    strokeWidth={1.5}
+                    className={item.active ? "text-brand shrink-0" : "text-ink-muted shrink-0"}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
         </div>
-        <div className="flex flex-col">
-          <span className={`font-black text-xl tracking-tight leading-tight ${
-            isDark ? "text-white" : "text-slate-950"
-          }`}>
-            PROSPECT<span className="text-yellow-500">ONE</span>
-          </span>
-          <span className={`text-[9px] font-bold uppercase tracking-widest ${
-            isDark ? "text-slate-500" : "text-slate-600"
-          }`}>
-            Inteligência Ativa
-          </span>
-        </div>
-      </Link>
 
-      <nav className="flex-1 space-y-1">
-        {menuItems.map((item, i) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={i}
-              href={item.href}
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300 group ${
-                isActive 
-                  ? "bg-yellow-400 text-slate-950 font-black shadow-lg shadow-yellow-400/20" 
-                  : isDark
-                  ? "text-slate-400 hover:bg-yellow-400/5 hover:text-yellow-400 font-semibold"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 font-bold"
-              }`}
+        <div>
+          <p className="px-3 mb-2 text-xs font-medium text-ink-muted">Sistema</p>
+          <div className="space-y-1">
+            {accountItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
+                  <Icon
+                    size={16}
+                    strokeWidth={1.5}
+                    className={item.active ? "text-brand shrink-0" : "text-ink-muted shrink-0"}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={actionButtonClass}
+              aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
             >
-              <item.icon size={20} className={isActive ? "text-slate-950" : isDark ? "group-hover:text-yellow-400" : "group-hover:text-slate-950"} />
-              <span className="text-sm tracking-tight">{item.label}</span>
-            </Link>
-          );
-        })}
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                {mounted && theme === "dark" ? (
+                  <Sun size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
+                ) : (
+                  <Moon size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
+                )}
+                <span className="truncate">
+                  {mounted && theme === "dark" ? "Modo claro" : "Modo escuro"}
+                </span>
+              </span>
+              <span className="font-mono text-[11px] text-ink-muted shrink-0">
+                {mounted && theme === "dark" ? "Claro" : "Escuro"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={switchToAppMode}
+              className={actionButtonClass}
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Smartphone size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
+                <span className="truncate">Modo aplicativo</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-normal text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
+            >
+              <LogOut size={16} strokeWidth={1.5} className="shrink-0" />
+              <span>Sair da conta</span>
+            </button>
+          </div>
+        </div>
       </nav>
 
-      {pendingCount > 0 && (
-        <div className="mb-4 p-3 bg-yellow-400/10 border border-yellow-400/20 rounded-xl animate-pulse">
-          <div className="flex items-center gap-2 text-yellow-400 text-xs font-bold">
-            <Bell size={14} />
-            {pendingCount} mensagem{pendingCount > 1 ? 'ns' : ''} nova{pendingCount > 1 ? 's' : ''}
-          </div>
-          <p className="text-[9px] text-yellow-400/60 mt-1">{isAdmin ? "Mensagens dos leads" : "Respostas do administrador"}</p>
+      {/* Rodapé padrão: apenas avatar circular + nome e e-mail do usuário */}
+      {currentUser && (
+        <div className="pt-3 border-t border-hairline">
+          <Link
+            href="/minha-conta"
+            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-elevated/70 transition-colors"
+            title="Abrir Minha conta"
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={currentUser.name || "Avatar"}
+                className="w-9 h-9 rounded-full object-cover border border-hairline shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-elevated border border-hairline flex items-center justify-center text-xs font-medium text-ink shrink-0">
+                {getInitials(currentUser.name, currentUser.email)}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-ink truncate">
+                {currentUser.name || "Usuário"}
+              </p>
+              <p className="text-[11px] text-ink-muted truncate">
+                {currentUser.email || ""}
+              </p>
+            </div>
+          </Link>
         </div>
       )}
-
-      <div className={`mt-auto space-y-3 pt-4 border-t ${
-        isDark ? "border-yellow-400/10" : "border-slate-200"
-      }`}>
-        <button
-          onClick={toggleTheme}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all duration-300 border ${
-            isDark 
-              ? "bg-slate-900/60 hover:bg-yellow-400/10 border-white/5 text-slate-300 hover:text-yellow-400" 
-              : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 hover:text-slate-950 font-bold"
-          }`}
-          title="Alternar entre Modo Claro e Escuro"
-        >
-          <div className="flex items-center gap-2.5">
-            {isDark ? <Sun size={17} className="text-yellow-400" /> : <Moon size={17} className="text-blue-600" />}
-            <span className="font-bold text-xs tracking-tight">
-              {isDark ? "Modo Claro" : "Modo Escuro"}
-            </span>
-          </div>
-          <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${
-            isDark ? "bg-slate-800 text-slate-400" : "bg-slate-200 text-slate-700"
-          }`}>
-            {isDark ? "Dark" : "Light"}
-          </span>
-        </button>
-
-        <button
-          onClick={switchToAppMode}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 transition-all cursor-pointer"
-        >
-          <Smartphone size={14} />
-          <span>Alternar para Modo App</span>
-        </button>
-
-        <button
-          onClick={handleLogout}
-          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 text-red-500 hover:bg-red-500/10 font-bold`}
-        >
-          <LogOut size={18} />
-          <span className="text-sm tracking-tight">Sair</span>
-        </button>
-
-        {/* OpenViking & MCP Engine Status Badge */}
-        <div className={`p-3 rounded-xl border space-y-1 shadow-sm ${
-          isDark ? "bg-slate-900/90 border-white/10" : "bg-slate-50 border-slate-200"
-        }`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
-              isDark ? "text-white" : "text-slate-900"
-            }`}>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              OpenViking Engine
-            </span>
-            <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-600 border border-yellow-400/40">
-              MCP Online
-            </span>
-          </div>
-          <div className={`text-[9px] font-mono truncate ${
-            isDark ? "text-slate-400" : "text-slate-600"
-          }`}>
-            v4.0.0-PRO • VikingRAG (viking://)
-          </div>
-        </div>
-      </div>
     </aside>
+  );
+}
+
+export default function Sidebar() {
+  return (
+    <Suspense
+      fallback={
+        <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline fixed left-0 top-0 z-50" />
+      }
+    >
+      <SidebarNavContent />
+    </Suspense>
   );
 }

@@ -69,6 +69,16 @@ class VikingRAGService:
             })
             context_snippets.append(f"Norma de Segurança: {json_or_str(nr_res['content'])}")
 
+        if any(term in q_lower for term in ["14133", "14.133", "licitacao", "licitação", "edital", "impugna", "recurso", "esclarecimento", "pncp", "habilit"]):
+            lei_res = self.engine.read("viking://resources/normas/lei-14133", tier=tier)
+            if "error" not in lei_res:
+                citations.append({
+                    "uri": "viking://resources/normas/lei-14133",
+                    "title": lei_res["title"],
+                    "tier": tier
+                })
+                context_snippets.append(f"Legislação: {json_or_str(lei_res['content'])}")
+
         # 4. Playbooks Comerciais de Fechamento
         pb_res = self.engine.read("viking://resources/playbooks/gatilho-sindico", tier=tier)
         citations.append({

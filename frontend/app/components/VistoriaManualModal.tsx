@@ -105,17 +105,17 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="glass w-full max-w-2xl rounded-3xl border border-white/10 overflow-hidden relative z-10 my-8"
+            className="glass w-full max-w-2xl rounded-3xl border border-[#E4DFD5] overflow-hidden relative z-10 my-8"
           >
-            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
+            <div className="p-6 border-b border-[#E4DFD5] flex justify-between items-center bg-white/5">
               <div className="flex items-center gap-3">
                 <Building2 className="text-primary" size={24} />
                 <div>
-                  <h3 className="text-xl font-bold text-white">Vistoria & Contatos</h3>
-                  <p className="text-xs text-slate-400 truncate max-w-[350px]">{lead.name}</p>
+                  <h3 className="text-xl font-bold text-[#201515]">Vistoria & Contatos</h3>
+                  <p className="text-xs text-[#605D52] truncate max-w-[350px]">{lead.name}</p>
                 </div>
               </div>
-              <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-full transition-colors text-slate-400">
+              <button onClick={onClose} className="p-2 hover:bg-[#F8F4F0] rounded-full transition-colors text-[#605D52]">
                 <X size={20} />
               </button>
             </div>
@@ -125,7 +125,7 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                 <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-4">Dados Estruturais</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                    <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                       <Layers size={12} /> Andares
                     </label>
                     <input
@@ -135,11 +135,11 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                         const val = parseInt(e.target.value);
                         setFormData({ ...formData, andares: isNaN(val) ? 0 : val });
                       }}
-                      className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary/50"
+                      className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-2 text-sm text-[#201515] focus:outline-none focus:border-primary/50"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                    <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                       <Building2 size={12} /> Torres
                     </label>
                     <input
@@ -149,19 +149,19 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                         const val = parseInt(e.target.value);
                         setFormData({ ...formData, torres: isNaN(val) ? 0 : val });
                       }}
-                      className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary/50"
+                      className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-2 text-sm text-[#201515] focus:outline-none focus:border-primary/50"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                  <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                     <MapPin size={12} /> Desgaste da Fachada
                   </label>
                   <select
                     value={formData.desgaste}
                     onChange={(e) => setFormData({ ...formData, desgaste: e.target.value })}
-                    className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary/50 appearance-none"
+                    className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-3 text-sm text-[#201515] focus:outline-none focus:border-primary/50 appearance-none"
                   >
                     <option value="Baixo">Baixo (Conservado)</option>
                     <option value="Médio">Médio (Desgaste Natural)</option>
@@ -176,19 +176,19 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                     id="urgencia"
                     checked={formData.urgencia}
                     onChange={(e) => setFormData({ ...formData, urgencia: e.target.checked })}
-                    className="w-4 h-4 rounded border-white/10 bg-slate-900 text-primary"
+                    className="w-4 h-4 rounded border-[#E4DFD5] bg-[#F8F4F0] text-primary"
                   />
-                  <label htmlFor="urgencia" className="text-xs font-bold text-slate-200 cursor-pointer">
+                  <label htmlFor="urgencia" className="text-xs font-bold text-[#201515] cursor-pointer">
                     URGÊNCIA CRÍTICA (Score 10.0)
                   </label>
                 </div>
               </div>
 
-              <div className="space-y-6 border-l border-white/5 pl-8">
+              <div className="space-y-6 border-l border-[#E4DFD5] pl-8">
                 <h4 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-4">Canais Digitais (Sniper)</h4>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                  <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                     <MessageSquare size={12} /> E-mail de Contato
                   </label>
                   <input
@@ -196,12 +196,12 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                     placeholder="sindico@condominio.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/50"
+                    className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-2 text-sm text-[#201515] focus:outline-none focus:border-cyan-400/50"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                  <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                     <Globe size={12} /> Perfil Social (URL)
                   </label>
                   <input
@@ -209,12 +209,12 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                     placeholder="https://instagram.com/..."
                     value={formData.social_url}
                     onChange={(e) => setFormData({ ...formData, social_url: e.target.value })}
-                    className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/50"
+                    className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-2 text-sm text-[#201515] focus:outline-none focus:border-cyan-400/50"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                  <label className="text-[10px] font-bold text-[#605D52] uppercase tracking-wider flex items-center gap-2">
                     <Link size={12} /> Agendamento / Linktree
                   </label>
                   <input
@@ -222,16 +222,16 @@ export default function VistoriaManualModal({ lead, isOpen, onClose, onSave }: P
                     placeholder="https://linktr.ee/..."
                     value={formData.booking_url}
                     onChange={(e) => setFormData({ ...formData, booking_url: e.target.value })}
-                    className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/50"
+                    className="w-full bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-4 py-2 text-sm text-[#201515] focus:outline-none focus:border-cyan-400/50"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="p-6 bg-white/5 border-t border-white/5 flex gap-3">
+            <div className="p-6 bg-white/5 border-t border-[#E4DFD5] flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-6 py-3 rounded-xl border border-white/10 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/5 transition-all"
+                className="flex-1 px-6 py-3 rounded-xl border border-[#E4DFD5] text-[10px] font-black uppercase tracking-widest text-[#201515] hover:bg-[#F8F4F0] transition-all"
               >
                 Cancelar
               </button>

@@ -1,0 +1,407 @@
+"use client";
+
+import React from "react";
+import {
+  Cloud,
+  Server,
+  Database,
+  Users,
+  CheckCircle2,
+  AlertTriangle,
+  ArrowUpCircle,
+  RefreshCw,
+} from "lucide-react";
+
+export interface InfraTelemetryData {
+  collected_at?: string;
+  capacity: {
+    active_users: number;
+    total_users: number;
+    overall_usage_pct: number;
+    overall_headroom_pct: number;
+    primary_bottleneck: string;
+    tiers: Array<{
+      target_users: number;
+      estimated_usage_pct: number;
+      headroom_pct: number;
+      status: "folga" | "atencao" | "upgrade";
+      note: string;
+    }>;
+  };
+  services: {
+    turso: {
+      configured: boolean;
+      status: string;
+      org: string;
+      database: string;
+      storage_mb: number;
+      rows_read: number;
+      rows_written: number;
+      limits: { storage_mb: number; rows_read_mo: number; rows_written_mo: number };
+      usage_pct: number;
+      error?: string | null;
+    };
+    render: {
+      configured: boolean;
+      status: string;
+      service_id: string;
+      service_name: string;
+      service_url?: string | null;
+      plan: string;
+      suspended: string;
+      last_deploy_status?: string | null;
+      last_deploy_commit?: string | null;
+      last_deploy_at?: string | null;
+      ram_used_mb: number;
+      ram_limit_mb: number;
+      hours_elapsed_month: number;
+      hours_limit_mo: number;
+      usage_pct: number;
+      error?: string | null;
+    };
+    cloudflare: {
+      configured: boolean;
+      status: string;
+      account_id: string;
+      zone_id: string;
+      pages_project: string;
+      pages_url?: string | null;
+      zone_status?: string | null;
+      requests_30d: number;
+      bandwidth_mb_30d: number;
+      cached_requests_30d: number;
+      limits: { functions_requests_day: number; bandwidth: string };
+      usage_pct: number;
+      error?: string | null;
+    };
+  };
+}
+
+function CircularGauge({
+  pct,
+  label,
+  sublabel,
+  size = 156,
+  strokeWidth = 12,
+  colorClass = "stroke-emerald-500",
+}: {
+  pct: number;
+  label: string;
+  sublabel: string;
+  size?: number;
+  strokeWidth?: number;
+  colorClass?: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={strokeWidth}
+          className="stroke-hairline opacity-60"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          className={`${colorClass} transition-all duration-700`}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+        <span className="text-2xl font-bold text-ink tabular-nums">{clamped.toFixed(1)}%</span>
+        <span className="text-[11px] font-medium text-ink-secondary">{label}</span>
+        <span className="text-[10px] text-ink-muted">{sublabel}</span>
+      </div>
+    </div>
+  );
+}
+
+function statusBadge(status: string) {
+  if (status === "ok" || status === "active" || status === "live" || status === "folga") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--status-success-bg)] text-[var(--status-success)]">
+        <CheckCircle2 size={12} />
+        {status === "folga" ? "Com folga" : "Online"}
+      </span>
+    );
+  }
+  if (status === "atencao") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-500">
+        <AlertTriangle size={12} />
+        Atenção
+      </span>
+    );
+  }
+  if (status === "upgrade") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-500">
+        <ArrowUpCircle size={12} />
+        Upgrade recomendado
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface text-ink-muted border border-hairline">
+      {status}
+    </span>
+  );
+}
+
+export default function InfraCapacityPanel({
+  telemetry,
+  loading,
+  onRefresh,
+}: {
+  telemetry: InfraTelemetryData | null;
+  loading?: boolean;
+  onRefresh?: () => void;
+}) {
+  if (loading && !telemetry) {
+    return (
+      <div className="bg-elevated border border-hairline rounded-xl p-8 text-center text-xs text-ink-muted">
+        Consultando métricas em tempo real de Turso, Render e Cloudflare...
+      </div>
+    );
+  }
+
+  if (!telemetry) {
+    return (
+      <div className="bg-elevated border border-hairline rounded-xl p-6 text-center text-xs text-ink-muted">
+        Telemetria de infraestrutura indisponível no momento.
+      </div>
+    );
+  }
+
+  const { capacity, services } = telemetry;
+  const mainGaugeColor =
+    capacity.overall_usage_pct >= 75
+      ? "stroke-rose-500"
+      : capacity.overall_usage_pct >= 50
+      ? "stroke-amber-500"
+      : "stroke-emerald-500";
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho Consolidado + Círculo de Capacidade */}
+      <div className="bg-elevated border border-hairline rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              Controle Geral de Infraestrutura Gratuita (Cloudflare + Render + Turso)
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Monitoramento de consumo real e projeção de folga operacional antes de exigir assinaturas pagas.
+            </p>
+          </div>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              className="h-8 px-3 rounded-lg bg-surface hover:bg-surface/80 border border-hairline text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+              <span>Atualizar métricas</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          {/* Círculo Principal */}
+          <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 rounded-xl bg-surface border border-hairline">
+            <CircularGauge
+              pct={capacity.overall_usage_pct}
+              label="Uso Global Free-Tier"
+              sublabel={`${capacity.overall_headroom_pct.toFixed(1)}% de folga`}
+              colorClass={mainGaugeColor}
+            />
+            <div className="mt-4 w-full grid grid-cols-2 gap-2 text-center">
+              <div className="p-2.5 rounded-lg bg-elevated border border-hairline">
+                <p className="text-[11px] text-ink-muted flex items-center justify-center gap-1">
+                  <Users size={12} /> Usuários Ativos
+                </p>
+                <p className="text-lg font-bold text-ink tabular-nums mt-0.5">
+                  {capacity.active_users}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-elevated border border-hairline">
+                <p className="text-[11px] text-ink-muted">Primeiro Gargalo</p>
+                <p className="text-xs font-semibold text-brand-ink mt-1 truncate" title={capacity.primary_bottleneck}>
+                  {capacity.primary_bottleneck}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Círculos / Faixas de 1.000, 2.000 e 10.000 Usuários */}
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {capacity.tiers.map((tier) => {
+              const tierColor =
+                tier.status === "upgrade"
+                  ? "stroke-rose-500"
+                  : tier.status === "atencao"
+                  ? "stroke-amber-500"
+                  : "stroke-emerald-500";
+              return (
+                <div
+                  key={tier.target_users}
+                  className="p-4 rounded-xl bg-surface border border-hairline flex flex-col items-center text-center"
+                >
+                  <div className="w-full flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-ink">
+                      Até {tier.target_users.toLocaleString("pt-BR")} usuários
+                    </span>
+                    {statusBadge(tier.status)}
+                  </div>
+                  <CircularGauge
+                    pct={tier.estimated_usage_pct}
+                    label="Uso estimado"
+                    sublabel={`${tier.headroom_pct.toFixed(0)}% livre`}
+                    size={112}
+                    strokeWidth={9}
+                    colorClass={tierColor}
+                  />
+                  <p className="text-[11px] text-ink-muted mt-3 leading-relaxed">{tier.note}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Cards Individuais dos 3 Serviços */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* TURSO */}
+        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Database size={18} className="text-emerald-500" />
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Turso (LibSQL Cloud)</h3>
+                <p className="text-[11px] text-ink-muted">
+                  {services.turso.org}/{services.turso.database}
+                </p>
+              </div>
+            </div>
+            {statusBadge(services.turso.status)}
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Armazenamento</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.turso.storage_mb.toFixed(2)} MB / {(services.turso.limits.storage_mb / 1024).toFixed(0)} GB
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Linhas lidas (mês)</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.turso.rows_read.toLocaleString("pt-BR")} / 500M
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Linhas escritas (mês)</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.turso.rows_written.toLocaleString("pt-BR")} / 10M
+              </span>
+            </div>
+          </div>
+          {services.turso.error && (
+            <p className="text-[11px] text-[var(--status-danger)]">{services.turso.error}</p>
+          )}
+        </div>
+
+        {/* RENDER */}
+        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Server size={18} className="text-indigo-400" />
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Render (Backend API)</h3>
+                <p className="text-[11px] text-ink-muted">
+                  Plano {services.render.plan} • {services.render.last_deploy_commit || "—"}
+                </p>
+              </div>
+            </div>
+            {statusBadge(services.render.last_deploy_status || services.render.status)}
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Memória RAM</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.render.ram_used_mb.toFixed(1)} MB / {services.render.ram_limit_mb.toFixed(0)} MB
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Horas no mês</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.render.hours_elapsed_month}h / {services.render.hours_limit_mo.toFixed(0)}h
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Endpoint</span>
+              <span className="font-medium text-brand-ink truncate max-w-[170px]" title={services.render.service_url || ""}>
+                {services.render.service_url?.replace("https://", "") || services.render.service_id}
+              </span>
+            </div>
+          </div>
+          {services.render.error && (
+            <p className="text-[11px] text-[var(--status-danger)]">{services.render.error}</p>
+          )}
+        </div>
+
+        {/* CLOUDFLARE */}
+        <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Cloud size={18} className="text-amber-500" />
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Cloudflare (Borda & DNS)</h3>
+                <p className="text-[11px] text-ink-muted">
+                  Zona {services.cloudflare.zone_status || services.cloudflare.status}
+                </p>
+              </div>
+            </div>
+            {statusBadge(services.cloudflare.zone_status || services.cloudflare.status)}
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Requests (30d)</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.cloudflare.requests_30d.toLocaleString("pt-BR")}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Tráfego (30d)</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.cloudflare.bandwidth_mb_30d.toFixed(2)} MB ({services.cloudflare.limits.bandwidth})
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Cache na borda (30d)</span>
+              <span className="font-medium text-ink tabular-nums">
+                {services.cloudflare.cached_requests_30d.toLocaleString("pt-BR")} reqs
+              </span>
+            </div>
+          </div>
+          {services.cloudflare.error && (
+            <p className="text-[11px] text-[var(--status-danger)]">{services.cloudflare.error}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

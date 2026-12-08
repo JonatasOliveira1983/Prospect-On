@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { Sparkles, ShieldCheck, RotateCcw, HelpCircle, ArrowRight, MousePointerClick } from "lucide-react";
@@ -82,14 +82,14 @@ export default function NeighborhoodInteractive() {
             <Sparkles size={18} className="text-otto-yellow animate-pulse" />
           </div>
           <div>
-            <h4 className="text-[10px] text-white/50 font-bold uppercase tracking-wider">Simulador de Fachadas</h4>
-            <p className="text-xs font-black text-white">Revitalização de Fachadas Otto</p>
+            <h4 className="text-[10px] text-white/50 font-medium uppercase tracking-wider">Simulador de Fachadas</h4>
+            <p className="text-xs font-semibold text-white">Revitalização de Fachadas Otto</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {/* Tracker bubble */}
-          <div className={`px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase transition-all duration-300 ${
+          <div className={`px-3 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase transition-all duration-300 ${
             totalPainted === 4 
               ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]" 
               : "bg-white/5 text-white/70 border border-white/10"
@@ -100,7 +100,7 @@ export default function NeighborhoodInteractive() {
           {totalPainted > 0 && (
             <button 
               onClick={handleReset}
-              className="p-1.5 rounded-full hover:bg-white/10 border border-white/5 text-white/40 hover:text-white transition-all active:scale-95"
+              className="p-1.5 rounded-full hover:bg-elevated/10 border border-white/5 text-white/40 hover:text-white transition-all active:scale-95"
               title="Reiniciar Simulação"
             >
               <RotateCcw size={12} />
@@ -116,7 +116,7 @@ export default function NeighborhoodInteractive() {
         {/* Helper Pointer */}
         {!hasClicked && (
           <div className="absolute top-[25%] left-[10%] lg:left-[15%] z-30 pointer-events-none animate-bounce flex flex-col items-center gap-2">
-            <div className="px-2.5 py-1 rounded bg-otto-yellow text-otto-blue text-[9px] font-black tracking-wider uppercase shadow-[0_8px_20px_rgba(250,204,21,0.3)] whitespace-nowrap border border-white/15 flex items-center gap-1.5">
+            <div className="px-2.5 py-1 rounded bg-otto-yellow text-otto-blue text-[9px] font-semibold tracking-wider uppercase shadow-[0_8px_20px_rgba(250,204,21,0.3)] whitespace-nowrap border border-white/15 flex items-center gap-1.5">
               <MousePointerClick size={10} />
               Clique nas Fachadas para Restaurar
             </div>
@@ -146,7 +146,7 @@ export default function NeighborhoodInteractive() {
           style={{ width: "90px", height: "230px" }}
         >
           {/* Tag Flutuante do Prédio */}
-          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
+          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-medium tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
             buildings[0].isPainted 
               ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20" 
               : "bg-slate-800 text-slate-400 border border-white/5 group-hover:text-white"
@@ -211,7 +211,7 @@ export default function NeighborhoodInteractive() {
           style={{ width: "95px", height: "195px" }}
         >
           {/* Tag Flutuante do Prédio */}
-          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
+          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-medium tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
             buildings[1].isPainted 
               ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" 
               : "bg-slate-800 text-slate-400 border border-white/5 group-hover:text-white"
@@ -278,7 +278,7 @@ export default function NeighborhoodInteractive() {
           style={{ width: "95px", height: "165px" }}
         >
           {/* Tag Flutuante do Prédio */}
-          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
+          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-medium tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
             buildings[2].isPainted 
               ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" 
               : "bg-slate-800 text-slate-400 border border-white/5 group-hover:text-white"
@@ -341,7 +341,7 @@ export default function NeighborhoodInteractive() {
           style={{ width: "90px", height: "180px" }}
         >
           {/* Tag Flutuante do Prédio */}
-          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
+          <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[8px] font-medium tracking-wider uppercase whitespace-nowrap transition-all duration-300 z-20 ${
             buildings[3].isPainted 
               ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20" 
               : "bg-slate-800 text-slate-400 border border-white/5 group-hover:text-white"
@@ -409,13 +409,13 @@ export default function NeighborhoodInteractive() {
               <ShieldCheck size={22} className="animate-[float_3s_ease-in-out_infinite]" />
             </div>
             <div>
-              <h3 className="text-base lg:text-xl font-bold text-white tracking-tight">
+              <h3 className="text-base lg:text-xl font-medium text-white tracking-tight">
                 Quadra Totalmente Revitalizada
               </h3>
               <p className="text-[11px] lg:text-sm text-slate-300 mt-1.5 max-w-xl leading-relaxed">
                 Todas as fachadas foram restauradas com o padrão de engenharia e acabamento Otto Pinturas. O valor patrimonial do condomínio e do bairro foi reestabelecido.
               </p>
-              <div className="inline-block mt-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
+              <div className="inline-block mt-2 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold uppercase tracking-wider">
                 Vistoria Técnica Cortesia Garantida
               </div>
             </div>
@@ -424,7 +424,7 @@ export default function NeighborhoodInteractive() {
           <a 
             href="https://wa.me/5511950201275"
             target="_blank" 
-            className="w-full lg:w-auto px-6 py-3 rounded-full bg-otto-yellow hover:bg-otto-yellow/90 text-otto-blue text-center font-black tracking-wide text-xs lg:text-sm transition-all duration-300 hover:shadow-[0_0_15px_rgba(250,204,21,0.4)] active:scale-95 whitespace-nowrap flex items-center justify-center gap-2 min-h-[44px]"
+            className="w-full lg:w-auto px-6 py-3 rounded-full bg-otto-yellow hover:bg-otto-yellow/90 text-otto-blue text-center font-semibold tracking-wide text-xs lg:text-sm transition-all duration-300 hover:shadow-[0_0_15px_rgba(250,204,21,0.4)] active:scale-95 whitespace-nowrap flex items-center justify-center gap-2 min-h-[44px]"
           >
             Agendar Minha Vistoria
             <ArrowRight size={16} />

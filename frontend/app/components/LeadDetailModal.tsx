@@ -307,11 +307,11 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
-            className="bg-slate-950 border border-white/10 w-screen h-screen fixed inset-0 max-w-none rounded-none p-4 sm:p-6 md:p-8 lg:p-10 shadow-2xl relative z-10 flex flex-col md:flex-row gap-6 md:gap-8 overflow-y-auto md:overflow-hidden"
+            className="bg-[#FFFEFB] border border-[#E4DFD5] w-screen h-screen fixed inset-0 max-w-none rounded-none p-4 sm:p-6 md:p-8 lg:p-10 shadow-2xl relative z-10 flex flex-col md:flex-row gap-6 md:gap-8 overflow-y-auto md:overflow-hidden"
           >
             {/* Warning Banner for ReadOnly */}
             {readOnly && (
-              <div className="fixed top-0 left-0 right-0 bg-yellow-400/10 border-b border-yellow-400/20 text-yellow-400 text-[10px] font-black uppercase tracking-[0.2em] py-2 px-6 flex items-center gap-2 z-[25]">
+              <div className="fixed top-0 left-0 right-0 bg-[#FF4F00]/10 border-b border-[#FF4F00]/25 text-[#FF4F00] text-[10px] font-black uppercase tracking-[0.2em] py-2 px-6 flex items-center gap-2 z-[25]">
                 <ShieldAlert size={14} className="animate-pulse" />
                 <span>Modo de Visualização (Outro Vendedor Favoritou / Somente Leitura)</span>
               </div>
@@ -320,7 +320,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
             {/* Close Button */}
             <button
               onClick={onClose}
-              className="fixed top-3 right-3 md:top-5 md:right-5 p-2.5 rounded-full bg-slate-900/90 border border-white/15 text-slate-300 hover:text-white hover:bg-slate-800 transition-all z-40 flex items-center gap-2 shadow-xl backdrop-blur-md"
+              className="fixed top-3 right-3 md:top-5 md:right-5 p-2.5 rounded-full bg-[#F8F4F0] border border-white/15 text-[#36342E] hover:text-[#201515] hover:bg-[#F8F4F0] transition-all z-40 flex items-center gap-2 shadow-xl backdrop-blur-md"
               title="Fechar CRM"
             >
               <span className="text-[10px] font-black uppercase tracking-widest pl-1 hidden sm:inline">Fechar</span>
@@ -330,12 +330,12 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
             {/* ══════════════════════════════════════════════════════════════
                 COLUNA 1: DOSSIÊ COMPLETO DO CONDOMÍNIO (FACHADA, NBR 5674, CNPJ)
             ══════════════════════════════════════════════════════════════ */}
-            <div className={`flex-1 flex flex-col gap-4 md:border-r md:border-white/10 md:pr-6 md:overflow-y-auto md:max-h-full pr-1 scrollbar-thin ${readOnly ? "pt-10 md:pt-4" : "pt-6 md:pt-0"}`}>
+            <div className={`flex-1 flex flex-col gap-4 md:border-r md:border-[#E4DFD5] md:pr-6 md:overflow-y-auto md:max-h-full pr-1 scrollbar-thin ${readOnly ? "pt-10 md:pt-4" : "pt-6 md:pt-0"}`}>
 
               {/* ── 1. CABEÇALHO & BADGES ── */}
               <div>
                 <div className="flex items-center gap-1.5 mb-2 flex-wrap">
-                  <span className="bg-yellow-400/15 text-yellow-300 text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-yellow-400/30 flex items-center gap-1 shadow-sm">
+                  <span className="bg-[#FF4F00]/15 text-[#FF4F00] text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-[#FF4F00]/30 flex items-center gap-1 shadow-sm">
                     <Sparkles size={9} /> Demanda Verificada
                   </span>
                   <span className="bg-blue-500/15 text-blue-300 text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-blue-500/30 flex items-center gap-1">
@@ -351,13 +351,13 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   ) : null}
                 </div>
 
-                <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight leading-tight pr-6">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#201515] uppercase tracking-tight leading-tight pr-6">
                   {lead.name}
                 </h2>
 
                 <div className="flex items-center justify-between gap-3 mt-2.5 flex-wrap">
-                  <p className="text-slate-300 text-xs flex items-center gap-1.5 font-medium">
-                    <MapPin size={13} className="text-yellow-400 shrink-0" />
+                  <p className="text-[#36342E] text-xs flex items-center gap-1.5 font-medium">
+                    <MapPin size={13} className="text-[#FF4F00] shrink-0" />
                     <span>{intel.address || lead.address}</span>
                   </p>
 
@@ -376,18 +376,18 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       href={mapsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="bg-yellow-400/20 hover:bg-yellow-400/30 text-yellow-300 border border-yellow-400/40 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02]"
+                      className="bg-[#FF4F00]/20 hover:bg-[#FF4F00]/30 text-[#FF4F00] border border-[#FF4F00]/40 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02]"
                       title="Abrir o ponto exato do condomínio no Google Maps"
                     >
-                      <MapPin size={11} className="text-yellow-400" /> Ponto Exato no Maps <ExternalLink size={9} />
+                      <MapPin size={11} className="text-[#FF4F00]" /> Ponto Exato no Maps <ExternalLink size={9} />
                     </a>
                   </div>
                 </div>
               </div>
 
               {/* ── 2. VISTORIA DE FACHADA (IMAGEM BAIXADA LOCALMENTE) ── */}
-              <div className="bg-slate-900/80 rounded-2xl border border-white/10 overflow-hidden relative group">
-                <div className="relative h-48 sm:h-56 md:h-60 w-full overflow-hidden bg-slate-950">
+              <div className="bg-[#F8F4F0] rounded-2xl border border-[#E4DFD5] overflow-hidden relative group">
+                <div className="relative h-48 sm:h-56 md:h-60 w-full overflow-hidden bg-[#FFFEFB]">
                   <img
                     src={resolveLeadImageUrl(fachadaPreview)}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -408,7 +408,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       href={streetViewUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="bg-slate-950/85 hover:bg-sky-500 hover:text-slate-950 backdrop-blur-md text-sky-300 text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border border-sky-400/40 flex items-center gap-1 shadow-md transition-all"
+                      className="bg-[#FFFEFB]/85 hover:bg-sky-500 hover:text-slate-950 backdrop-blur-md text-sky-300 text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border border-sky-400/40 flex items-center gap-1 shadow-md transition-all"
                       title="Ver prédio real no Google Street View 360°"
                     >
                       <Camera size={10} /> Ver Fachada no Street View 360° <ExternalLink size={8} />
@@ -416,15 +416,15 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Métricas do Condomínio Sobrepostas */}
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-white text-[10px] font-bold flex-wrap gap-1.5">
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[#201515] text-[10px] font-bold flex-wrap gap-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1">
-                        <Building size={11} className="text-yellow-400" /> {intel.torres} {intel.torres > 1 ? "Torres" : "Torre"}
+                      <span className="bg-[#FFFFFF] backdrop-blur-md px-2.5 py-1 rounded-md border border-[#E4DFD5] flex items-center gap-1">
+                        <Building size={11} className="text-[#FF4F00]" /> {intel.torres} {intel.torres > 1 ? "Torres" : "Torre"}
                       </span>
-                      <span className="bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1">
+                      <span className="bg-[#FFFFFF] backdrop-blur-md px-2.5 py-1 rounded-md border border-[#E4DFD5] flex items-center gap-1">
                         <Layers size={11} className="text-blue-400" /> {intel.andares} Andares
                       </span>
-                      <span className="bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1">
+                      <span className="bg-[#FFFFFF] backdrop-blur-md px-2.5 py-1 rounded-md border border-[#E4DFD5] flex items-center gap-1">
                         <Sparkles size={11} className="text-amber-400" /> {intel.area_fachada_m2}
                       </span>
                     </div>
@@ -432,7 +432,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     {!readOnly && (
                       <button
                         onClick={() => setFachadaInputVisible(v => !v)}
-                        className="bg-slate-900/90 hover:bg-yellow-400 hover:text-slate-900 text-slate-300 text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-md border border-white/15 transition-all flex items-center gap-1 backdrop-blur-sm"
+                        className="bg-[#F8F4F0] hover:bg-[#FF4F00] hover:text-slate-900 text-[#36342E] text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-md border border-white/15 transition-all flex items-center gap-1 backdrop-blur-sm"
                       >
                         <ImageIcon size={9} /> Alterar Foto
                       </button>
@@ -447,9 +447,9 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="p-3 bg-slate-950 border-t border-white/10"
+                      className="p-3 bg-[#FFFEFB] border-t border-[#E4DFD5]"
                     >
-                      <label className="text-[9px] font-black text-yellow-400 uppercase tracking-widest block mb-1">
+                      <label className="text-[9px] font-black text-[#FF4F00] uppercase tracking-widest block mb-1">
                         URL da Foto da Fachada
                       </label>
                       <div className="flex gap-2">
@@ -458,11 +458,11 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                           value={fachadaUrl}
                           onChange={e => setFachadaUrl(e.target.value)}
                           placeholder="https://exemplo.com/fachada.jpg"
-                          className="flex-1 bg-slate-900 border border-white/10 text-white text-xs font-medium rounded-lg px-3 py-1.5 outline-none focus:border-yellow-400"
+                          className="flex-1 bg-[#F8F4F0] border border-[#E4DFD5] text-[#201515] text-xs font-medium rounded-lg px-3 py-1.5 outline-none focus:border-[#FF4F00]"
                         />
                         <button
                           onClick={handleApplyFachada}
-                          className="bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black px-3 py-1.5 rounded-lg text-[9px] uppercase tracking-widest transition-all"
+                          className="bg-[#FF4F00] hover:bg-[#E04400] text-slate-900 font-black px-3 py-1.5 rounded-lg text-[9px] uppercase tracking-widest transition-all"
                         >
                           Aplicar
                         </button>
@@ -483,7 +483,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       <h4 className="text-xs font-black text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
                         Lastro Oficial & Fonte Auditada pelo Obscura
                       </h4>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] text-[#605D52]">
                         {lead.pilar === 'A' ? 'Licitação Pública Oficial' : 'Edificação & Demanda Privada Verificada'}
                       </p>
                     </div>
@@ -505,15 +505,15 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs mt-3">
                   {/* CNPJ Auditado */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       CNPJ do Solicitante / Entidade
                     </span>
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono font-bold text-white text-xs">{intel.cnpj || 'Consultar no Dossiê'}</span>
+                      <span className="font-mono font-bold text-[#201515] text-xs">{intel.cnpj || 'Consultar no Dossiê'}</span>
                       <button
                         onClick={handleCopyCnpj}
-                        className="p-1 hover:bg-white/10 rounded text-slate-400 hover:text-yellow-400 transition-colors"
+                        className="p-1 hover:bg-[#F8F4F0] rounded text-[#605D52] hover:text-[#FF4F00] transition-colors"
                         title="Copiar CNPJ"
                       >
                         {copiedCnpj ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
@@ -522,8 +522,8 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Canal / Origem Documental */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       Origem Documental
                     </span>
                     <span className="font-bold text-cyan-300 text-[11px] truncate block" title={lead.source || 'Portal Oficial'}>
@@ -532,26 +532,26 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Responsável / Solicitante */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       Responsável Oficial
                     </span>
-                    <span className="font-bold text-white text-[11px] truncate block" title={lead.responsavel_nome || intel.solicitante_nome}>
+                    <span className="font-bold text-[#201515] text-[11px] truncate block" title={lead.responsavel_nome || intel.solicitante_nome}>
                       {lead.responsavel_nome || intel.solicitante_nome || 'Comissão de Obras / Gestão'}
                     </span>
                   </div>
                 </div>
 
                 {/* Justificativa / Objeto Real */}
-                <div className="mt-3 p-2.5 bg-slate-950/90 rounded-xl border border-white/5 text-[11px] text-slate-300 leading-relaxed">
-                  <span className="font-bold text-yellow-400">Objeto & Demanda Auditada: </span>
+                <div className="mt-3 p-2.5 bg-[#FFFFFF] rounded-xl border border-[#E4DFD5] text-[11px] text-[#36342E] leading-relaxed">
+                  <span className="font-bold text-[#FF4F00]">Objeto & Demanda Auditada: </span>
                   {lead.justification || lead.resumo_sinal || 'Pintura técnica e revitalização predial em conformidade com normas ABNT.'}
                 </div>
 
                 {/* BOTÃO ACIONAR HERMES — ARQUIVO DE OPORTUNIDADE */}
-                <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <Sparkles size={13} className="text-yellow-400" />
+                <div className="mt-3 pt-3 border-t border-[#E4DFD5] flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#605D52]">
+                    <Sparkles size={13} className="text-[#FF4F00]" />
                     <span>Análise Forense do Edital / Chamamento via <strong>Hermes + Obscura</strong></span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -566,13 +566,13 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     <button
                       onClick={handleDownloadOpportunityPdf}
                       disabled={downloadingOpportunityPdf}
-                      className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-yellow-400 border border-yellow-400/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                      className="px-3 py-2 rounded-xl bg-[#F8F4F0] hover:bg-[#F8F4F0] text-[#FF4F00] border border-[#FF4F00]/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
                       title="Baixar Dossiê Executivo da Oportunidade Comercial em PDF Oficial"
                     >
                       {downloadingOpportunityPdf ? (
-                        <Loader2 size={13} className="animate-spin text-yellow-400" />
+                        <Loader2 size={13} className="animate-spin text-[#FF4F00]" />
                       ) : (
-                        <Download size={13} className="text-yellow-400" />
+                        <Download size={13} className="text-[#FF4F00]" />
                       )}
                       <span>Baixar Dossiê da Oportunidade (PDF)</span>
                     </button>
@@ -597,15 +597,15 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mt-4 p-4 rounded-xl bg-slate-950/95 border border-amber-400/40 text-xs space-y-3.5"
+                    className="mt-4 p-4 rounded-xl bg-[#FFFEFB]/95 border border-amber-400/40 text-xs space-y-3.5"
                   >
                     {/* Header da Oportunidade */}
-                    <div className="flex items-center justify-between pb-2 border-b border-white/10 flex-wrap gap-2">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E4DFD5] flex-wrap gap-2">
                       <div>
                         <span className="text-[9px] font-black text-amber-400 uppercase tracking-widest block">
                           Caderno Técnico & Viabilidade Executiva
                         </span>
-                        <h5 className="text-sm font-black text-white">{opportunityData.titulo_oportunidade}</h5>
+                        <h5 className="text-sm font-black text-[#201515]">{opportunityData.titulo_oportunidade}</h5>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
@@ -615,18 +615,18 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                         }`}>
                           Parecer: {opportunityData.parecer_executivo_viabilidade?.recomendacao || "Sob Análise"}
                         </span>
-                        <span className="bg-yellow-400/20 text-yellow-300 text-[10px] font-mono px-2 py-0.5 rounded font-black border border-yellow-400/30">
+                        <span className="bg-[#FF4F00]/20 text-[#FF4F00] text-[10px] font-mono px-2 py-0.5 rounded font-black border border-[#FF4F00]/30">
                           Score: {opportunityData.parecer_executivo_viabilidade?.score_viabilidade || 90}/100
                         </span>
                       </div>
                     </div>
 
                     {/* Vigência e Prazos Críticos */}
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-white/5 space-y-1">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                    <div className="bg-[#F8F4F0] p-3 rounded-xl border border-[#E4DFD5] space-y-1">
+                      <span className="text-[10px] font-black text-[#605D52] uppercase tracking-wider block">
                         ⏱️ Vigência & Prazos Críticos do Chamamento
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#36342E] pt-1">
                         <div><strong>Status:</strong> <span className="text-emerald-400 font-bold">{opportunityData.vigencia_prazos?.status_vigencia}</span></div>
                         <div><strong>Envio de Propostas:</strong> {opportunityData.vigencia_prazos?.prazo_envio_propostas}</div>
                         <div><strong>Abertura de Lances:</strong> {opportunityData.vigencia_prazos?.abertura_sessao_lances}</div>
@@ -635,19 +635,19 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     </div>
 
                     {/* Condições de Habilitação & Mão de Obra CLT */}
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-white/5 space-y-2">
+                    <div className="bg-[#F8F4F0] p-3 rounded-xl border border-[#E4DFD5] space-y-2">
                       <span className="text-[10px] font-black text-amber-300 uppercase tracking-wider block">
                         👷 Exigências de Mão de Obra & Habilitação
                       </span>
-                      <div className="p-2.5 rounded-lg bg-slate-950/80 border border-amber-500/20 text-[11px]">
-                        <strong className="text-yellow-400 block mb-0.5">Exigência de Funcionário Registrado (CLT):</strong>
-                        <p className="text-slate-200">{opportunityData.condicoes_habilitacao?.exigencia_clt_mao_de_obra}</p>
-                        <p className="text-[10px] text-slate-400 mt-1 italic">{opportunityData.condicoes_habilitacao?.detalhes_trabalhistas}</p>
+                      <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-amber-500/20 text-[11px]">
+                        <strong className="text-[#FF4F00] block mb-0.5">Exigência de Funcionário Registrado (CLT):</strong>
+                        <p className="text-[#201515]">{opportunityData.condicoes_habilitacao?.exigencia_clt_mao_de_obra}</p>
+                        <p className="text-[10px] text-[#605D52] mt-1 italic">{opportunityData.condicoes_habilitacao?.detalhes_trabalhistas}</p>
                       </div>
 
                       <div className="space-y-1 text-[11px]">
-                        <strong className="text-slate-400 block text-[10px] uppercase">Qualificação Técnica & Certificações:</strong>
-                        <ul className="list-disc pl-4 space-y-0.5 text-slate-300 text-[10px]">
+                        <strong className="text-[#605D52] block text-[10px] uppercase">Qualificação Técnica & Certificações:</strong>
+                        <ul className="list-disc pl-4 space-y-0.5 text-[#36342E] text-[10px]">
                           {opportunityData.condicoes_habilitacao?.qualificacao_tecnica?.map((q: string, idx: number) => (
                             <li key={idx}>{q}</li>
                           ))}
@@ -656,21 +656,21 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     </div>
 
                     {/* Engenharia Financeira & Tributos a Pagar */}
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-white/5 space-y-2">
+                    <div className="bg-[#F8F4F0] p-3 rounded-xl border border-[#E4DFD5] space-y-2">
                       <span className="text-[10px] font-black text-blue-400 uppercase tracking-wider block">
                         💵 Como Vamos Receber & Estimativa de Impostos
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                        <div className="bg-slate-950/80 p-2 rounded-lg border border-white/5">
-                          <span className="text-[9px] text-slate-400 block">Forma de Pagamento:</span>
-                          <span className="text-slate-200 font-medium">{opportunityData.engenharia_financeira_tributos?.forma_pagamento}</span>
+                        <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                          <span className="text-[9px] text-[#605D52] block">Forma de Pagamento:</span>
+                          <span className="text-[#201515] font-medium">{opportunityData.engenharia_financeira_tributos?.forma_pagamento}</span>
                         </div>
-                        <div className="bg-slate-950/80 p-2 rounded-lg border border-white/5">
-                          <span className="text-[9px] text-slate-400 block">Carga Tributária Estimada:</span>
-                          <span className="text-yellow-400 font-bold">{opportunityData.engenharia_financeira_tributos?.estimativa_impostos?.aliquota_efetiva_estimada}</span>
+                        <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                          <span className="text-[9px] text-[#605D52] block">Carga Tributária Estimada:</span>
+                          <span className="text-[#FF4F00] font-bold">{opportunityData.engenharia_financeira_tributos?.estimativa_impostos?.aliquota_efetiva_estimada}</span>
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-300 space-y-0.5 bg-slate-950/50 p-2 rounded-lg">
+                      <div className="text-[10px] text-[#36342E] space-y-0.5 bg-[#FFFFFF] p-2 rounded-lg">
                         <div>• <strong>ISS:</strong> {opportunityData.engenharia_financeira_tributos?.estimativa_impostos?.iss_retencao}</div>
                         <div>• <strong>INSS (Mão de Obra):</strong> {opportunityData.engenharia_financeira_tributos?.estimativa_impostos?.inss_cessao_mao_obra}</div>
                         <div>• <strong>Regime Recomendado:</strong> {opportunityData.engenharia_financeira_tributos?.estimativa_impostos?.regime_tributario_recomendado}</div>
@@ -678,16 +678,16 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     </div>
 
                     {/* Como Vamos Executar (Equipamentos e Materiais) */}
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-white/5 space-y-1.5 text-[11px]">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                    <div className="bg-[#F8F4F0] p-3 rounded-xl border border-[#E4DFD5] space-y-1.5 text-[11px]">
+                      <span className="text-[10px] font-black text-[#605D52] uppercase tracking-wider block">
                         🏗️ Logística & Equipamentos de Execução
                       </span>
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-300 text-[10px]">
+                      <ul className="list-disc pl-4 space-y-0.5 text-[#36342E] text-[10px]">
                         {opportunityData.plano_execucao_logistica?.equipamentos_obrigatorios?.map((eq: string, idx: number) => (
                           <li key={idx}>{eq}</li>
                         ))}
                       </ul>
-                      <div className="pt-1 text-[10px] text-slate-400">
+                      <div className="pt-1 text-[10px] text-[#605D52]">
                         <strong>Materiais & Tintas:</strong> {opportunityData.plano_execucao_logistica?.especificacao_materiais}
                       </div>
                     </div>
@@ -702,26 +702,26 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
               </div>
 
               {/* ── 2.5 DADOS DA COTAÇÃO & SOLICITANTE DO PEDIDO (TEMPO DE VIDA DA DEMANDA) ── */}
-              <div className="bg-gradient-to-br from-yellow-950/40 via-slate-900/80 to-slate-950 border-2 border-yellow-400/40 rounded-2xl p-4 relative overflow-hidden shadow-xl shadow-yellow-950/20">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-400/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="bg-gradient-to-br from-yellow-950/40 via-slate-900/80 to-slate-950 border-2 border-[#FF4F00]/40 rounded-2xl p-4 relative overflow-hidden shadow-xl shadow-yellow-950/20">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-[#FF4F00]/10 rounded-full blur-2xl pointer-events-none" />
 
                 {/* Header com Status e Tempo Restante */}
                 <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-yellow-400/20 border border-yellow-400/40 flex items-center justify-center text-yellow-400 shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-[#FF4F00]/20 border border-[#FF4F00]/40 flex items-center justify-center text-[#FF4F00] shrink-0">
                       <Clock size={16} className="animate-pulse" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-[11px] font-black text-yellow-400 uppercase tracking-widest">
+                        <h4 className="text-[11px] font-black text-[#FF4F00] uppercase tracking-widest">
                           Dados da Cotação & Solicitante Oficial
                         </h4>
                         <span className="bg-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-emerald-500/30">
                           {intel.status_cotacao}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-300 font-medium">
-                        Canal / Origem: <span className="font-bold text-white">{intel.canal_pedido}</span>
+                      <p className="text-[11px] text-[#36342E] font-medium">
+                        Canal / Origem: <span className="font-bold text-[#201515]">{intel.canal_pedido}</span>
                       </p>
                     </div>
                   </div>
@@ -729,8 +729,8 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   {/* Badge Tempo Restante */}
                   <div className="bg-amber-500/20 border border-amber-400/40 px-3 py-1.5 rounded-xl text-right">
                     <div className="text-[9px] font-black uppercase text-amber-300 tracking-wider">Janela de Cotação</div>
-                    <div className="text-xs font-black text-white flex items-center gap-1 justify-end">
-                      <Clock size={12} className="text-yellow-400" />
+                    <div className="text-xs font-black text-[#201515] flex items-center gap-1 justify-end">
+                      <Clock size={12} className="text-[#FF4F00]" />
                       Restam {intel.dias_restantes} dias ({intel.prazo_limite})
                     </div>
                   </div>
@@ -739,24 +739,24 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                 {/* Grid com Solicitante, Data do Pedido, Prazo e Contato */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs mb-3">
                   {/* Solicitante Oficial */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5] space-y-0.5">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block">
                       👤 Solicitante do Orçamento
                     </span>
-                    <div className="font-bold text-white text-xs truncate" title={intel.solicitante_nome}>
+                    <div className="font-bold text-[#201515] text-xs truncate" title={intel.solicitante_nome}>
                       {intel.solicitante_nome}
                     </div>
-                    <div className="text-[10px] text-yellow-400 font-semibold truncate" title={intel.solicitante_cargo}>
+                    <div className="text-[10px] text-[#FF4F00] font-semibold truncate" title={intel.solicitante_cargo}>
                       {intel.solicitante_cargo}
                     </div>
                   </div>
 
                   {/* Data do Pedido e Frescor */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5] space-y-0.5">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block">
                       📅 Data e Horário do Pedido
                     </span>
-                    <div className="font-bold text-white text-xs">
+                    <div className="font-bold text-[#201515] text-xs">
                       {intel.data_pedido}
                     </div>
                     <div className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
@@ -765,38 +765,38 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Telefone / Ramal do Solicitante */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5] space-y-0.5">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block">
                       📞 Contato Direto do Solicitante
                     </span>
-                    <div className="font-bold text-white text-xs font-mono">
+                    <div className="font-bold text-[#201515] text-xs font-mono">
                       {intel.solicitante_contato}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[10px] text-[#605D52]">
                       Canal para envio de orçamento
                     </div>
                   </div>
 
                   {/* Prazo Limite para Entrega da Proposta */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5] space-y-0.5">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block">
                       ⏱️ Prazo Limite para Envio
                     </span>
                     <div className="font-bold text-rose-400 text-xs flex items-center gap-1">
                       Até {intel.prazo_limite}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[10px] text-[#605D52]">
                       Encerramento da fase de 3 propostas
                     </div>
                   </div>
                 </div>
 
                 {/* Alerta de Urgência & Decisão na Assembleia */}
-                <div className="bg-yellow-400/10 border border-yellow-400/20 rounded-xl p-2.5 text-xs text-yellow-200/90 leading-relaxed">
-                  <div className="font-black text-yellow-400 uppercase text-[10px] tracking-wider mb-1 flex items-center gap-1">
-                    <AlertTriangle size={12} className="text-yellow-400" /> Motivo de Urgência & Decisão do Condomínio:
+                <div className="bg-[#FF4F00]/10 border border-[#FF4F00]/25 rounded-xl p-2.5 text-xs text-yellow-200/90 leading-relaxed">
+                  <div className="font-black text-[#FF4F00] uppercase text-[10px] tracking-wider mb-1 flex items-center gap-1">
+                    <AlertTriangle size={12} className="text-[#FF4F00]" /> Motivo de Urgência & Decisão do Condomínio:
                   </div>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="text-[11px] text-[#36342E]">
                     {intel.motivo_urgencia}
                   </p>
                 </div>
@@ -815,7 +815,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       <h4 className="text-[10px] font-black text-amber-300 uppercase tracking-widest">
                         Lei de Fachadas & ABNT NBR 5674
                       </h4>
-                      <p className="text-[11px] font-bold text-white">
+                      <p className="text-[11px] font-bold text-[#201515]">
                         Ciclo Quinquenal Obrigatório de Repintura
                       </p>
                     </div>
@@ -825,39 +825,39 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </span>
                 </div>
 
-                <div className="bg-slate-950/80 rounded-xl p-3 border border-white/5 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-slate-400">
+                <div className="bg-[#FFFFFF] rounded-xl p-3 border border-[#E4DFD5] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#605D52]">
                     <span>Tempo de Existência / Fundação:</span>
-                    <span className="font-black text-white">{intel.idade} anos ({intel.fundacao})</span>
+                    <span className="font-black text-[#201515]">{intel.idade} anos ({intel.fundacao})</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-400">
+                  <div className="flex items-center justify-between text-[#605D52]">
                     <span>Conformidade Técnica:</span>
                     <span className="font-bold text-amber-400">Renovação Técnica Exigida por Norma</span>
                   </div>
-                  <div className="pt-1.5 border-t border-white/5 text-slate-300 text-[11px] leading-relaxed">
-                    <span className="font-bold text-yellow-400">🎯 Argumento de Fechamento com o Síndico: </span>
+                  <div className="pt-1.5 border-t border-[#E4DFD5] text-[#36342E] text-[11px] leading-relaxed">
+                    <span className="font-bold text-[#FF4F00]">🎯 Argumento de Fechamento com o Síndico: </span>
                     {intel.gatilho_venda}
                   </div>
                 </div>
               </div>
 
               {/* ── 4. DADOS CADASTRAIS & CANAIS DIGITAIS OFICIAIS ── */}
-              <div className="bg-slate-900/60 rounded-2xl p-4 border border-white/10 space-y-3">
-                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
-                  <Building2 size={12} className="text-yellow-400" /> Dados Cadastrais & Contatos Oficiais
+              <div className="bg-[#F8F4F0] rounded-2xl p-4 border border-[#E4DFD5] space-y-3">
+                <h4 className="text-[10px] font-black text-[#605D52] uppercase tracking-[0.2em] flex items-center gap-1.5">
+                  <Building2 size={12} className="text-[#FF4F00]" /> Dados Cadastrais & Contatos Oficiais
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {/* CNPJ */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       CNPJ da Edificação
                     </span>
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono font-bold text-white text-xs">{intel.cnpj}</span>
+                      <span className="font-mono font-bold text-[#201515] text-xs">{intel.cnpj}</span>
                       <button
                         onClick={handleCopyCnpj}
-                        className="p-1 hover:bg-white/10 rounded text-slate-400 hover:text-yellow-400 transition-colors"
+                        className="p-1 hover:bg-[#F8F4F0] rounded text-[#605D52] hover:text-[#FF4F00] transition-colors"
                         title="Copiar CNPJ"
                       >
                         {copiedCnpj ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
@@ -866,18 +866,18 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Síndico / Gestão */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       Síndico / Responsável
                     </span>
-                    <span className="font-bold text-white text-[11px] truncate block" title={intel.sindico}>
+                    <span className="font-bold text-[#201515] text-[11px] truncate block" title={intel.sindico}>
                       {intel.sindico}
                     </span>
                   </div>
 
                   {/* Website Oficial */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       Website Oficial
                     </span>
                     {intel.website ? (
@@ -885,7 +885,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                         href={intel.website}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-bold text-yellow-400 hover:underline flex items-center gap-1 text-[11px] truncate"
+                        className="font-bold text-[#FF4F00] hover:underline flex items-center gap-1 text-[11px] truncate"
                         title={intel.website}
                       >
                         <Globe size={11} className="shrink-0" />
@@ -898,8 +898,8 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {/* Redes Sociais */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-white/5">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E4DFD5]">
+                    <span className="text-[9px] font-black text-[#605D52] uppercase tracking-wider block mb-0.5">
                       Rede Social Oficial
                     </span>
                     {intel.social ? (
@@ -907,7 +907,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                         href={intel.social}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-bold text-yellow-400 hover:underline flex items-center gap-1 text-[11px] truncate"
+                        className="font-bold text-[#FF4F00] hover:underline flex items-center gap-1 text-[11px] truncate"
                         title={intel.social}
                       >
                         <ExternalLink size={11} className="shrink-0" />
@@ -926,22 +926,22 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       <span className="text-[10px] font-black uppercase text-blue-400 tracking-wider flex items-center gap-1.5">
                         <Building2 size={12} className="text-blue-400" /> Escritório da Administradora (Mesa de Cotações)
                       </span>
-                      <span className="text-[9px] font-bold text-slate-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+                      <span className="text-[9px] font-bold text-[#605D52] bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
                         Canal Direto de Propostas
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className="bg-slate-950/70 p-2 rounded-lg border border-white/5">
-                        <span className="text-[9px] text-slate-400 block">Administradora Responsável:</span>
-                        <span className="font-bold text-white text-[11px] block">{intel.administradora_nome}</span>
+                      <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                        <span className="text-[9px] text-[#605D52] block">Administradora Responsável:</span>
+                        <span className="font-bold text-[#201515] text-[11px] block">{intel.administradora_nome}</span>
                       </div>
-                      <div className="bg-slate-950/70 p-2 rounded-lg border border-white/5">
-                        <span className="text-[9px] text-slate-400 block">Telefone Fixo do Escritório:</span>
-                        <span className="font-bold text-yellow-400 text-[11px] font-mono block">{intel.administradora_telefone}</span>
+                      <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                        <span className="text-[9px] text-[#605D52] block">Telefone Fixo do Escritório:</span>
+                        <span className="font-bold text-[#FF4F00] text-[11px] font-mono block">{intel.administradora_telefone}</span>
                       </div>
-                      <div className="bg-slate-950/70 p-2 rounded-lg border border-white/5">
-                        <span className="text-[9px] text-slate-400 block">WhatsApp Mesa de Fornecedores:</span>
+                      <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                        <span className="text-[9px] text-[#605D52] block">WhatsApp Mesa de Fornecedores:</span>
                         <a 
                           href={`https://wa.me/55${(intel.administradora_whatsapp || '').replace(/\D/g, '')}`}
                           target="_blank"
@@ -951,8 +951,8 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                           <Phone size={10} /> {intel.administradora_whatsapp}
                         </a>
                       </div>
-                      <div className="bg-slate-950/70 p-2 rounded-lg border border-white/5">
-                        <span className="text-[9px] text-slate-400 block">E-mail Dpto. Obras/Cotações:</span>
+                      <div className="bg-[#FFFFFF] p-2 rounded-lg border border-[#E4DFD5]">
+                        <span className="text-[9px] text-[#605D52] block">E-mail Dpto. Obras/Cotações:</span>
                         <a 
                           href={`mailto:${intel.administradora_email}?subject=Proposta%20ProspectOne%20-%20${encodeURIComponent(lead.name)}`}
                           className="font-bold text-sky-400 text-[11px] truncate flex items-center gap-1 hover:underline"
@@ -976,7 +976,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                       <Phone size={13} className="fill-slate-950" /> WhatsApp Direto
                     </a>
                   ) : (
-                    <button disabled className="bg-slate-800 text-slate-500 font-bold py-2.5 px-3 rounded-xl text-xs uppercase opacity-50 cursor-not-allowed">
+                    <button disabled className="bg-[#F8F4F0] text-[#605D52] font-bold py-2.5 px-3 rounded-xl text-xs uppercase opacity-50 cursor-not-allowed">
                       Sem WhatsApp
                     </button>
                   )}
@@ -984,12 +984,12 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   {lead.email && lead.email !== "N/D" ? (
                     <a
                       href={`mailto:${lead.email}`}
-                      className="bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-black py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all text-xs uppercase tracking-wider hover:scale-[1.02]"
+                      className="bg-[#F8F4F0] hover:bg-slate-700 border border-[#E4DFD5] text-[#201515] font-black py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all text-xs uppercase tracking-wider hover:scale-[1.02]"
                     >
-                      <Mail size={13} className="text-yellow-400" /> Enviar Proposta
+                      <Mail size={13} className="text-[#FF4F00]" /> Enviar Proposta
                     </a>
                   ) : (
-                    <button disabled className="bg-slate-800 text-slate-500 font-bold py-2.5 px-3 rounded-xl text-xs uppercase opacity-50 cursor-not-allowed">
+                    <button disabled className="bg-[#F8F4F0] text-[#605D52] font-bold py-2.5 px-3 rounded-xl text-xs uppercase opacity-50 cursor-not-allowed">
                       Sem E-mail
                     </button>
                   )}
@@ -1009,22 +1009,22 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
               </div>
 
               {/* ── 5. ESCOPO TÉCNICO DE ENGENHARIA & ESTIMATIVA COMERCIAL ── */}
-              <div className="bg-slate-900/60 rounded-2xl p-4 border border-white/10 space-y-2">
+              <div className="bg-[#F8F4F0] rounded-2xl p-4 border border-[#E4DFD5] space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
-                    <Briefcase size={12} className="text-yellow-400" /> Escopo Técnico & Estimativa
+                  <h4 className="text-[10px] font-black text-[#605D52] uppercase tracking-[0.2em] flex items-center gap-1.5">
+                    <Briefcase size={12} className="text-[#FF4F00]" /> Escopo Técnico & Estimativa
                   </h4>
                   <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-black px-2 py-0.5 rounded border border-emerald-500/30">
                     Ticket: {intel.ticket_estimado}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed font-medium bg-slate-950/70 p-3 rounded-xl border border-white/5">
+                <p className="text-xs text-[#36342E] leading-relaxed font-medium bg-[#FFFFFF] p-3 rounded-xl border border-[#E4DFD5]">
                   {intel.escopo_tecnico}
                 </p>
 
                 {lead.resumo_sinal && !lead.resumo_sinal.includes(intel.escopo_tecnico) && (
-                  <p className="text-[11px] text-slate-400 italic bg-slate-950/40 p-2.5 rounded-lg border border-white/5">
+                  <p className="text-[11px] text-[#605D52] italic bg-[#FFFFFF] p-2.5 rounded-lg border border-[#E4DFD5]">
                     📝 Informações Adicionais: {lead.resumo_sinal}
                   </p>
                 )}
@@ -1038,24 +1038,24 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
             <div className={`flex-1 flex flex-col gap-4 justify-between md:overflow-y-auto md:max-h-full pr-1 scrollbar-thin ${readOnly ? "pt-10 md:pt-4" : "pt-6 md:pt-0"}`}>
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-tight mb-1">
+                  <h3 className="text-base sm:text-lg font-black text-[#201515] uppercase tracking-tight mb-1">
                     Gestão Comercial ProspectOne
                   </h3>
-                  <p className="text-xs text-slate-400 font-medium">
+                  <p className="text-xs text-[#605D52] font-medium">
                     Atualize a evolução da negociação deste lead comissionado.
                   </p>
                 </div>
 
                 {/* Status da Abordagem */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                    <Star size={11} className="text-yellow-400" /> Status da Negociação
+                  <label className="text-[10px] font-black text-[#605D52] uppercase tracking-widest flex items-center gap-1">
+                    <Star size={11} className="text-[#FF4F00]" /> Status da Negociação
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                     disabled={readOnly}
-                    className="w-full bg-slate-950 border border-white/10 rounded-xl p-3 text-sm font-bold text-white focus:outline-none focus:border-yellow-400 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-[#FFFEFB] border border-[#E4DFD5] rounded-xl p-3 text-sm font-bold text-[#201515] focus:outline-none focus:border-[#FF4F00] appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value="Aguardando Abordagem">🟡 Aguardando Abordagem</option>
                     <option value="Contato Iniciado">🔵 Contato Iniciado (WhatsApp/Ligação)</option>
@@ -1080,7 +1080,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                             v4.0.0-PRO
                           </span>
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-[#605D52]">
                           Cruzamento ABNT NBR 5674, NR-35 e Código Civil
                         </p>
                       </div>
@@ -1105,29 +1105,29 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                   </div>
 
                   {vikingResult && (
-                    <div className="bg-slate-950/90 rounded-xl p-3 border border-indigo-500/20 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-[10px] text-indigo-300 border-b border-white/5 pb-1.5">
+                    <div className="bg-[#FFFFFF] rounded-xl p-3 border border-indigo-500/20 space-y-2 text-xs">
+                      <div className="flex items-center justify-between text-[10px] text-indigo-300 border-b border-[#E4DFD5] pb-1.5">
                         <span className="font-mono flex items-center gap-1 text-[9px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                           viking://resources/condos/{intel.key} (L1)
                         </span>
                         <button
                           onClick={handleCopyViking}
-                          className="hover:text-yellow-400 flex items-center gap-1 font-bold text-[9px] uppercase tracking-wider transition-colors cursor-pointer"
+                          className="hover:text-[#FF4F00] flex items-center gap-1 font-bold text-[9px] uppercase tracking-wider transition-colors cursor-pointer"
                         >
                           {vikingCopied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
                           <span>{vikingCopied ? "Copiado!" : "Copiar Parecer"}</span>
                         </button>
                       </div>
 
-                      <div className="text-slate-300 text-[11px] leading-relaxed max-h-48 overflow-y-auto pr-1 scrollbar-thin whitespace-pre-line font-medium">
+                      <div className="text-[#36342E] text-[11px] leading-relaxed max-h-48 overflow-y-auto pr-1 scrollbar-thin whitespace-pre-line font-medium">
                         {vikingResult.answer}
                       </div>
 
                       {vikingResult.citations && (
-                        <div className="pt-1.5 border-t border-white/5 flex flex-wrap gap-1">
+                        <div className="pt-1.5 border-t border-[#E4DFD5] flex flex-wrap gap-1">
                           {vikingResult.citations.map((cit: any, idx: number) => (
-                            <span key={idx} className="text-[8px] font-mono bg-slate-900 border border-white/10 text-slate-400 px-1.5 py-0.5 rounded">
+                            <span key={idx} className="text-[8px] font-mono bg-[#F8F4F0] border border-[#E4DFD5] text-[#605D52] px-1.5 py-0.5 rounded">
                               {cit.uri}
                             </span>
                           ))}
@@ -1139,8 +1139,8 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
 
                 {/* Bloco de Notas Pessoais */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <ScrollText size={11} className="text-yellow-400" /> Anotações do Contato & Vistoria
+                  <label className="text-[10px] font-black text-[#605D52] uppercase tracking-widest flex items-center gap-1.5">
+                    <ScrollText size={11} className="text-[#FF4F00]" /> Anotações do Contato & Vistoria
                   </label>
                   <textarea
                     value={notes}
@@ -1148,12 +1148,12 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
                     disabled={readOnly}
                     placeholder={readOnly ? "Sem notas." : "Ex: Síndico solicitou proposta com 2 marcas de tinta; próxima assembleia dia 15..."}
                     rows={3}
-                    className="w-full bg-slate-950 border border-white/10 focus:border-yellow-400 rounded-xl p-3 text-xs text-white outline-none placeholder-slate-600 transition-colors resize-none font-medium leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full bg-[#FFFEFB] border border-[#E4DFD5] focus:border-[#FF4F00] rounded-xl p-3 text-xs text-[#201515] outline-none placeholder-slate-600 transition-colors resize-none font-medium leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
 
                 {/* Bate-Papo Interno do Lead */}
-                <div className="bg-slate-900/60 border border-white/10 rounded-2xl overflow-hidden min-h-[240px] lg:min-h-[290px]">
+                <div className="bg-[#F8F4F0] border border-[#E4DFD5] rounded-2xl overflow-hidden min-h-[240px] lg:min-h-[290px]">
                   <ChatPanel
                     leadId={leadId}
                     currentUser={currentUser || { id: 0, name: "", role: "" }}
@@ -1163,15 +1163,15 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
 
                 {/* Agendamento de Retorno */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <Clock size={11} className="text-yellow-400" /> Agendar Próximo Retorno
+                  <label className="text-[10px] font-black text-[#605D52] uppercase tracking-widest flex items-center gap-1.5">
+                    <Clock size={11} className="text-[#FF4F00]" /> Agendar Próximo Retorno
                   </label>
                   <input
                     type="datetime-local"
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
                     disabled={readOnly}
-                    className="w-full bg-slate-950 border border-white/10 focus:border-yellow-400 rounded-xl p-3 text-xs font-bold text-white outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-[#FFFEFB] border border-[#E4DFD5] focus:border-[#FF4F00] rounded-xl p-3 text-xs font-bold text-[#201515] outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -1180,7 +1180,7 @@ export default function LeadDetailModal({ lead, isOpen, onClose, onSave, readOnl
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="w-full bg-yellow-400 hover:bg-yellow-300 disabled:bg-slate-800 disabled:text-slate-600 text-slate-900 font-black py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] shadow-lg shadow-yellow-400/10 mt-3"
+                className="w-full bg-[#FF4F00] hover:bg-[#E04400] disabled:bg-[#F8F4F0] disabled:text-slate-600 text-slate-900 font-black py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] shadow-lg shadow-yellow-400/10 mt-3"
               >
                 {saving ? (
                   <>

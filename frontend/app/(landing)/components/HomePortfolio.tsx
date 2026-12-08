@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
@@ -301,10 +301,10 @@ export default function HomePortfolio() {
         
         {/* Header Block */}
         <div className="max-w-3xl mb-16 lg:mb-20">
-          <span className="text-xs font-black text-otto-yellow uppercase tracking-[0.2em] block mb-3">
+          <span className="text-xs font-semibold text-otto-yellow uppercase tracking-[0.2em] block mb-3">
             Portfolio de Autoridade
           </span>
-          <h2 className="text-4xl lg:text-6xl font-black tracking-tight leading-none uppercase">
+          <h2 className="text-4xl lg:text-6xl font-semibold tracking-tight leading-none uppercase">
             grandes <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-otto-yellow">obras</span> realizadas
           </h2>
           <p className="text-sm lg:text-base text-slate-300 font-light mt-4 leading-relaxed">
@@ -318,40 +318,40 @@ export default function HomePortfolio() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setActiveCategory("all")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-medium tracking-wide uppercase transition-all ${
                 activeCategory === "all"
                   ? "bg-otto-yellow text-otto-blue shadow-[0_0_15px_rgba(250,204,21,0.2)]"
-                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10"
+                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-elevated/10"
               }`}
             >
               Ver Todas
             </button>
             <button
               onClick={() => setActiveCategory("condo")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-medium tracking-wide uppercase transition-all ${
                 activeCategory === "condo"
                   ? "bg-otto-yellow text-otto-blue shadow-[0_0_15px_rgba(250,204,21,0.2)]"
-                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10"
+                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-elevated/10"
               }`}
             >
               Condomínios
             </button>
             <button
               onClick={() => setActiveCategory("commercial")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-medium tracking-wide uppercase transition-all ${
                 activeCategory === "commercial"
                   ? "bg-otto-yellow text-otto-blue shadow-[0_0_15px_rgba(250,204,21,0.2)]"
-                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10"
+                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-elevated/10"
               }`}
             >
               Shoppings & Corporativos
             </button>
             <button
               onClick={() => setActiveCategory("industrial")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-medium tracking-wide uppercase transition-all ${
                 activeCategory === "industrial"
                   ? "bg-otto-yellow text-otto-blue shadow-[0_0_15px_rgba(250,204,21,0.2)]"
-                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10"
+                  : "bg-white/5 text-slate-300 border border-white/10 hover:bg-elevated/10"
               }`}
             >
               Galpões & Indústrias
@@ -391,7 +391,7 @@ export default function HomePortfolio() {
                 />
                 
                 {/* Overlay Badge for Size */}
-                <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-lg border border-white/10 text-[10px] font-black tracking-wider uppercase text-otto-yellow flex items-center gap-1 shadow-2xl">
+                <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-lg border border-white/10 text-[10px] font-semibold tracking-wider uppercase text-otto-yellow flex items-center gap-1 shadow-2xl">
                   <Scale size={10} />
                   {project.size}
                 </div>
@@ -400,7 +400,7 @@ export default function HomePortfolio() {
               {/* Text content block */}
               <div className="p-6 flex flex-col justify-between flex-1">
                 <div>
-                  <h3 className="text-lg lg:text-xl font-bold text-white group-hover:text-otto-yellow transition-colors line-clamp-1 flex items-center justify-between gap-2">
+                  <h3 className="text-lg lg:text-xl font-medium text-white group-hover:text-otto-yellow transition-colors line-clamp-1 flex items-center justify-between gap-2">
                     {project.client}
                     <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity text-otto-yellow shrink-0" />
                   </h3>
@@ -416,7 +416,7 @@ export default function HomePortfolio() {
                   </p>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-[9px] font-bold tracking-widest uppercase text-otto-yellow">
+                <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-[9px] font-medium tracking-widest uppercase text-otto-yellow">
                   <span>Visualizar Detalhes</span>
                   <span className="text-white/30">{project.id}</span>
                 </div>
@@ -429,7 +429,7 @@ export default function HomePortfolio() {
         {filteredProjects.length === 0 && (
           <div className="w-full text-center py-20 bg-slate-900/10 rounded-3xl border border-dashed border-white/10 flex flex-col items-center justify-center p-8">
             <SlidersHorizontal size={36} className="text-slate-500 mb-4 animate-pulse" />
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider">Nenhum projeto encontrado</h4>
+            <h4 className="text-sm font-medium text-white uppercase tracking-wider">Nenhum projeto encontrado</h4>
             <p className="text-xs text-slate-400 mt-1 max-w-xs font-light">
               Tente redefinir seu termo de busca ou navegar por outras abas de especialidade.
             </p>
@@ -441,7 +441,7 @@ export default function HomePortfolio() {
           <div className="mt-16 text-center">
             <button
               onClick={() => setVisibleCount((prev) => prev + 6)}
-              className="group relative px-8 py-3.5 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-bold tracking-widest uppercase transition-all duration-300 active:scale-95 hover:border-cyan-500/50 hover:shadow-[0_0_20px_rgba(6,182,212,0.15)] inline-flex items-center gap-2"
+              className="group relative px-8 py-3.5 rounded-full bg-white/5 hover:bg-elevated/10 text-white border border-white/10 text-xs font-medium tracking-widest uppercase transition-all duration-300 active:scale-95 hover:border-cyan-500/50 hover:shadow-[0_0_20px_rgba(6,182,212,0.15)] inline-flex items-center gap-2"
             >
               Carregar Mais Casos
               <span className="text-otto-yellow transition-transform group-hover:translate-y-0.5">↓</span>
@@ -479,28 +479,28 @@ export default function HomePortfolio() {
             {/* Right Column: Detailed copy info */}
             <div className="p-8 lg:p-10 flex flex-col justify-between flex-1 overflow-y-auto">
               <div>
-                <span className="text-[10px] font-black text-otto-yellow uppercase tracking-[0.25em] block mb-2">
+                <span className="text-[10px] font-semibold text-otto-yellow uppercase tracking-[0.25em] block mb-2">
                   Caso Real de Sucesso
                 </span>
-                <h3 className="text-2xl lg:text-3xl font-black text-white tracking-tight leading-tight">
+                <h3 className="text-2xl lg:text-3xl font-semibold text-white tracking-tight leading-tight">
                   {selectedProject.client}
                 </h3>
                 
                 {/* Specific metrics badge in modal */}
                 <div className="flex items-center gap-6 mt-6 pb-6 border-b border-white/5">
                   <div>
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest block">Área Coberta</span>
-                    <span className="text-xl font-black text-otto-yellow block mt-0.5">{selectedProject.size}</span>
+                    <span className="text-[9px] text-slate-400 font-medium uppercase tracking-widest block">Área Coberta</span>
+                    <span className="text-xl font-semibold text-otto-yellow block mt-0.5">{selectedProject.size}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest block">Código Obra</span>
-                    <span className="text-xl font-black text-white block mt-0.5">{selectedProject.id}</span>
+                    <span className="text-[9px] text-slate-400 font-medium uppercase tracking-widest block">Código Obra</span>
+                    <span className="text-xl font-semibold text-white block mt-0.5">{selectedProject.id}</span>
                   </div>
                 </div>
 
                 <div className="space-y-4 mt-6">
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Endereço da Obra</span>
+                    <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider block">Endereço da Obra</span>
                     <p className="text-xs text-white/95 mt-1 leading-relaxed font-light flex items-center gap-1.5">
                       <MapPin size={12} className="text-otto-yellow shrink-0" />
                       {selectedProject.location}
@@ -508,7 +508,7 @@ export default function HomePortfolio() {
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Descrição do Escopo</span>
+                    <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider block">Descrição do Escopo</span>
                     <p className="text-xs lg:text-sm text-slate-300 mt-1 leading-relaxed font-light">
                       {selectedProject.description}
                     </p>
@@ -521,13 +521,13 @@ export default function HomePortfolio() {
                 <a
                   href="#orcamento"
                   onClick={() => setSelectedProject(null)}
-                  className="px-6 py-3 rounded-full bg-otto-yellow hover:bg-otto-yellow/90 text-otto-blue font-black text-xs text-center transition-all duration-300"
+                  className="px-6 py-3 rounded-full bg-otto-yellow hover:bg-otto-yellow/90 text-otto-blue font-semibold text-xs text-center transition-all duration-300"
                 >
                   Solicitar Vistoria Grátis
                 </a>
                 <button
                   onClick={() => setSelectedProject(null)}
-                  className="px-6 py-3 rounded-full bg-white/5 hover:bg-white/10 text-white font-black text-xs border border-white/10 text-center transition-all"
+                  className="px-6 py-3 rounded-full bg-white/5 hover:bg-elevated/10 text-white font-semibold text-xs border border-white/10 text-center transition-all"
                 >
                   Fechar Visualização
                 </button>

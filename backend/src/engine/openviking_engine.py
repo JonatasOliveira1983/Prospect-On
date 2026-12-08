@@ -132,6 +132,19 @@ class OpenVikingEngine:
                 }
             }
         }
+        self.normas["lei-14133"] = {
+            "id": "lei-14133",
+            "title": "Lei nº 14.133/2021 — Nova Lei de Licitações e Contratos Administrativos",
+            "l0": "Regula licitações públicas no Brasil. Define prazos de esclarecimento/impugnação (3 dias úteis, Art. 164), recurso (3 dias úteis, Art. 165) e habilitação (Arts. 62-70).",
+            "l1": {
+                "esclarecimento_e_impugnacao": "Art. 164: qualquer pessoa é parte legítima para impugnar edital ou solicitar esclarecimento até 3 dias úteis antes da data de abertura do certame.",
+                "recurso_administrativo": "Art. 165, I: prazo de 3 dias úteis contado da intimação ou lavratura da ata para razões recursais.",
+                "habilitacao_e_competitividade": "Arts. 9º e 62-70: vedadas exigências restritivas sem justificativa técnica; habilitação jurídica, técnica, fiscal/social/trabalhista e econômico-financeira.",
+            },
+            "l2": {
+                "texto_completo": "A Lei nº 14.133/2021 rege o PNCP (Art. 174), o Pregão Eletrônico (Art. 28, I), a Dispensa (Art. 75), a Inexigibilidade (Art. 74), os pedidos de esclarecimento e impugnação (Art. 164), os recursos administrativos (Art. 165) e a reabertura de prazo quando houver alteração que afete a formulação das propostas (Art. 55, § 1º)."
+            },
+        }
 
     def ls(self, path: str = "viking://") -> List[str]:
         """Lista nós virtuais no sistema de arquivos viking://."""
@@ -170,8 +183,8 @@ class OpenVikingEngine:
                     "memories": os.listdir(self.memories_dir)
                 },
                 "system": {
-                    "version": "5.0.0-PRO",
-                    "engine": "OpenViking Context Engine + VikingRAG + MCP Server"
+                    "version": "7.1.0-CLOUD",
+                    "engine": "OpenViking Context Engine + VikingRAG + MCP Server + ConLicitação Parity"
                 }
             }
         }

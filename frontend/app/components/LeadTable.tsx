@@ -56,7 +56,7 @@ interface Lead {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  'Negócio Fechado':   'bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.6)]',
+  'Negócio Fechado':   'bg-[#FF4F00] shadow-[0_0_8px_rgba(250,204,21,0.6)]',
   'Reunião Agendada':  'bg-yellow-300 animate-pulse',
   'Proposta Enviada':  'bg-slate-300',
   'Contato Iniciado':  'bg-blue-400',
@@ -130,11 +130,11 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
   if (leads.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-white/5 flex items-center justify-center">
+        <div className="w-16 h-16 rounded-2xl bg-[#F8F4F0] border border-[#E4DFD5] flex items-center justify-center">
           <Star size={28} className="text-slate-600" />
         </div>
-        <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">Nenhum lead no radar ainda</p>
-        <p className="text-slate-600 text-xs max-w-xs">Configure os 3 parâmetros acima e clique em <strong className="text-yellow-400">Iniciar Sniper 4 Fases</strong> para começar a capturar leads.</p>
+        <p className="text-[#605D52] font-bold uppercase tracking-widest text-xs">Nenhum lead no radar ainda</p>
+        <p className="text-slate-600 text-xs max-w-xs">Configure os 3 parâmetros acima e clique em <strong className="text-[#FF4F00]">Iniciar Sniper 4 Fases</strong> para começar a capturar leads.</p>
       </div>
     );
   }
@@ -152,12 +152,12 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
-              className="bg-slate-950/40 backdrop-blur-xl border border-white/5 hover:border-yellow-400/20 rounded-2xl p-4 flex flex-col gap-3 relative overflow-hidden cursor-pointer"
+              className="bg-[#FFFFFF] backdrop-blur-xl border border-[#E4DFD5] hover:border-[#FF4F00]/25 rounded-2xl p-4 flex flex-col gap-3 relative overflow-hidden cursor-pointer"
               onClick={() => setInspectingLead(lead)}
             >
               <div className="flex justify-between items-start gap-3">
                 <div className="flex gap-3 flex-1">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-800 border border-slate-700 shrink-0">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#F8F4F0] border border-slate-700 shrink-0">
                     <img 
                       src={resolveLeadImageUrl(lead.vision_image_url)} 
                       className="w-full h-full object-cover" 
@@ -169,7 +169,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                      <span className="text-yellow-400 font-black text-[9px] uppercase tracking-widest">{lead.source || 'SNIPER TURBO'}</span>
+                      <span className="text-[#FF4F00] font-black text-[9px] uppercase tracking-widest">{lead.source || 'SNIPER TURBO'}</span>
                       
                       {/* Destaque para leads cadastrados manualmente */}
                       {(lead.source || "").includes("Manual") && (
@@ -212,14 +212,14 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                           <Lock size={8} /> Reservado por {lead.reserved_by_name}
                         </span>
                       ) : isFav ? (
-                        <span className="bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 animate-pulse shadow-[0_0_8px_rgba(250,204,21,0.2)]">
+                        <span className="bg-[#FF4F00]/15 border border-[#FF4F00]/30 text-[#FF4F00] text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 animate-pulse shadow-[0_0_8px_rgba(250,204,21,0.2)]">
                           <Lock size={8} /> Reservado por Você
                         </span>
                       ) : null}
                     </div>
-                    <h4 className="text-white font-black text-sm leading-tight uppercase tracking-tight truncate">{lead.name}</h4>
-                    <p className="text-slate-400 text-[10px] mt-0.5 flex items-center gap-1 truncate">
-                      <MapPin size={9} className="text-yellow-400/70 shrink-0" /> {lead.address}
+                    <h4 className="text-[#201515] font-black text-sm leading-tight uppercase tracking-tight truncate">{lead.name}</h4>
+                    <p className="text-[#605D52] text-[10px] mt-0.5 flex items-center gap-1 truncate">
+                      <MapPin size={9} className="text-[#FF4F00]/70 shrink-0" /> {lead.address}
                     </p>
                   </div>
                 </div>
@@ -227,10 +227,10 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   onClick={(e) => handleToggleFavorite(e, lead)}
                   className={`p-2.5 rounded-xl transition-all border shrink-0 ${
                     lead.reserved_by_user_id
-                      ? 'bg-slate-900 border-purple-500/30 text-purple-400'
+                      ? 'bg-[#F8F4F0] border-purple-500/30 text-purple-400'
                       : isFav
-                      ? 'bg-yellow-400/15 border-yellow-400/30 text-yellow-400 shadow-md shadow-yellow-400/5'
-                      : 'bg-slate-900 border-white/5 text-slate-500 hover:text-white'
+                      ? 'bg-[#FF4F00]/15 border-[#FF4F00]/30 text-[#FF4F00] shadow-md shadow-yellow-400/5'
+                      : 'bg-[#F8F4F0] border-[#E4DFD5] text-[#605D52] hover:text-[#201515]'
                   }`}
                   title={lead.reserved_by_user_id ? `Reservado por ${lead.reserved_by_name}` : isFav ? "Você reservou este lead (Clique para remover)" : "Favoritar lead"}
                 >
@@ -238,9 +238,9 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                     <Lock size={16} />
                   ) : isFav ? (
                     <div className="relative">
-                      <Star size={16} className="fill-yellow-400 text-yellow-400" />
-                      <div className="absolute -bottom-1.5 -right-1.5 bg-slate-950 rounded-full p-[1px] border border-yellow-400/50">
-                        <Lock size={8} className="text-yellow-400" />
+                      <Star size={16} className="fill-yellow-400 text-[#FF4F00]" />
+                      <div className="absolute -bottom-1.5 -right-1.5 bg-[#FFFEFB] rounded-full p-[1px] border border-[#FF4F00]/50">
+                        <Lock size={8} className="text-[#FF4F00]" />
                       </div>
                     </div>
                   ) : (
@@ -249,15 +249,15 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                 </button>
               </div>
 
-              <div className="flex items-center justify-between bg-slate-900/60 p-2 rounded-xl border border-white/5">
+              <div className="flex items-center justify-between bg-[#F8F4F0] p-2 rounded-xl border border-[#E4DFD5]">
                 <div className="flex items-center gap-2">
                   <div className={`w-2 h-2 rounded-full ${dotClass}`} />
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-bold text-[#605D52] uppercase tracking-widest">
                     {lead.contact_status || 'Aguardando Abordagem'}
                   </span>
                 </div>
                 {lead.has_chat_messages && lead.has_chat_messages > 0 ? (
-                  <span className="text-[10px] bg-yellow-400/10 text-yellow-400 px-1.5 py-0.5 rounded-full font-bold" title="Tem mensagem no chat">
+                  <span className="text-[10px] bg-[#FF4F00]/10 text-[#FF4F00] px-1.5 py-0.5 rounded-full font-bold" title="Tem mensagem no chat">
                     💬 {lead.has_chat_messages}
                   </span>
                 ) : null}
@@ -265,7 +265,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
 
               <button
                 onClick={(e) => { e.stopPropagation(); handleOpenLead(lead); }}
-                className="w-full bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black py-2.5 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
+                className="w-full bg-[#FF4F00] hover:bg-[#E04400] text-slate-900 font-black py-2.5 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
               >
                 {isPublicTender(lead) ? "Dossiê da Oportunidade" : "Ver Detalhes & CRM"}
               </button>
@@ -278,7 +278,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-separate border-spacing-y-2">
           <thead>
-            <tr className="text-slate-500 text-[10px] uppercase font-black tracking-[0.2em]">
+            <tr className="text-[#605D52] text-[10px] uppercase font-black tracking-[0.2em]">
               <th className="px-5 py-4">⭐</th>
               <th className="px-5 py-4">Condomínio / Endereço</th>
               <th className="px-5 py-4">Status Comercial</th>
@@ -300,7 +300,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.03 }}
-                  className="group bg-slate-950/20 hover:bg-slate-950/60 border border-white/5 hover:border-yellow-400/30 rounded-2xl transition-all cursor-pointer"
+                  className="group bg-[#FFFEFB]/20 hover:bg-[#FFFFFF] border border-[#E4DFD5] hover:border-[#FF4F00]/30 rounded-2xl transition-all cursor-pointer"
                   onClick={() => handleOpenLead(lead)}
                 >
                   {/* Favoritar */}
@@ -309,10 +309,10 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                       onClick={(e) => handleToggleFavorite(e, lead)}
                       className={`p-2.5 rounded-xl transition-all border hover:scale-105 active:scale-95 ${
                         lead.reserved_by_user_id
-                          ? 'bg-slate-900 border-purple-500/30 text-purple-400 shadow-md shadow-purple-500/5'
+                          ? 'bg-[#F8F4F0] border-purple-500/30 text-purple-400 shadow-md shadow-purple-500/5'
                           : isFav
-                          ? 'bg-yellow-400/15 border-yellow-400/30 text-yellow-400 shadow-md shadow-yellow-400/10'
-                          : 'bg-slate-900/40 border-white/5 text-slate-500 hover:text-white'
+                          ? 'bg-[#FF4F00]/15 border-[#FF4F00]/30 text-[#FF4F00] shadow-md shadow-yellow-400/10'
+                          : 'bg-[#F8F4F0] border-[#E4DFD5] text-[#605D52] hover:text-[#201515]'
                       }`}
                       title={
                         lead.reserved_by_user_id
@@ -326,9 +326,9 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                         <Lock size={15} />
                       ) : isFav ? (
                         <div className="relative">
-                          <Star size={15} className="fill-yellow-400 text-yellow-400" />
-                          <div className="absolute -bottom-1.5 -right-1.5 bg-slate-950 rounded-full p-[1px] border border-yellow-400/50">
-                            <Lock size={7} className="text-yellow-400" />
+                          <Star size={15} className="fill-yellow-400 text-[#FF4F00]" />
+                          <div className="absolute -bottom-1.5 -right-1.5 bg-[#FFFEFB] rounded-full p-[1px] border border-[#FF4F00]/50">
+                            <Lock size={7} className="text-[#FF4F00]" />
                           </div>
                         </div>
                       ) : (
@@ -340,7 +340,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   {/* Nome e Endereço */}
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-800 border border-slate-700 group-hover:border-yellow-400/40 transition-colors shrink-0">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#F8F4F0] border border-slate-700 group-hover:border-[#FF4F00]/40 transition-colors shrink-0">
                         <img 
                           src={resolveLeadImageUrl(lead.vision_image_url)} 
                           className="w-full h-full object-cover" 
@@ -352,7 +352,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h5 className="text-white font-black group-hover:text-yellow-400 transition-colors uppercase tracking-tight text-sm">{lead.name}</h5>
+                          <h5 className="text-[#201515] font-black group-hover:text-[#FF4F00] transition-colors uppercase tracking-tight text-sm">{lead.name}</h5>
                           
                           {/* Badge de Categoria */}
                           <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
@@ -396,13 +396,13 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                               <Lock size={8} /> Reservado por {lead.reserved_by_name}
                             </span>
                           ) : isFav ? (
-                            <span className="bg-yellow-400/10 border border-yellow-400/25 text-yellow-400 text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap animate-pulse shadow-[0_0_6px_rgba(250,204,21,0.15)]">
+                            <span className="bg-[#FF4F00]/10 border border-[#FF4F00]/25 text-[#FF4F00] text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap animate-pulse shadow-[0_0_6px_rgba(250,204,21,0.15)]">
                               <Lock size={8} /> Reservado por Você
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-slate-400 text-xs flex items-center gap-1 mt-0.5 font-medium max-w-xs truncate">
-                          <MapPin size={10} className="text-yellow-400/60 shrink-0" /> {lead.address}
+                        <p className="text-[#605D52] text-xs flex items-center gap-1 mt-0.5 font-medium max-w-xs truncate">
+                          <MapPin size={10} className="text-[#FF4F00]/60 shrink-0" /> {lead.address}
                         </p>
                       </div>
                     </div>
@@ -413,17 +413,17 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${dotClass}`} />
-                        <span className="text-xs font-bold text-white uppercase tracking-tight">
+                        <span className="text-xs font-bold text-[#201515] uppercase tracking-tight">
                           {lead.contact_status || 'Aguardando Abordagem'}
                         </span>
                         {hasChat && (
-                          <span className="text-[10px] bg-yellow-400/10 text-yellow-400 px-1.5 py-0.5 rounded-full font-bold" title="Tem mensagem no chat">
+                          <span className="text-[10px] bg-[#FF4F00]/10 text-[#FF4F00] px-1.5 py-0.5 rounded-full font-bold" title="Tem mensagem no chat">
                             💬
                           </span>
                         )}
                       </div>
                       {hasNotes && (
-                        <p className="text-[10px] text-slate-500 italic font-medium max-w-[200px] truncate">
+                        <p className="text-[10px] text-[#605D52] italic font-medium max-w-[200px] truncate">
                           "{lead.interaction_notes}"
                         </p>
                       )}
@@ -434,14 +434,14 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   <td className="px-5 py-4">
                     <div className="flex flex-col gap-1 min-w-[140px]">
                       {phoneRaw && phoneRaw !== 'N/D' ? (
-                        <span className="text-xs font-bold text-yellow-400 flex items-center gap-1">
+                        <span className="text-xs font-bold text-[#FF4F00] flex items-center gap-1">
                           <Phone size={11} className="shrink-0" /> {phoneRaw}
                         </span>
                       ) : (
                         <span className="text-xs text-slate-600">Sem telefone</span>
                       )}
                       {lead.email && lead.email !== 'N/D' && (
-                        <span className="text-xs text-slate-400 truncate max-w-[200px]" title={lead.email}>
+                        <span className="text-xs text-[#605D52] truncate max-w-[200px]" title={lead.email}>
                           <Mail size={11} className="inline mr-1 shrink-0" /> {lead.email}
                         </span>
                       )}
@@ -470,25 +470,25 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                         className="px-3.5 py-2 bg-gradient-to-r from-amber-500/25 to-yellow-500/20 hover:from-amber-500/40 hover:to-yellow-500/35 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 shadow-md shadow-amber-500/10"
                         title="Abrir Arquivo de Oportunidades em formato Folha A4 com download oficial em PDF"
                       >
-                        <FileText size={12} className="text-yellow-400" />
+                        <FileText size={12} className="text-[#FF4F00]" />
                         Arquivo de Oportunidade
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleOpenLead(lead); }}
-                        className="px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-900 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all hover:scale-105 active:scale-95"
+                        className="px-4 py-2 bg-[#FF4F00] hover:bg-[#E04400] text-slate-900 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all hover:scale-105 active:scale-95"
                       >
                         {isPublicTender(lead) ? "Dossiê A4" : "Ver Detalhes"}
                       </button>
                       {onDelete && (
                         <button
                           onClick={(e) => { e.stopPropagation(); if (confirm('Remover este lead?')) onDelete(lead.id || ''); }}
-                          className="p-2 bg-slate-900 hover:bg-red-500/20 text-slate-500 hover:text-red-400 rounded-xl transition-all border border-white/5"
+                          className="p-2 bg-[#F8F4F0] hover:bg-red-500/20 text-[#605D52] hover:text-red-400 rounded-xl transition-all border border-[#E4DFD5]"
                           title="Deletar lead"
                         >
                           <Trash2 size={14} />
                         </button>
                       )}
-                      <button className="p-2 bg-slate-900 hover:bg-slate-700 text-slate-500 hover:text-white rounded-xl transition-all border border-white/5">
+                      <button className="p-2 bg-[#F8F4F0] hover:bg-slate-700 text-[#605D52] hover:text-[#201515] rounded-xl transition-all border border-[#E4DFD5]">
                         <ChevronRight size={14} />
                       </button>
                     </div>
@@ -502,15 +502,15 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
 
       {/* PAGINAÇÃO */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-white/5">
-          <span className="text-xs text-slate-500">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E4DFD5]">
+          <span className="text-xs text-[#605D52]">
             Página {currentPage} de {totalPages} · {leads.length} leads
           </span>
           <div className="flex gap-1">
             <button
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-3 min-h-[40px] rounded-lg bg-slate-800 border border-white/10 text-xs font-bold text-slate-400 hover:text-white disabled:opacity-30 transition-colors flex items-center gap-1"
+              className="px-4 py-3 min-h-[40px] rounded-lg bg-[#F8F4F0] border border-[#E4DFD5] text-xs font-bold text-[#605D52] hover:text-[#201515] disabled:opacity-30 transition-colors flex items-center gap-1"
             >
               <ChevronLeft size={12} /> Anterior
             </button>
@@ -524,7 +524,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
                   className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
                     page === currentPage
                       ? 'bg-blue-500 text-white'
-                      : 'bg-slate-800 border border-white/10 text-slate-400 hover:text-white'
+                      : 'bg-[#F8F4F0] border border-[#E4DFD5] text-[#605D52] hover:text-[#201515]'
                   }`}
                 >
                   {page}
@@ -534,7 +534,7 @@ export default function LeadTable({ leads, onSave, onDelete, readOnly = false }:
             <button
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="px-4 py-3 min-h-[40px] rounded-lg bg-slate-800 border border-white/10 text-xs font-bold text-slate-400 hover:text-white disabled:opacity-30 transition-colors flex items-center gap-1"
+              className="px-4 py-3 min-h-[40px] rounded-lg bg-[#F8F4F0] border border-[#E4DFD5] text-xs font-bold text-[#605D52] hover:text-[#201515] disabled:opacity-30 transition-colors flex items-center gap-1"
             >
               Próximo <ChevronRight size={12} />
             </button>

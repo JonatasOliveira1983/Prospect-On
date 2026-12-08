@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
@@ -111,11 +111,11 @@ export default function HomeHero() {
         
         {/* Header Badges */}
         <div className="flex flex-wrap items-center gap-4 mb-8 lg:mb-12">
-          <div className="inline-flex items-center gap-2 py-1 px-3 rounded-full bg-white/5 border border-white/10 text-white/80 font-bold text-[10px] lg:text-xs tracking-widest uppercase backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 py-1 px-3 rounded-full bg-white/5 border border-white/10 text-white/80 font-medium text-[10px] lg:text-xs tracking-widest uppercase backdrop-blur-sm">
             <Award size={12} className="text-otto-yellow animate-pulse" />
             Líder Nacional em Fachadas
           </div>
-          <div className="text-white/40 text-[10px] lg:text-xs font-bold tracking-widest uppercase border-l border-white/10 pl-4">
+          <div className="text-white/40 text-[10px] lg:text-xs font-medium tracking-widest uppercase border-l border-white/10 pl-4">
             Pintura Predial de Grande Porte
           </div>
         </div>
@@ -130,7 +130,7 @@ export default function HomeHero() {
             
             {/* Monumental Overlapping Text */}
             <div className="relative mb-4 lg:mb-6 select-none">
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[5.5rem] xl:text-[7rem] font-black text-white leading-[0.95] tracking-tighter uppercase relative">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[5.5rem] xl:text-[7rem] font-semibold text-white leading-[0.95] tracking-tighter uppercase relative">
                 pinturas de
                 <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-otto-yellow">
                   grande porte
@@ -146,7 +146,7 @@ export default function HomeHero() {
               <a 
                 href="https://wa.me/5511950201275"
                 target="_blank"
-                className="group px-8 py-4 rounded-full bg-white hover:bg-slate-100 text-slate-950 font-black text-sm transition-all duration-300 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)] active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap w-full sm:w-auto"
+                className="group px-8 py-4 rounded-full bg-white hover:bg-slate-100 text-slate-950 font-semibold text-sm transition-all duration-300 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)] active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap w-full sm:w-auto"
               >
                 Garantir Minha Vistoria
                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
@@ -168,7 +168,7 @@ export default function HomeHero() {
               <Briefcase size={20} />
             </div>
             <div>
-              <h3 className="text-lg lg:text-xl font-black text-white leading-none">+30 Anos</h3>
+              <h3 className="text-lg lg:text-xl font-semibold text-white leading-none">+30 Anos</h3>
               <p className="text-[10px] lg:text-xs text-slate-400 mt-1 font-light">
                 Presença sólida de mercado nacional
               </p>
@@ -181,7 +181,7 @@ export default function HomeHero() {
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h3 className="text-lg lg:text-xl font-black text-white leading-none">100% ART</h3>
+              <h3 className="text-lg lg:text-xl font-semibold text-white leading-none">100% ART</h3>
               <p className="text-[10px] lg:text-xs text-slate-400 mt-1 font-light">
                 Segurança jurídica e engenharia garantidas
               </p>
@@ -196,7 +196,7 @@ export default function HomeHero() {
               </svg>
             </div>
             <div>
-              <h3 className="text-lg lg:text-xl font-black text-white leading-none">+500 Fachadas</h3>
+              <h3 className="text-lg lg:text-xl font-semibold text-white leading-none">+500 Fachadas</h3>
               <p className="text-[10px] lg:text-xs text-slate-400 mt-1 font-light">
                 Obras de grande porte revitalizadas
               </p>

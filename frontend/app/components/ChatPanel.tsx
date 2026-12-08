@@ -99,9 +99,9 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-white/5">
-        <MessageSquare size={14} className="text-yellow-400" />
-        <span className="text-xs font-bold uppercase tracking-widest text-yellow-400">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-[#E4DFD5]">
+        <MessageSquare size={14} className="text-[#FF4F00]" />
+        <span className="text-xs font-bold uppercase tracking-widest text-[#FF4F00]">
           Bate-Papo do Lead
         </span>
       </div>
@@ -109,7 +109,7 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
       {/* Mensagens */}
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-0" style={{ maxHeight: "min(400px, 50vh)" }}>
         {messages.length === 0 && (
-          <div className="text-center text-slate-500 text-xs py-8">
+          <div className="text-center text-[#605D52] text-xs py-8">
             Nenhuma mensagem ainda. Inicie a conversa!
           </div>
         )}
@@ -118,7 +118,7 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
             {/* Separador de data */}
             <div className="flex items-center gap-3 my-3">
               <div className="flex-1 h-px bg-white/5" />
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest">{g.date}</span>
+              <span className="text-[10px] text-[#605D52] uppercase tracking-widest">{g.date}</span>
               <div className="flex-1 h-px bg-white/5" />
             </div>
             {g.msgs.map((m) => {
@@ -127,17 +127,17 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
                 <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"} mb-2 group`}>
                   <div className={`max-w-[80%] ${isMine ? "order-2" : "order-1"}`}>
                     {!isMine && (
-                      <span className="text-[10px] text-slate-500 ml-1 mb-0.5 block">{m.user_name}</span>
+                      <span className="text-[10px] text-[#605D52] ml-1 mb-0.5 block">{m.user_name}</span>
                     )}
                     <div
                       className={`px-3 py-2 rounded-2xl text-sm relative ${
                         isMine
-                          ? "bg-yellow-400/20 text-yellow-200 rounded-br-md"
-                          : "bg-slate-800 text-slate-200 rounded-bl-md"
+                          ? "bg-[#FF4F00]/20 text-yellow-200 rounded-br-md"
+                          : "bg-[#F8F4F0] text-[#201515] rounded-bl-md"
                       }`}
                     >
                       {m.message}
-                      <div className={`text-[9px] mt-1 flex items-center gap-1 ${isMine ? "text-yellow-400/40 justify-end" : "text-slate-500"}`}>
+                      <div className={`text-[9px] mt-1 flex items-center gap-1 ${isMine ? "text-[#FF4F00]/40 justify-end" : "text-[#605D52]"}`}>
                         {formatTime(m.created_at)}
                         {isMine && (
                           <button
@@ -160,7 +160,7 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
 
       {/* Input */}
       {!isReadOnly && (
-        <div className="px-4 py-3 border-t border-white/5">
+        <div className="px-4 py-3 border-t border-[#E4DFD5]">
           <div className="flex gap-2">
             <input
               type="text"
@@ -168,12 +168,12 @@ export default function ChatPanel({ leadId, currentUser, isReadOnly }: Props) {
               onChange={(e) => setNewMsg(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
               placeholder="Digite sua mensagem..."
-              className="flex-1 bg-slate-900/50 border border-white/5 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-yellow-400/30"
+              className="flex-1 bg-[#F8F4F0] border border-[#E4DFD5] rounded-xl px-3 py-2.5 text-sm text-[#201515] placeholder-[#939084] focus:outline-none focus:border-[#FF4F00]/30"
             />
             <button
               onClick={handleSend}
               disabled={!newMsg.trim() || sending}
-              className="bg-yellow-400 hover:bg-yellow-300 disabled:bg-slate-700 disabled:text-slate-500 text-slate-900 px-3 py-2.5 rounded-xl transition-all"
+              className="bg-[#FF4F00] hover:bg-[#E04400] disabled:bg-slate-700 disabled:text-[#605D52] text-slate-900 px-3 py-2.5 rounded-xl transition-all"
             >
               <Send size={14} />
             </button>

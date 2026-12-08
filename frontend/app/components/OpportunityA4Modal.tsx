@@ -191,11 +191,11 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
-        <div id="a4-modal-root" className="fixed inset-0 z-[999999] bg-slate-950 flex flex-col overflow-hidden">
+        <div id="a4-modal-root" className="fixed inset-0 z-[999999] bg-[#FFFEFB] flex flex-col overflow-hidden">
           {/* ══════════════════════════════════════════════════════════════
               BARRA DE AÇÕES FIXA NO TOPO (NUNCA SOBREPÕE O DOCUMENTO)
           ══════════════════════════════════════════════════════════════ */}
-          <header className="h-16 w-full bg-slate-900 border-b border-white/10 px-4 sm:px-8 flex items-center justify-between shadow-xl shrink-0 z-50 no-print">
+          <header className="h-16 w-full bg-[#F8F4F0] border-b border-[#E4DFD5] px-4 sm:px-8 flex items-center justify-between shadow-xl shrink-0 z-50 no-print">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
                 <FileText size={20} />
@@ -205,24 +205,24 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
                     Processo Licitatório
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400 hidden sm:inline">
+                  <span className="text-[10px] font-bold text-[#605D52] hidden sm:inline">
                     ProspectOne Intelligence & Licitações
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-white truncate max-w-[240px] sm:max-w-[380px]">
+                <h3 className="text-sm font-bold text-[#201515] truncate max-w-[240px] sm:max-w-[380px]">
                   {lead.name}
                 </h3>
               </div>
             </div>
 
             {/* ABAS DE NAVEGAÇÃO ENTRE DOSSIÊ A4 E CADERNO DO EDITAL */}
-            <div className="hidden lg:flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10 shrink-0">
+            <div className="hidden lg:flex items-center bg-[#F8F4F0] p-1 rounded-xl border border-[#E4DFD5] shrink-0">
               <button
                 onClick={() => setViewMode("dossier")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   viewMode === "dossier"
                     ? "bg-amber-400 text-slate-950 shadow-sm shadow-amber-400/20"
-                    : "text-slate-400 hover:text-white"
+                    : "text-[#605D52] hover:text-[#201515]"
                 }`}
               >
                 <FileText size={13} />
@@ -236,7 +236,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   viewMode === "packet"
                     ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                    : "text-slate-400 hover:text-white"
+                    : "text-[#605D52] hover:text-[#201515]"
                 }`}
               >
                 <FileCheck2 size={13} />
@@ -251,7 +251,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   setViewMode(viewMode === "dossier" ? "packet" : "dossier");
                   if (!biddingPacket) loadPacketData();
                 }}
-                className="lg:hidden px-2.5 py-2 rounded-xl bg-slate-800 text-blue-300 border border-blue-400/30 text-xs font-bold flex items-center gap-1"
+                className="lg:hidden px-2.5 py-2 rounded-xl bg-[#F8F4F0] text-blue-300 border border-blue-400/30 text-xs font-bold flex items-center gap-1"
                 title="Alternar entre Dossiê e Edital"
               >
                 {viewMode === "dossier" ? <FileCheck2 size={14} /> : <FileText size={14} />}
@@ -266,9 +266,9 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 title="Baixar Caderno Completo do Edital Oficial (Pregoeiro & 5 Anexos) em PDF"
               >
                 {downloadingEdital ? (
-                  <Loader2 size={14} className="animate-spin text-white" />
+                  <Loader2 size={14} className="animate-spin text-[#201515]" />
                 ) : (
-                  <FileText size={14} className="text-white" />
+                  <FileText size={14} className="text-[#201515]" />
                 )}
                 <span className="hidden sm:inline">Baixar Edital Oficial (PDF)</span>
                 <span className="sm:hidden">Edital PDF</span>
@@ -293,7 +293,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
               {/* BOTÃO IMPRIMIR */}
               <button
                 onClick={handlePrint}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition-all text-xs font-bold flex items-center gap-1.5"
+                className="p-2.5 rounded-xl bg-[#F8F4F0] hover:bg-slate-700 text-[#201515] border border-[#E4DFD5] transition-all text-xs font-bold flex items-center gap-1.5"
                 title="Imprimir folha A4"
               >
                 <Printer size={15} />
@@ -303,7 +303,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
               {/* FECHAR */}
               <button
                 onClick={onClose}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 transition-all"
+                className="p-2.5 rounded-xl bg-[#F8F4F0] hover:bg-slate-700 text-[#36342E] hover:text-[#201515] border border-[#E4DFD5] transition-all"
                 title="Fechar visualizador"
               >
                 <X size={16} />
@@ -314,19 +314,19 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
           {/* ══════════════════════════════════════════════════════════════
               VIEWPORT DE ROLAGEM COM 3 FOLHAS A4 INDEPENDENTES
           ══════════════════════════════════════════════════════════════ */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 flex flex-col items-center bg-slate-950/80 print:p-0 print:bg-white print:overflow-visible">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 flex flex-col items-center bg-[#FFFFFF] print:p-0 print:bg-white print:overflow-visible">
             {/* ESTADO DE CARREGAMENTO */}
             {loading && (
-              <div className="w-full max-w-[794px] bg-slate-900 border border-white/10 rounded-2xl p-16 flex flex-col items-center justify-center text-center gap-4 my-auto shadow-2xl">
+              <div className="w-full max-w-[794px] bg-[#F8F4F0] border border-[#E4DFD5] rounded-2xl p-16 flex flex-col items-center justify-center text-center gap-4 my-auto shadow-2xl">
                 <div className="relative">
                   <div className="w-16 h-16 rounded-full border-4 border-amber-400/20 border-t-amber-400 animate-spin" />
                   <Sparkles size={24} className="text-amber-400 absolute inset-0 m-auto animate-pulse" />
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-base font-bold text-[#201515] mb-1">
                     Hermes Extraindo Edital, Escopo e Relação de Escolas
                   </h4>
-                  <p className="text-xs text-slate-400 max-w-md">
+                  <p className="text-xs text-[#605D52] max-w-md">
                     Auditando relação de unidades descentralizadas, quantitativos de serviços e regras CLT em 9 folhas oficiais...
                   </p>
                 </div>
@@ -337,7 +337,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
             {error && !loading && (
               <div className="w-full max-w-[794px] bg-red-950/40 border border-red-500/30 rounded-2xl p-8 text-center space-y-4 my-auto shadow-2xl">
                 <AlertTriangle size={36} className="text-red-400 mx-auto" />
-                <h4 className="text-base font-bold text-white">Falha ao Compilar Arquivo de Oportunidade</h4>
+                <h4 className="text-base font-bold text-[#201515]">Falha ao Compilar Arquivo de Oportunidade</h4>
                 <p className="text-xs text-red-300 max-w-md mx-auto">{error}</p>
                 <button
                   onClick={loadOpportunityData}
@@ -375,7 +375,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Emissão Oficial</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Emissão Oficial</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {new Date().toLocaleDateString("pt-BR")} BRT
                           </span>
@@ -384,7 +384,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                     </div>
 
                     {/* BARRAMENTO AUDITORIA SOBERANA LAYA */}
-                    <div className="mb-2 bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 border border-cyan-500/40 rounded p-2 flex items-center justify-between text-white shadow-sm">
+                    <div className="mb-2 bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 border border-cyan-500/40 rounded p-2 flex items-center justify-between text-[#201515] shadow-sm">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_#22d3ee]" />
                         <div>
@@ -396,7 +396,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               DOMÍNIO 100% {opportunity.laya_audit?.domain === "TELECOM_ELETRICA" ? "TELECOM & REDES" : "ENGENHARIA & PINTURA"}
                             </span>
                           </div>
-                          <span className="text-[8px] text-slate-400 block">
+                          <span className="text-[8px] text-[#605D52] block">
                             Varredura de isolamento técnico aprovada | Zero termos cruzados entre pintura e telecomunicação
                           </span>
                         </div>
@@ -406,7 +406,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           <CheckCircle2 size={11} className="text-emerald-400" />
                           <span>PUREZA 100% APROVADA</span>
                         </div>
-                        <span className="text-[7.5px] font-mono text-slate-500 block uppercase">
+                        <span className="text-[7.5px] font-mono text-[#605D52] block uppercase">
                           {opportunity.laya_audit?.auditor || "LAYA SOVEREIGN v2.11"}
                         </span>
                       </div>
@@ -456,7 +456,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                     {/* ══════════════════════════════════════════════════════════════
                         CABEÇALHO DA PÁGINA 1: INFORMAÇÕES PRINCIPAIS EM DESTAQUE
                     ══════════════════════════════════════════════════════════════ */}
-                    <div className="bg-slate-900 border-2 border-slate-800 rounded-lg p-3.5 mb-3 text-white shadow-md">
+                    <div className="bg-[#F8F4F0] border-2 border-slate-800 rounded-lg p-3.5 mb-3 text-[#201515] shadow-md">
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div className="flex-1 min-w-[280px]">
                           {/* NOME DA EMPRESA / ÓRGÃO EM DESTAQUE */}
@@ -464,10 +464,10 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             <Building2 size={15} className="text-amber-400 shrink-0" />
                             <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Órgão / Contratante (Em Destaque):</span>
                           </div>
-                          <h2 className="text-sm sm:text-base font-black text-white leading-tight uppercase">
+                          <h2 className="text-sm sm:text-base font-black text-[#201515] leading-tight uppercase">
                             {opportunity.orgao_contratante || lead.name}
                           </h2>
-                          <span className="text-[10px] text-slate-300 block mt-0.5 font-medium">
+                          <span className="text-[10px] text-[#36342E] block mt-0.5 font-medium">
                             {opportunity.titulo_oportunidade || lead.name}
                           </span>
                         </div>
@@ -486,21 +486,21 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                       {/* PRAZO E ENDEREÇO EM DESTAQUE */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-800 text-[10.5px]">
-                        <div className="flex items-start gap-1.5 bg-slate-800/80 p-2 rounded border border-slate-700">
+                        <div className="flex items-start gap-1.5 bg-[#F8F4F0] p-2 rounded border border-slate-700">
                           <Clock size={14} className="text-amber-400 shrink-0 mt-0.5" />
                           <div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Prazo de Envio / Vigência:</span>
-                            <strong className="text-white font-semibold">
+                            <span className="text-[9px] font-bold text-[#605D52] uppercase block">Prazo de Envio / Vigência:</span>
+                            <strong className="text-[#201515] font-semibold">
                               {opportunity.vigencia_prazos?.prazo_envio_propostas || "Conforme Termo de Referência"}
                             </strong>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-1.5 bg-slate-800/80 p-2 rounded border border-slate-700">
+                        <div className="flex items-start gap-1.5 bg-[#F8F4F0] p-2 rounded border border-slate-700">
                           <MapPin size={14} className="text-blue-400 shrink-0 mt-0.5" />
                           <div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Endereço da Prestação / Obra:</span>
-                            <strong className="text-white font-semibold">
+                            <span className="text-[9px] font-bold text-[#605D52] uppercase block">Endereço da Prestação / Obra:</span>
+                            <strong className="text-[#201515] font-semibold">
                               {lead.address || "São Paulo / Grande ABC - SP"}
                             </strong>
                           </div>
@@ -535,7 +535,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 1: VIGÊNCIA E PRAZOS CRÍTICOS COM DATAS REAIS */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <Clock size={13} className="text-amber-400" />
                           <span>1. VIGÊNCIA, DATAS E PRAZOS DO EDITAL (AUDITADO PNCP)</span>
@@ -547,42 +547,42 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 text-[10px] border border-slate-200 p-2.5 rounded bg-slate-50/50">
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Status da Demanda</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Status da Demanda</span>
                           <strong className="text-emerald-700 text-[10.5px] block mt-0.5">
                             {opportunity.vigencia_prazos?.status_vigencia || "Aberto para Propostas"}
                           </strong>
                         </div>
 
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Data de Publicação Oficial</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Data de Publicação Oficial</span>
                           <strong className="text-slate-900 text-[10.5px] block mt-0.5">
                             {opportunity.vigencia_prazos?.data_publicacao_edital || "Divulgada no PNCP"}
                           </strong>
                         </div>
 
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Modalidade / Amparo Legal</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Modalidade / Amparo Legal</span>
                           <strong className="text-slate-900 text-[10.5px] block mt-0.5 truncate" title={opportunity.vigencia_prazos?.modalidade_licitacao}>
                             {opportunity.vigencia_prazos?.modalidade_licitacao || "Pregão Eletrônico"}
                           </strong>
                         </div>
 
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Prazo Envio de Propostas</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Prazo Envio de Propostas</span>
                           <strong className="text-emerald-800 text-[10.5px] block mt-0.5">
                             {opportunity.vigencia_prazos?.prazo_envio_propostas || "Conforme Edital"}
                           </strong>
                         </div>
 
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Abertura / Disputa de Lances</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Abertura / Disputa de Lances</span>
                           <strong className="text-slate-900 text-[10.5px] block mt-0.5">
                             {opportunity.vigencia_prazos?.abertura_sessao_lances || "Sessão Pública Eletrônica"}
                           </strong>
                         </div>
 
                         <div className="bg-white p-2 rounded border border-slate-200">
-                          <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Limite Impugnação / Recurso</span>
+                          <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Limite Impugnação / Recurso</span>
                           <strong className="text-slate-900 text-[10.5px] block mt-0.5">
                             {opportunity.vigencia_prazos?.prazo_impugnacao || "Até 3 dias úteis antes"}
                           </strong>
@@ -592,7 +592,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 2: INFORMAÇÕES OFICIAIS DO EDITAL & ACESSO DIRETO */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <FileCheck2 size={13} className="text-amber-400" />
                           <span>2. INFORMAÇÕES OFICIAIS DO EDITAL & ACESSO LOCAL ARMAZENADO</span>
@@ -606,19 +606,19 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <div className="border border-slate-200 rounded p-2.5 text-[10px] bg-slate-50/50 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <div className="bg-white p-2 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Critério de Julgamento</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Critério de Julgamento</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.informacoes_edital?.criterio_julgamento || "Menor Preço Global"}
                             </strong>
                           </div>
                           <div className="bg-white p-2 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Regime de Execução</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Regime de Execução</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.informacoes_edital?.regime_execucao || "Empreitada por Preço Unitário"}
                             </strong>
                           </div>
                           <div className="bg-white p-2 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Plataforma do Certame</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Plataforma do Certame</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.informacoes_edital?.plataforma || "Compras.gov.br / PNCP"}
                             </strong>
@@ -626,21 +626,21 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                         </div>
 
                         {/* CARD DE ACESSO AO EDITAL COMPLETO & ANEXOS */}
-                        <div className="bg-slate-900 border border-blue-500/30 rounded-lg p-2.5 text-slate-100 flex items-center justify-between flex-wrap gap-2 shadow-sm">
+                        <div className="bg-[#F8F4F0] border border-blue-500/30 rounded-lg p-2.5 text-slate-100 flex items-center justify-between flex-wrap gap-2 shadow-sm">
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
                               <FileCheck2 size={15} />
                             </div>
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-black text-white">
+                                <span className="text-[11px] font-black text-[#201515]">
                                   Caderno do Edital Oficial & 5 Anexos Integrados
                                 </span>
                                 <span className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[8px] font-black uppercase px-1.5 py-0.2 rounded-full">
                                   Lei 14.133/2021
                                 </span>
                               </div>
-                              <span className="text-[9px] text-slate-400 block mt-0.5">
+                              <span className="text-[9px] text-[#605D52] block mt-0.5">
                                 Edital Completo (Cláusulas I a IX), Termo de Referência, Relação Nominal de Unidades/Prédios, Planilha Orçamentária e Declarações Obrigatórias
                               </span>
                             </div>
@@ -659,7 +659,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             <button
                               onClick={handleDownloadEdital}
                               disabled={downloadingEdital}
-                              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-400/30 text-[10px] font-bold rounded-lg flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                              className="px-2.5 py-1.5 bg-[#F8F4F0] hover:bg-slate-700 text-blue-300 border border-blue-400/30 text-[10px] font-bold rounded-lg flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
                             >
                               {downloadingEdital ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
                               <span>Baixar PDF (6 Págs)</span>
@@ -673,14 +673,14 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             <span className="font-semibold text-slate-700">Autenticidade e Guarda no Servidor:</span>
                             <span className="text-emerald-700 font-bold">Acesso 100% Imune a Erros Externos</span>
                           </div>
-                          <span className="text-slate-400 font-mono">Chancela SHA-256</span>
+                          <span className="text-[#605D52] font-mono">Chancela SHA-256</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* RODAPÉ DA FOLHA 1 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between mt-auto">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between mt-auto">
                     <span>ProspectOne Intelligence © 2026 | Sistema Integrado de Oportunidades</span>
                     <span className="font-bold text-slate-700">Página 1 de 9 (Continua na Folha 2 →)</span>
                   </div>
@@ -691,7 +691,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-amber-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-amber-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <FileText size={12} />
                     <span>Folha 2 de 9 (Habilitação, Escopo Técnico & Quantitativos)</span>
                     <ChevronDown size={12} />
@@ -716,7 +716,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -726,7 +726,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 3: CONDIÇÕES DE HABILITAÇÃO & MÃO DE OBRA CLT (AGORA NO TOPO DA FOLHA 2) */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                         <HardHat size={13} className="text-amber-400" />
                         <span>3. CONDIÇÕES DE HABILITAÇÃO & EXIGÊNCIAS TRABALHISTAS (CLT)</span>
                       </div>
@@ -780,7 +780,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 4: ESCOPO DETALHADO DO PROJETO & PLANILHA DE QUANTITATIVOS */}
                     <div className="mb-4">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <Target size={13} className="text-amber-400" />
                           <span>4. ESCOPO DO PROJETO & DIRETRIZES TÉCNICAS</span>
@@ -793,13 +793,13 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <div className="border border-slate-200 rounded p-3 text-[10.5px] bg-slate-50/50 mb-3 space-y-2">
                         <div className="grid grid-cols-2 gap-3">
                           <div className="bg-white p-2 rounded border border-slate-200">
-                            <span className="text-slate-500 font-semibold block text-[8.5px] uppercase">Área Total Estimada</span>
+                            <span className="text-[#605D52] font-semibold block text-[8.5px] uppercase">Área Total Estimada</span>
                             <strong className="text-slate-900 text-[11px] block mt-0.5">
                               {opportunity.escopo_detalhado_projeto?.area_total_estimada || "Conforme Memorial"}
                             </strong>
                           </div>
                           <div className="bg-white p-2 rounded border border-slate-200">
-                            <span className="text-slate-500 font-semibold block text-[8.5px] uppercase">Locais de Atendimento</span>
+                            <span className="text-[#605D52] font-semibold block text-[8.5px] uppercase">Locais de Atendimento</span>
                             <strong className="text-slate-900 text-[10.5px] block mt-0.5 truncate" title={opportunity.escopo_detalhado_projeto?.locais_intervencao}>
                               {opportunity.escopo_detalhado_projeto?.locais_intervencao || lead.address || "São Paulo / SP"}
                             </strong>
@@ -846,7 +846,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           <div className="rounded border border-slate-300 bg-slate-50 p-3 text-[10px] space-y-1.5 shadow-sm">
                             <div className="flex items-center justify-between border-b border-slate-200 pb-1">
                               <div>
-                                <span className="text-[8.5px] font-bold text-slate-500 uppercase block">Edificação / Órgão Contratante:</span>
+                                <span className="text-[8.5px] font-bold text-[#605D52] uppercase block">Edificação / Órgão Contratante:</span>
                                 <strong className="text-slate-900 text-[11px] font-black">{opportunity.orgao_contratante || lead.name}</strong>
                               </div>
                               <span className="bg-blue-100 text-blue-800 text-[9px] font-bold px-2 py-0.5 rounded border border-blue-200 uppercase">
@@ -855,11 +855,11 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[9.5px]">
                               <div>
-                                <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Endereço Oficial da Obra:</span>
+                                <span className="text-[#605D52] font-bold block text-[8.5px] uppercase">Endereço Oficial da Obra:</span>
                                 <span className="text-slate-800 font-medium">{lead.address || "Conforme Termo de Referência do Edital"}</span>
                               </div>
                               <div>
-                                <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Prazo de Execução:</span>
+                                <span className="text-[#605D52] font-bold block text-[8.5px] uppercase">Prazo de Execução:</span>
                                 <span className="text-slate-800 font-medium">{opportunity.vigencia_prazos?.prazo_envio_propostas || "30 a 60 dias após emissão da OS"}</span>
                               </div>
                             </div>
@@ -932,7 +932,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   </div>
 
                   {/* RODAPÉ DA FOLHA 2 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between">
                     <span>ProspectOne Intelligence © 2026 | Sistema Integrado de Oportunidades</span>
                     <span className="font-bold text-slate-700">Página 2 de 9 (Continua na Folha 3 →)</span>
                   </div>
@@ -943,7 +943,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-amber-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-amber-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <FileText size={12} />
                     <span>Folha 3 de 9 (Financeiro, Execução & Laudo Estratégico)</span>
                     <ChevronDown size={12} />
@@ -968,7 +968,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -978,20 +978,20 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 5: ENGENHARIA FINANCEIRA, FORMA DE RECEBIMENTO & TRIBUTOS */}
                     <div className="mb-5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <DollarSign size={13} className="text-amber-400" />
                         <span>5. ENGENHARIA FINANCEIRA, FORMA DE RECEBIMENTO & TRIBUTOS</span>
                       </div>
                       <div className="border border-slate-200 rounded p-3.5 space-y-3 text-[10.5px] bg-slate-50/50">
                         <div className="grid grid-cols-2 gap-3">
                           <div className="bg-white p-3 rounded border border-slate-200">
-                            <span className="text-slate-500 font-semibold block text-[9px] uppercase">Valor do Contrato / Estimado</span>
+                            <span className="text-[#605D52] font-semibold block text-[9px] uppercase">Valor do Contrato / Estimado</span>
                             <strong className="text-base font-black text-slate-950 block mt-0.5">
                               {opportunity.engenharia_financeira_tributos?.valor_estimado_contrato || "Sob Cotação / Edital"}
                             </strong>
                           </div>
                           <div className="bg-white p-3 rounded border border-slate-200">
-                            <span className="text-slate-500 font-semibold block text-[9px] uppercase">Como Vamos Receber</span>
+                            <span className="text-[#605D52] font-semibold block text-[9px] uppercase">Como Vamos Receber</span>
                             <strong className="text-slate-800 text-[10.5px] block mt-0.5 leading-snug">
                               {opportunity.engenharia_financeira_tributos?.forma_pagamento || "Medições mensais por boletim técnico; liquidação em até 30 dias após emissão da NF"}
                             </strong>
@@ -1000,25 +1000,25 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                         <div className="border-t border-slate-200 pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
                           <div className="bg-white p-2.5 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Retenção de ISS</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Retenção de ISS</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.engenharia_financeira_tributos?.estimativa_impostos?.iss_retencao || "2% a 5%"}
                             </strong>
                           </div>
                           <div className="bg-white p-2.5 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Retenção de INSS</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Retenção de INSS</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.engenharia_financeira_tributos?.estimativa_impostos?.inss_cessao_mao_obra || "11% sobre mão de obra"}
                             </strong>
                           </div>
                           <div className="bg-white p-2.5 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Regime Indicado</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Regime Indicado</span>
                             <strong className="text-slate-900 text-[10px] block mt-0.5">
                               {opportunity.engenharia_financeira_tributos?.estimativa_impostos?.regime_tributario_recomendado || "Simples Nacional IV"}
                             </strong>
                           </div>
                           <div className="bg-white p-2.5 rounded border border-slate-200">
-                            <span className="text-slate-500 block font-semibold text-[8.5px] uppercase">Carga Efetiva</span>
+                            <span className="text-[#605D52] block font-semibold text-[8.5px] uppercase">Carga Efetiva</span>
                             <strong className="text-amber-800 text-[10px] block mt-0.5">
                               {opportunity.engenharia_financeira_tributos?.estimativa_impostos?.aliquota_efetiva_estimada || "13.5% a 16.5%"}
                             </strong>
@@ -1029,14 +1029,14 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 6: PLANO DE EXECUÇÃO, EQUIPAMENTOS E NORMAS */}
                     <div className="mb-5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Briefcase size={13} className="text-amber-400" />
                         <span>6. PLANO DE EXECUÇÃO, EQUIPAMENTOS E NORMAS TÉCNICAS</span>
                       </div>
                       <div className="border border-slate-200 rounded p-3.5 text-[10.5px] space-y-2.5 bg-slate-50/50">
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <span className="text-slate-500 font-semibold block text-[9px] uppercase">
+                            <span className="text-[#605D52] font-semibold block text-[9px] uppercase">
                               {isTelecom ? "Especificação Técnica de Materiais / Equipamentos" : "Especificação de Tintas / Materiais"}
                             </span>
                             <span className="text-slate-800 font-medium block mt-0.5">
@@ -1053,7 +1053,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-500 font-semibold block text-[9px] uppercase">Prazo Estimado de Obra</span>
+                            <span className="text-[#605D52] font-semibold block text-[9px] uppercase">Prazo Estimado de Obra</span>
                             <span className="text-slate-800 font-medium block mt-0.5">
                               {opportunity.plano_execucao_logistica?.prazo_estimado_execucao || "60 a 120 dias conforme cronograma físico"}
                             </span>
@@ -1092,7 +1092,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 7: PARECER ESTRATÉGICO DA PROSPECTONE */}
                     <div className="mb-4">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Scale size={13} className="text-amber-400" />
                         <span>7. PARECER ESTRATÉGICO DA PROSPECTONE</span>
                       </div>
@@ -1126,7 +1126,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <span>TRI-AGENT: OBSCURA + HERMES (DEEPSEEK) + LAYA</span>
                     </div>
 
-                    <div className="text-right mt-1.5 text-slate-500 font-bold">
+                    <div className="text-right mt-1.5 text-[#605D52] font-bold">
                       Página 3 de 9 (Continua na Folha 4 →)
                     </div>
                   </div>
@@ -1136,7 +1136,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-cyan-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-cyan-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <Building2 size={12} />
                     <span>Folha 4 de 9 (Relação de Unidades & Endereços de Intervenção)</span>
                     <ChevronDown size={12} />
@@ -1161,7 +1161,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1171,7 +1171,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 8: MAPEAMENTO OFICIAL DOS LOCAIS DE INTERVENÇÃO */}
                     <div className="mb-2">
-                      <div className="bg-slate-900 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <MapPin size={13} className="text-cyan-400" />
                           <span>8. MAPEAMENTO OFICIAL DOS LOCAIS DE INTERVENÇÃO (22 EDIFICAÇÕES PÚBLICAS)</span>
@@ -1187,7 +1187,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                     <div className="border border-slate-200 rounded overflow-hidden">
                       <table className="w-full text-left text-[9px] border-collapse">
                         <thead>
-                          <tr className="bg-slate-900 text-white uppercase text-[8px] tracking-wider">
+                          <tr className="bg-[#F8F4F0] text-[#201515] uppercase text-[8px] tracking-wider">
                             <th className="py-1 px-1.5 text-center w-6">Item</th>
                             <th className="py-1 px-2 w-[190px]">Prédio Público / Unidade</th>
                             <th className="py-1 px-1.5 w-[115px]">Secretaria Gestora</th>
@@ -1241,7 +1241,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   </div>
 
                   {/* RODAPÉ DA FOLHA 4 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between">
                     <span>ProspectOne Intelligence © 2026 | Logística e Mapeamento de Obras</span>
                     <span className="font-bold text-slate-700">Página 4 de 9 (Continua na Folha 5 →)</span>
                   </div>
@@ -1252,7 +1252,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <ShieldCheck size={12} />
                     <span>Folha 5 de 9 (Logística Operacional, Fluxo de OS & Matriz de Conformidade)</span>
                     <ChevronDown size={12} />
@@ -1277,7 +1277,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1287,7 +1287,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 9: DIRETRIZES DE MOBILIZAÇÃO E EQUIPE VOLANTE */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Briefcase size={13} className="text-emerald-400" />
                         <span>9. DIRETRIZES DE MOBILIZAÇÃO E EQUIPE VOLANTE OPERACIONAL</span>
                       </div>
@@ -1319,7 +1319,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 10: FLUXO DE EXECUÇÃO SOB REGISTRO DE PREÇOS */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Layers size={13} className="text-amber-400" />
                         <span>10. FLUXO EXECUTIVO DE DEMANDAS (ATA DE REGISTRO DE PREÇOS — 12 MESES)</span>
                       </div>
@@ -1349,7 +1349,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 11: ENGENHARIA DE MEDIÇÃO, ENCARGOS TRABALHISTAS & LIQUIDAÇÃO */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <DollarSign size={13} className="text-amber-400" />
                         <span>11. ENGENHARIA DE MEDIÇÃO, COMPROVAÇÃO DE ENCARGOS & LIQUIDAÇÃO</span>
                       </div>
@@ -1365,7 +1365,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 12: MATRIZ DE CONFORMIDADE TÉCNICA & BLINDAGEM CONTRA IMPUGNAÇÕES */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <ShieldCheck size={13} className="text-emerald-400" />
                         <span>12. MATRIZ DE CONFORMIDADE TÉCNICA & BLINDAGEM CONTRA IMPUGNAÇÕES</span>
                       </div>
@@ -1398,7 +1398,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <span>TRI-AGENT: OBSCURA + HERMES (DEEPSEEK) + LAYA</span>
                     </div>
 
-                    <div className="text-right mt-1 text-slate-500 font-bold">
+                    <div className="text-right mt-1 text-[#605D52] font-bold">
                       Página 5 de 9 (Continua na Folha 6 →)
                     </div>
                   </div>
@@ -1408,7 +1408,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <DollarSign size={12} />
                     <span>Folha 6 de 9 (Estudo Forense de Custos & Comparativo Item a Item)</span>
                     <ChevronDown size={12} />
@@ -1433,7 +1433,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1443,7 +1443,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 13: COMPARATIVO DETALHADO EDITAL vs CUSTO vs PROPOSTA */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <DollarSign size={13} className="text-emerald-400" />
                           <span>13. COMPARATIVO DETALHADO: EDITAL vs. CUSTO REAL vs. PROPOSTA (LUCRO POR ITEM)</span>
@@ -1453,7 +1453,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <div className="border border-slate-200 rounded overflow-hidden">
                         <table className="w-full text-left text-[9px] border-collapse">
                           <thead>
-                            <tr className="bg-slate-900 text-white uppercase text-[8px] tracking-wider">
+                            <tr className="bg-[#F8F4F0] text-[#201515] uppercase text-[8px] tracking-wider">
                               <th className="py-1 px-1.5 text-center w-6">Item</th>
                               <th className="py-1 px-2">Atividade / Escopo Orçado</th>
                               <th className="py-1 px-1.5 text-center w-12">Qtd/Un</th>
@@ -1471,7 +1471,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">01</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Eletrocalhas galvanizadas perfuradas e leitos</td>
                               <td className="py-1 px-1.5 text-center">1.600 m</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 92,00</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 92,00</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 78,94</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 48,00</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 126.304,00</td>
@@ -1483,7 +1483,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">02</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Cabos de cobre unipolares 750V (4mm² a 35mm²)</td>
                               <td className="py-1 px-1.5 text-center">14.500 m</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 28,00</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 28,00</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 24,02</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 15,50</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 348.290,00</td>
@@ -1495,7 +1495,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">03</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Quadros de distribuição geral (QDG/QDF) c/ DPS</td>
                               <td className="py-1 px-1.5 text-center">18 cj</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 8.900,00</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 8.900,00</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 7.636,20</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 4.300,00</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 137.451,60</td>
@@ -1507,7 +1507,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">04</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Substituição por painéis LED 40W e refletores</td>
                               <td className="py-1 px-1.5 text-center">980 un</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 220,00</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 220,00</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 188,76</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 99,00</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 184.984,80</td>
@@ -1519,7 +1519,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">05</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Aterramento predial e SPDA (hastes cobreadas)</td>
                               <td className="py-1 px-1.5 text-center">24 pt</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 2.400,00</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 2.400,00</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 2.059,20</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 1.300,00</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 49.420,80</td>
@@ -1531,7 +1531,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-1.5 text-center font-bold">06</td>
                               <td className="py-1 px-2 font-semibold text-slate-900">Manutenção corretiva/emergencial sob demanda</td>
                               <td className="py-1 px-1.5 text-center">1 vb</td>
-                              <td className="py-1 px-2 text-right text-slate-500">R$ 421.475,93</td>
+                              <td className="py-1 px-2 text-right text-[#605D52]">R$ 421.475,93</td>
                               <td className="py-1 px-2 text-right font-bold text-blue-700">R$ 361.677,95</td>
                               <td className="py-1 px-2 text-right text-red-600 font-medium">R$ 220.000,00</td>
                               <td className="py-1 px-2 text-right font-semibold">R$ 361.677,95</td>
@@ -1539,13 +1539,13 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1 px-2 text-right font-bold text-emerald-700">+ R$ 141.677,95</td>
                               <td className="py-1 px-1.5 text-right font-bold text-emerald-700">39,2%</td>
                             </tr>
-                            <tr className="bg-slate-900 text-white font-bold text-[9px]">
+                            <tr className="bg-[#F8F4F0] text-[#201515] font-bold text-[9px]">
                               <td colSpan={3} className="py-1.5 px-2 text-center">TOTAIS CONSOLIDADOS (DIRETOS)</td>
-                              <td className="py-1.5 px-2 text-right text-slate-400">R$ 1.408.075,93</td>
+                              <td className="py-1.5 px-2 text-right text-[#605D52]">R$ 1.408.075,93</td>
                               <td className="py-1.5 px-2 text-right text-amber-400">- 14,20%</td>
-                              <td className="py-1.5 px-2 text-right text-slate-300">—</td>
+                              <td className="py-1.5 px-2 text-right text-[#36342E]">—</td>
                               <td className="py-1.5 px-2 text-right text-amber-400">R$ 1.208.129,15</td>
-                              <td className="py-1.5 px-2 text-right text-slate-300">R$ 727.170,00</td>
+                              <td className="py-1.5 px-2 text-right text-[#36342E]">R$ 727.170,00</td>
                               <td className="py-1.5 px-2 text-right text-emerald-400">+ R$ 480.959,15</td>
                               <td className="py-1.5 px-1.5 text-right text-emerald-400">39,8%</td>
                             </tr>
@@ -1556,7 +1556,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 14: ENGENHARIA REVERSA DE CUSTOS DE CAMPO */}
                     <div className="mb-2">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Wrench size={13} className="text-amber-400" />
                         <span>14. DETALHAMENTO DA COMPOSIÇÃO DOS CUSTOS DIRETOS (ENGENHARIA REVERSA)</span>
                       </div>
@@ -1588,7 +1588,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   </div>
 
                   {/* RODAPÉ DA FOLHA 6 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between">
                     <span>ProspectOne Intelligence © 2026 | Estudo Forense de Custos</span>
                     <span className="font-bold text-slate-700">Página 6 de 9 (Continua na Folha 7 →)</span>
                   </div>
@@ -1599,7 +1599,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <Scale size={12} />
                     <span>Folha 7 de 9 (DRE Gerencial, Engenharia Tributária & Cenários de Lucro)</span>
                     <ChevronDown size={12} />
@@ -1624,7 +1624,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1634,7 +1634,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 15: DRE GERENCIAL CONSOLIDADO */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <DollarSign size={13} className="text-amber-400" />
                           <span>15. DEMONSTRATIVO DO RESULTADO DO EXERCÍCIO (DRE GERENCIAL CONSOLIDADO)</span>
@@ -1668,7 +1668,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                             <td className="py-1.5 px-3 text-right">R$ 183.635,63</td>
                             <td className="py-1.5 px-3 text-right">- 15,20%</td>
                           </tr>
-                          <tr className="bg-slate-900 text-white font-black text-[9.5px]">
+                          <tr className="bg-[#F8F4F0] text-[#201515] font-black text-[9.5px]">
                             <td className="py-2 px-3 text-emerald-400">(=) LUCRO LÍQUIDO REAL NO BOLSO DA EMPRESA</td>
                             <td className="py-2 px-3 text-right text-emerald-400">R$ 228.923,52</td>
                             <td className="py-2 px-3 text-right text-emerald-400">+ 18,95%</td>
@@ -1679,7 +1679,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 16: ANÁLISE DE SENSIBILIDADE NOS 3 CENÁRIOS */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <Scale size={13} className="text-amber-400" />
                         <span>16. ANÁLISE DE SENSIBILIDADE E DISPUTA NOS 3 CENÁRIOS DE PREÇO</span>
                       </div>
@@ -1702,8 +1702,8 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1.5 px-2.5 font-bold">Cenário 1: Teto Oficial</td>
                               <td className="py-1.5 px-2 text-center">0,0%</td>
                               <td className="py-1.5 px-2.5 text-right font-semibold">R$ 1.408.075,93</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 795.570,00</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 218.251,77</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 795.570,00</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 218.251,77</td>
                               <td className="py-1.5 px-2.5 text-right font-bold text-emerald-700">R$ 394.254,16</td>
                               <td className="py-1.5 px-2 text-right font-bold text-emerald-700">28,00%</td>
                               <td className="py-1.5 px-2.5 text-blue-700 font-medium">Lance inicial no portal</td>
@@ -1712,8 +1712,8 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1.5 px-2.5 font-bold text-emerald-900">Cenário 2: Recomendado</td>
                               <td className="py-1.5 px-2 text-center font-bold text-emerald-900">- 14,2%</td>
                               <td className="py-1.5 px-2.5 text-right font-bold text-emerald-900">R$ 1.208.129,15</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 795.570,00</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 183.635,63</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 795.570,00</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 183.635,63</td>
                               <td className="py-1.5 px-2.5 text-right font-bold text-emerald-700">R$ 228.923,52</td>
                               <td className="py-1.5 px-2 text-right font-bold text-emerald-700">18,95%</td>
                               <td className="py-1.5 px-2.5 font-bold text-emerald-800">Ponto ótimo de vitória</td>
@@ -1722,8 +1722,8 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                               <td className="py-1.5 px-2.5 font-bold">Cenário 3: Piso Limite</td>
                               <td className="py-1.5 px-2 text-center">- 21,5%</td>
                               <td className="py-1.5 px-2.5 text-right font-semibold">R$ 1.105.339,61</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 795.570,00</td>
-                              <td className="py-1.5 px-2.5 text-right text-slate-500">R$ 163.590,26</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 795.570,00</td>
+                              <td className="py-1.5 px-2.5 text-right text-[#605D52]">R$ 163.590,26</td>
                               <td className="py-1.5 px-2.5 text-right font-bold text-emerald-700">R$ 146.179,35</td>
                               <td className="py-1.5 px-2 text-right font-bold text-emerald-700">13,22%</td>
                               <td className="py-1.5 px-2.5 text-red-600 font-medium">Parada obrigatória de lances</td>
@@ -1735,7 +1735,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 17: DIRETRIZES TÁTICAS DE PROTEÇÃO DO LUCRO */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <ShieldCheck size={13} className="text-emerald-400" />
                         <span>17. DIRETRIZES TÁTICAS PARA MAXIMIZAÇÃO E PROTEÇÃO DO LUCRO EM CAMPO</span>
                       </div>
@@ -1753,7 +1753,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   </div>
 
                   {/* RODAPÉ DA FOLHA 7 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between">
                     <span>ProspectOne Intelligence © 2026 | DRE Gerencial & Cenários de Lucro</span>
                     <span className="font-bold text-slate-700">Página 7 de 9 (Continua na Folha 8 →)</span>
                   </div>
@@ -1764,7 +1764,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <ShieldCheck size={12} />
                     <span>Folha 8 de 9 (Diretrizes Técnicas, Vistoria, Garantias & Alavancagem de Caronas)</span>
                     <ChevronDown size={12} />
@@ -1789,7 +1789,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1799,7 +1799,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 18: VISTORIA TÉCNICA E DECLARAÇÃO DE PLENO CONHECIMENTO */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <HardHat size={13} className="text-amber-400" />
                           <span>18. DIRETRIZ LEGAL DE VISTORIA TÉCNICA (ART. 67, § 2º DA LEI 14.133/2021)</span>
@@ -1825,7 +1825,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 19: GARANTIA CONTRATUAL E PERFORMANCE BOND */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <ShieldCheck size={13} className="text-emerald-400" />
                           <span>19. GARANTIA CONTRATUAL & PERFORMANCE BOND (ART. 96 A 102 DA LEI 14.133/2021)</span>
@@ -1835,12 +1835,12 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <div className="border border-slate-200 rounded p-2.5 text-[9.5px] bg-slate-50/50 leading-relaxed text-slate-700">
                         <div className="grid grid-cols-3 gap-2.5 mb-2">
                           <div className="bg-white border border-slate-200 p-2 rounded">
-                            <span className="text-[8.5px] uppercase font-bold text-slate-500 block">Exigência do Edital</span>
+                            <span className="text-[8.5px] uppercase font-bold text-[#605D52] block">Exigência do Edital</span>
                             <span className="text-xs font-black text-slate-900">5,00% do Contrato</span>
                             <span className="text-[8.5px] text-slate-600 block mt-0.5">Prazo: 10 dias úteis pós-homologação</span>
                           </div>
                           <div className="bg-white border border-slate-200 p-2 rounded">
-                            <span className="text-[8.5px] uppercase font-bold text-slate-500 block">Valor Nominal da Garantia</span>
+                            <span className="text-[8.5px] uppercase font-bold text-[#605D52] block">Valor Nominal da Garantia</span>
                             <span className="text-xs font-black text-blue-700">R$ 60.406,45</span>
                             <span className="text-[8.5px] text-slate-600 block mt-0.5">Baseado no Cenário Recomendado</span>
                           </div>
@@ -1858,34 +1858,34 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 20: QUALIFICAÇÃO ECONÔMICO-FINANCEIRA */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <DollarSign size={13} className="text-blue-400" />
                           <span>20. QUALIFICAÇÃO ECONÔMICO-FINANCEIRA & BALANÇO PATRIMONIAL (ART. 69)</span>
                         </div>
-                        <span className="text-[9px] text-slate-300 font-bold">Índices Contábeis Obrigatórios</span>
+                        <span className="text-[9px] text-[#36342E] font-bold">Índices Contábeis Obrigatórios</span>
                       </div>
                       <div className="border border-slate-200 rounded p-2.5 text-[9.5px] bg-slate-50/50 leading-relaxed text-slate-700">
                         <div className="grid grid-cols-4 gap-2 text-center mb-2">
                           <div className="bg-white border border-slate-200 p-1.5 rounded">
-                            <span className="text-[8px] uppercase font-bold text-slate-500 block">Liquidez Geral (LG)</span>
+                            <span className="text-[8px] uppercase font-bold text-[#605D52] block">Liquidez Geral (LG)</span>
                             <span className="text-[11px] font-black text-slate-900">LG ≥ 1,00</span>
                             <span className="text-[8px] text-emerald-600 font-semibold block">(At.C + RLP) / (PC + ELP)</span>
                           </div>
                           <div className="bg-white border border-slate-200 p-1.5 rounded">
-                            <span className="text-[8px] uppercase font-bold text-slate-500 block">Solvência Geral (SG)</span>
+                            <span className="text-[8px] uppercase font-bold text-[#605D52] block">Solvência Geral (SG)</span>
                             <span className="text-[11px] font-black text-slate-900">SG ≥ 1,00</span>
                             <span className="text-[8px] text-emerald-600 font-semibold block">At. Total / (PC + ELP)</span>
                           </div>
                           <div className="bg-white border border-slate-200 p-1.5 rounded">
-                            <span className="text-[8px] uppercase font-bold text-slate-500 block">Liquidez Corrente (LC)</span>
+                            <span className="text-[8px] uppercase font-bold text-[#605D52] block">Liquidez Corrente (LC)</span>
                             <span className="text-[11px] font-black text-slate-900">LC ≥ 1,00</span>
                             <span className="text-[8px] text-emerald-600 font-semibold block">At. Circulante / Passivo Circ.</span>
                           </div>
                           <div className="bg-white border border-slate-200 p-1.5 rounded">
-                            <span className="text-[8px] uppercase font-bold text-slate-500 block">Capital Social / PL</span>
+                            <span className="text-[8px] uppercase font-bold text-[#605D52] block">Capital Social / PL</span>
                             <span className="text-[11px] font-black text-blue-700">≥ R$ 140.807,59</span>
-                            <span className="text-[8px] text-slate-500 block">10% do Valor Estimado</span>
+                            <span className="text-[8px] text-[#605D52] block">10% do Valor Estimado</span>
                           </div>
                         </div>
                         <p className="text-[9px] text-slate-600 leading-normal">
@@ -1896,7 +1896,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 21: ALAVANCAGEM DA ATA DE REGISTRO DE PREÇOS */}
                     <div>
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <Target size={13} className="text-emerald-400" />
                           <span>21. POTENCIAL DE ESCALABILIDADE POR ADESÃO ("CARONAS" DE ATÉ 200% - ART. 86)</span>
@@ -1924,7 +1924,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                   </div>
 
                   {/* RODAPÉ DA FOLHA 8 */}
-                  <div className="border-t border-slate-300 pt-2 text-[9px] text-slate-500 flex items-center justify-between">
+                  <div className="border-t border-slate-300 pt-2 text-[9px] text-[#605D52] flex items-center justify-between">
                     <span>ProspectOne Intelligence © 2026 | Estratégias Contratuais & Garantias</span>
                     <span className="font-bold text-slate-700">Página 8 de 9 (Continua na Folha 9 →)</span>
                   </div>
@@ -1935,7 +1935,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                 ══════════════════════════════════════════════════════════════ */}
                 <div className="w-full max-w-[794px] my-3 flex items-center justify-center gap-3 no-print">
                   <div className="h-px bg-white/10 flex-1" />
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-white/10 text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F4F0] border border-[#E4DFD5] text-emerald-400 text-[10px] font-bold uppercase tracking-widest shadow-md">
                     <FileCheck2 size={12} />
                     <span>Folha 9 de 9 (Blindagem Pós-Disputa, Benefício ME/EPP & Checklist Operacional)</span>
                     <ChevronDown size={12} />
@@ -1960,7 +1960,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                           </h2>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold text-slate-500 block uppercase">Processo</span>
+                          <span className="text-[9px] font-bold text-[#605D52] block uppercase">Processo</span>
                           <span className="text-[10px] font-mono font-bold text-slate-800">
                             {opportunity.numero_processo || "PNCP Oficial"}
                           </span>
@@ -1970,7 +1970,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 22: BLINDAGEM DA PROPOSTA COMERCIAL AJUSTADA */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <ShieldCheck size={13} className="text-emerald-400" />
                           <span>22. REQUISITOS OBRIGATÓRIOS DA PROPOSTA AJUSTADA (BLINDAGEM PÓS-DISPUTA)</span>
@@ -1996,7 +1996,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 23: BENEFÍCIO ME/EPP & EMPATE FICTO */}
                     <div className="mb-3.5">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <Scale size={13} className="text-blue-400" />
                           <span>23. DIREITO DE PREFERÊNCIA ME/EPP & PRAZO FISCAL (LC 123/2006)</span>
@@ -2022,7 +2022,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
 
                     {/* BLOCO 24: CHECKLIST DEFINITIVO PRÉ-DISPUTA */}
                     <div className="mb-3">
-                      <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <div className="bg-[#F8F4F0] text-[#201515] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <CheckCircle2 size={13} className="text-emerald-400" />
                           <span>24. CHECKLIST OPERACIONAL DEFINITIVO PRÉ-DISPUTA (CRONOGRAMA DE PREPARAÇÃO)</span>
@@ -2099,7 +2099,7 @@ export default function OpportunityA4Modal({ lead, isOpen, onClose }: Opportunit
                       <span>TRI-AGENT: OBSCURA + HERMES (DEEPSEEK) + LAYA</span>
                     </div>
 
-                    <div className="text-right mt-1 text-slate-500 font-bold">
+                    <div className="text-right mt-1 text-[#605D52] font-bold">
                       Página 9 de 9 | Fim do Documento Oficial
                     </div>
                   </div>

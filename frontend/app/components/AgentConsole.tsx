@@ -21,7 +21,7 @@ const getAgentIcon = (agent: string) => {
     case "HunterAgent": return <Target size={14} className="text-rose-400" />;
     case "SniperAgent": return <Target size={14} className="text-primary animate-pulse" />;
     case "MessengerAgent": return <Mail size={14} className="text-amber-400" />;
-    default: return <Activity size={14} className="text-slate-400" />;
+    default: return <Activity size={14} className="text-[#605D52]" />;
   }
 };
 
@@ -55,17 +55,17 @@ export default function AgentConsole() {
   }, [logs]);
 
   return (
-    <div className="fixed bottom-4 right-4 w-96 h-96 bg-slate-950/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 font-mono">
+    <div className="fixed bottom-4 right-4 w-96 h-96 bg-[#FFFFFF] backdrop-blur-xl border border-[#E4DFD5] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 font-mono">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-slate-900/50 border-b border-white/10">
+      <div className="flex items-center justify-between px-4 py-3 bg-[#F8F4F0] border-b border-[#E4DFD5]">
         <div className="flex items-center gap-2">
           <Terminal size={16} className="text-primary" />
-          <span className="text-xs font-bold text-white tracking-widest uppercase">
+          <span className="text-xs font-bold text-[#201515] tracking-widest uppercase">
             Agent Console
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-slate-500 uppercase tracking-widest">
+          <span className="text-[10px] text-[#605D52] uppercase tracking-widest">
             {isConnected ? "Live" : "Offline"}
           </span>
           <div className={`w-2 h-2 rounded-full ${isConnected ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse" : "bg-rose-500"}`} />
@@ -92,14 +92,14 @@ export default function AgentConsole() {
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-500">{log.timestamp}</span>
-                    <span className="text-[10px] font-bold text-slate-300">{log.agent}</span>
+                    <span className="text-[10px] text-[#605D52]">{log.timestamp}</span>
+                    <span className="text-[10px] font-bold text-[#36342E]">{log.agent}</span>
                   </div>
                   <span className={`text-xs leading-relaxed ${
                     log.status === 'error' ? 'text-rose-400' :
                     log.status === 'success' ? 'text-emerald-400' :
                     log.status === 'warning' ? 'text-amber-400' :
-                    'text-slate-400'
+                    'text-[#605D52]'
                   }`}>
                     {log.message}
                   </span>

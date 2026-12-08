@@ -50,7 +50,7 @@ export default function SystemHealth() {
       case 'Offline': return 'text-rose-400';
       case 'Critical': return 'text-rose-400';
       case 'Invalid Key': return 'text-rose-400';
-      default: return 'text-slate-400';
+      default: return 'text-[#605D52]';
     }
   };
 
@@ -67,7 +67,7 @@ export default function SystemHealth() {
       <motion.button
         whileHover={{ scale: 1.05 }}
         onClick={() => setShowDetails(!showDetails)}
-        className="glass px-4 py-2 rounded-xl flex items-center gap-3 border border-white/5 hover:border-primary/30 transition-all"
+        className="glass px-4 py-2 rounded-xl flex items-center gap-3 border border-[#E4DFD5] hover:border-primary/30 transition-all"
       >
         <div className="flex items-center gap-2">
           <Activity size={16} className={getStatusColor(health.status)} />
@@ -82,17 +82,17 @@ export default function SystemHealth() {
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="absolute top-full mt-3 right-0 w-64 glass p-4 rounded-2xl border border-white/10 shadow-2xl z-50 backdrop-blur-xl"
+            className="absolute top-full mt-3 right-0 w-64 glass p-4 rounded-2xl border border-[#E4DFD5] shadow-2xl z-50 backdrop-blur-xl"
           >
-            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-white/5">
+            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#E4DFD5]">
               <ShieldCheck size={18} className="text-primary" />
-              <h4 className="text-sm font-bold text-white">Status das Sentinelas</h4>
+              <h4 className="text-sm font-bold text-[#201515]">Status das Sentinelas</h4>
             </div>
 
             <div className="space-y-3">
               {Object.entries(health.services).map(([name, data]) => (
                 <div key={name} className="flex items-center justify-between group">
-                  <span className="text-xs text-slate-400 capitalize">{name.replace('_', ' ')}</span>
+                  <span className="text-xs text-[#605D52] capitalize">{name.replace('_', ' ')}</span>
                   <div className="flex items-center gap-2">
                     <span className={`text-[10px] font-bold ${getStatusColor(data.status)}`}>{data.status}</span>
                     {getStatusIcon(data.status)}
@@ -101,8 +101,8 @@ export default function SystemHealth() {
               ))}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-              <span className="text-[10px] text-slate-500">Último check: {new Date().toLocaleTimeString()}</span>
+            <div className="mt-4 pt-3 border-t border-[#E4DFD5] flex justify-between items-center">
+              <span className="text-[10px] text-[#605D52]">Último check: {new Date().toLocaleTimeString()}</span>
               <button
                 onClick={(e) => { e.stopPropagation(); checkHealth(); }}
                 className="text-[10px] text-primary hover:underline"

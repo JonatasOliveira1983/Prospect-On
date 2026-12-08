@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { Handshake, ShieldCheck } from "lucide-react";
@@ -59,10 +59,10 @@ export default function HomePartners() {
 
       <div className="container mx-auto px-6 lg:px-8 relative z-10 mb-16">
         <div className="text-center max-w-3xl mx-auto">
-          <span className="text-xs font-black text-otto-yellow uppercase tracking-[0.2em] block mb-3">
+          <span className="text-xs font-semibold text-otto-yellow uppercase tracking-[0.2em] block mb-3">
             Garantia de Parceria e Confiança
           </span>
-          <h2 className="text-3xl lg:text-5xl font-black tracking-tight leading-none uppercase">
+          <h2 className="text-3xl lg:text-5xl font-semibold tracking-tight leading-none uppercase">
             parceiros & <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-otto-yellow">clientes</span> corporativos
           </h2>
           <p className="text-xs lg:text-sm text-slate-400 mt-4 leading-relaxed font-light">

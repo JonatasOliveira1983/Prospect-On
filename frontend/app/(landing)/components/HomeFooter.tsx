@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -27,13 +27,13 @@ export default function HomeFooter() {
           </div>
           
           <div>
-            <h4 className="font-black text-xs uppercase tracking-[0.2em] mb-6 text-otto-yellow">Contato Direto</h4>
+            <h4 className="font-semibold text-xs uppercase tracking-[0.2em] mb-6 text-otto-yellow">Contato Direto</h4>
             <ul className="space-y-4">
               <li className="flex items-center gap-4 text-slate-300">
                 <div className="w-9 h-9 bg-white/5 border border-white/10 rounded-full flex items-center justify-center shrink-0">
                   <Phone size={14} className="text-otto-yellow" />
                 </div>
-                <span className="font-bold text-xs">11 95020-1275</span>
+                <span className="font-medium text-xs">11 95020-1275</span>
               </li>
               <li className="flex items-center gap-4 text-slate-300">
                 <div className="w-9 h-9 bg-white/5 border border-white/10 rounded-full flex items-center justify-center shrink-0">
@@ -60,7 +60,7 @@ export default function HomeFooter() {
           </div>
 
           <div>
-            <h4 className="font-black text-xs uppercase tracking-[0.2em] mb-6 text-otto-yellow">Legal / Privacidade</h4>
+            <h4 className="font-semibold text-xs uppercase tracking-[0.2em] mb-6 text-otto-yellow">Legal / Privacidade</h4>
             <ul className="space-y-3 text-slate-400 font-light text-xs">
               <li>
                 <Link href="/politica-privacidade" className="hover:text-otto-yellow transition-colors cursor-pointer">
@@ -89,7 +89,7 @@ export default function HomeFooter() {
           </button>
 
           <p className="mt-2 md:mt-0 flex items-center gap-2">
-            Motor de Inteligência <span className="text-otto-yellow font-black tracking-widest text-[9px] border border-otto-yellow/30 px-2 py-1 rounded">PROSPECT-ON</span>
+            Motor de Inteligência <span className="text-otto-yellow font-semibold tracking-widest text-[9px] border border-otto-yellow/30 px-2 py-1 rounded">PROSPECT-ON</span>
           </p>
         </div>
       </div>

@@ -1,0 +1,28 @@
+{
+  "name": "Prospect-On",
+  "short_name": "Prospect-On",
+  "description": "Plataforma Cloud de Licitações PNCP, Dossiês A4 e Prospecção Multi-Nicho",
+  "start_url": "/captacao-oportunidades",
+  "display": "standalone",
+  "background_color": "#0E0F12",
+  "theme_color": "#D00000",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-prospect-on.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

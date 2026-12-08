@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <!-- Studio obsidian-to-graphite canvas -->
+    <linearGradient id="bgBase" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090B0F" />
+      <stop offset="52%" stop-color="#11141C" />
+      <stop offset="100%" stop-color="#0A0C10" />
+    </linearGradient>
+
+    <!-- Restrained warm copper rim-light behind login side -->
+    <radialGradient id="copperRim" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1480 420) rotate(135) scale(680 520)">
+      <stop offset="0%" stop-color="#FF5A1F" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#FF5A1F" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#FF5A1F" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Cool slate ambient studio fill on upper-left -->
+    <radialGradient id="coolAmbient" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(360 180) rotate(25) scale(760 480)">
+      <stop offset="0%" stop-color="#273248" stop-opacity="0.22" />
+      <stop offset="65%" stop-color="#171C26" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#090B0F" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Anodized 3D slab gradients -->
+    <linearGradient id="slabTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.015" />
+    </linearGradient>
+
+    <linearGradient id="slabSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D222D" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#0B0D12" stop-opacity="0.95" />
+    </linearGradient>
+
+    <linearGradient id="slabAccentEdge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF5A1F" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FF5A1F" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#FF5A1F" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Radial mask for perspective architectural floor grid -->
+    <radialGradient id="gridMaskGrad" cx="50%" cy="68%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <mask id="gridMask">
+      <rect width="1920" height="1080" fill="url(#gridMaskGrad)" />
+    </mask>
+
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#000000" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  <!-- Base Studio Canvas -->
+  <rect width="1920" height="1080" fill="url(#bgBase)" />
+  <rect width="1920" height="1080" fill="url(#coolAmbient)" />
+  <rect width="1920" height="1080" fill="url(#copperRim)" />
+
+  <!-- Subtle 3D Perspective Floor Grid (horizon around y=560) -->
+  <g mask="url(#gridMask)" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1">
+    <!-- Receding perspective rays -->
+    <line x1="960" y1="540" x2="-120" y2="1080" />
+    <line x1="960" y1="540" x2="180" y2="1080" />
+    <line x1="960" y1="540" x2="460" y2="1080" />
+    <line x1="960" y1="540" x2="720" y2="1080" />
+    <line x1="960" y1="540" x2="960" y2="1080" />
+    <line x1="960" y1="540" x2="1200" y2="1080" />
+    <line x1="960" y1="540" x2="1460" y2="1080" />
+    <line x1="960" y1="540" x2="1740" y2="1080" />
+    <line x1="960" y1="540" x2="2040" y2="1080" />
+
+    <!-- Horizontal depth lines (exponential perspective spacing) -->
+    <line x1="0" y1="585" x2="1920" y2="585" />
+    <line x1="0" y1="625" x2="1920" y2="625" />
+    <line x1="0" y1="675" x2="1920" y2="675" />
+    <line x1="0" y1="738" x2="1920" y2="738" />
+    <line x1="0" y1="818" x2="1920" y2="818" />
+    <line x1="0" y1="918" x2="1920" y2="918" />
+    <line x1="0" y1="1040" x2="1920" y2="1040" />
+  </g>
+
+  <!-- Delicate Topographic Contour Waves (muted silver, echoing architectural precision) -->
+  <g stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1.15" fill="none">
+    <path d="M-80 280 C 260 190, 560 360, 940 270 C 1320 180, 1620 260, 2000 170" />
+    <path d="M-80 325 C 270 235, 570 405, 950 315 C 1330 225, 1630 305, 2000 215" />
+    <path d="M-80 370 C 280 280, 580 450, 960 360 C 1340 270, 1640 350, 2000 260" />
+    <path d="M-80 790 C 310 700, 660 880, 1080 770 C 1450 675, 1710 760, 2000 680" />
+    <path d="M-80 840 C 320 750, 670 930, 1090 820 C 1460 725, 1720 810, 2000 730" />
+  </g>
+
+  <!-- Upper-Right Layered 3D Isometric Architectural Slabs -->
+  <g filter="url(#softShadow)">
+    <!-- Back slab -->
+    <polygon points="1340,-40 1840,-40 2020,140 1520,260" fill="url(#slabTop)" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1" />
+    <polygon points="1340,-40 1520,260 1520,305 1340,5" fill="url(#slabSide)" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1" />
+    <polygon points="1520,260 2020,140 2020,185 1520,305" fill="#0E1117" fill-opacity="0.9" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+
+    <!-- Elevated foreground slab with copper rim bevel -->
+    <polygon points="1480,60 1980,-20 2060,210 1620,320" fill="url(#slabTop)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1" />
+    <polygon points="1480,60 1620,320 1620,355 1480,95" fill="url(#slabSide)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
+    <line x1="1480" y1="60" x2="1620" y2="320" stroke="url(#slabAccentEdge)" stroke-width="1.5" />
+  </g>
+
+  <!-- Lower-Left Layered 3D Isometric Architectural Glass Planes -->
+  <g filter="url(#softShadow)">
+    <!-- Deep anchor plane -->
+    <polygon points="-90,820 340,710 510,930 60,1090" fill="url(#slabTop)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
+    <polygon points="340,710 510,930 510,965 340,745" fill="url(#slabSide)" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+
+    <!-- Overlapping crisp upper glass plane -->
+    <polygon points="-60,910 280,820 420,1010 70,1130" fill="url(#slabTop)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1" />
+    <line x1="-60" y1="910" x2="280" y2="820" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2" />
+    <line x1="280" y1="820" x2="420" y2="1010" stroke="url(#slabAccentEdge)" stroke-width="1.4" />
+  </g>
+</svg>

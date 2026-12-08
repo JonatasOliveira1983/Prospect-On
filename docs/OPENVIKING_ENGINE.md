@@ -1,5 +1,5 @@
 # 🧠 GUIA TÉCNICO: MOTOR OPENVIKING & PIPELINE DE INGESTÃO CRAWLER
-**ProspectOne Intelligence &bull; Versão 5.0.0-PRO**
+**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
 *Sistema de Arquivos Virtual Hierárquico (`viking://`), Carregamento em Camadas (L0/L1/L2) e Coletor Stealth PNCP*
 
 ---
@@ -42,7 +42,7 @@ viking://
 │   └── memories/
 │       └── {entity_key}.json      # Memória persistente de interações, atas e feedbacks
 └── system/
-    └── metadata                   # Versão 5.0.0-PRO, status dos nós e telemetria
+    └── metadata                   # Versão 7.1.0-CLOUD, status dos nós e telemetria
 ```
 
 ---
@@ -176,3 +176,10 @@ O OpenViking estabelece como regra gravada em pedra:
 Na versão `v6.0.0-CLOUD`:
 - **Modo Cloud Leve (`ENABLE_PLAYWRIGHT=false`):** O carregamento do `OpenVikingEngine` (`viking://`) mantém a base hierárquica L0/L1/L2 de normas e playbooks em memória sem depender do binário local `obscura.exe` (Windows-only).
 - **Memória Persistente Multi-Usuário:** A persistência de buscas e oportunidades de cada usuário foi elevada para o **Turso Cloud** (`user_profiles`, `bidding_searches`, `saved_opportunities`), garantindo que nenhum dado seja perdido em reinícios efêmeros do Render Free.
+
+
+---
+
+## Atualização `v7.0.0-CLOUD` — Expansão `viking://`
+- Adicionado nó `viking://resources/normas/lei-14133` com camadas **L0**, **L1** e **L2** cobrindo Arts. 9º, 28, 55 §1º, 62-70, 74, 75, 164, 165 e 174 da Lei nº 14.133/2021.
+- `tree()` atualizado para reportar versão `7.0.0-CLOUD`.

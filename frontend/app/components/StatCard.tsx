@@ -12,7 +12,7 @@ export default function StatCard({ title, value, icon: Icon, trend, color = "blu
   const colors = {
     blue: "text-blue-400 bg-blue-400/10 neon-blue border-blue-400/20",
     green: "text-green-400 bg-green-400/10 neon-green border-green-400/20",
-    yellow: "text-yellow-400 bg-yellow-400/10 border-yellow-400/20",
+    yellow: "text-[#FF4F00] bg-[#FF4F00]/10 border-[#FF4F00]/25",
     red: "text-red-400 bg-red-400/10 border-red-400/20",
   };
 
@@ -24,7 +24,7 @@ export default function StatCard({ title, value, icon: Icon, trend, color = "blu
       </div>
       <div>
         <p className="text-sm font-medium text-muted">{title}</p>
-        <p className="text-2xl font-bold text-white">{value}</p>
+        <p className="text-2xl font-bold text-[#201515]">{value}</p>
       </div>
     </div>
   );
