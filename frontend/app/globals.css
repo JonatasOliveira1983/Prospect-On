@@ -13,11 +13,11 @@
   --border-hairline: rgba(24, 23, 21, 0.09);
   --border-strong: rgba(24, 23, 21, 0.16);
 
-  /* Single Brand Accent (contrast >= 4.5:1 for ink on light) */
-  --accent: #E04400;
-  --accent-hover: #C23A00;
-  --accent-subtle: rgba(224, 68, 0, 0.08);
-  --accent-ink: #C23A00;
+  /* Single Brand Accent — Vermelho oficial Prospect-On (#D00000) */
+  --accent: #D00000;
+  --accent-hover: #B00000;
+  --accent-subtle: rgba(208, 0, 0, 0.08);
+  --accent-ink: #B00000;
 
   /* Semantic Status (toned down to sit inside neutral ramp) */
   --status-success: #15803D;
@@ -50,10 +50,10 @@ html.dark,
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
 
-  --accent: #FF5A1F;
-  --accent-hover: #FF703B;
-  --accent-subtle: rgba(255, 90, 31, 0.12);
-  --accent-ink: #FF7847;
+  --accent: #D00000;
+  --accent-hover: #E51A1A;
+  --accent-subtle: rgba(208, 0, 0, 0.14);
+  --accent-ink: #F87171;
 
   --status-success: #4ADE80;
   --status-success-bg: rgba(74, 222, 128, 0.12);

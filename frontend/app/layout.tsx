@@ -1,6 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
+
+export const viewport: Viewport = {
+  themeColor: "#090B0F",
+};
 
 export const metadata: Metadata = {
   title: "Prospect-On — Inteligência em Licitações & Prospecção",

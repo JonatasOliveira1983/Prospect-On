@@ -81,6 +81,8 @@ export default function OracleChatBar({
   const [voiceSupported, setVoiceSupported] = useState(false);
   const recognitionRef = useRef<any>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const userAbortedRef = useRef<boolean>(false);
+  const canStopAtRef = useRef<number>(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -184,6 +186,8 @@ export default function OracleChatBar({
   };
 
   const stopGeneration = () => {
+    if (Date.now() < canStopAtRef.current) return;
+    userAbortedRef.current = true;
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
@@ -194,6 +198,9 @@ export default function OracleChatBar({
   const sendToOracle = async (textToSend: string, forceConfirm = false) => {
     const clean = textToSend.trim();
     if (!clean || sending) return;
+
+    userAbortedRef.current = false;
+    canStopAtRef.current = Date.now() + 700;
 
     if (listening && recognitionRef.current) {
       recognitionRef.current.stop();
@@ -371,11 +378,43 @@ export default function OracleChatBar({
         }
       }
     } catch (err: any) {
-      if (err?.name === "AbortError") {
+      if (err?.name === "AbortError" && userAbortedRef.current) {
         updateAssistant((m) => ({
           ...m,
           thinking: "",
           text: m.text || "Execução interrompida pelo usuário.",
+        }));
+      } else if (err?.name === "AbortError") {
+        // Fallback automático caso o stream SSE seja interrompido pela rede/mobile sem ação do usuário
+        try {
+          const fb = await api.biddingChat(payload);
+          if (fb.ok) {
+            const data = await fb.json();
+            if (data.status === "awaiting_confirmation" && data.proposed_filters) {
+              setPendingFilters(data.proposed_filters);
+            } else if (data.status === "executed") {
+              setPendingFilters(null);
+              setLastExecutedFilters(data.filters_applied || null);
+              if (data.search_result) {
+                onSearchExecuted(data.search_result, data.filters_applied);
+              }
+            }
+            updateAssistant((m) => ({
+              ...m,
+              thinking: "",
+              text: data.reply || "Certo. Como posso ajudar?",
+              toolCalls: data.tool_calls || [],
+              motor: data.motor || "Oráculo PNCP",
+            }));
+            return;
+          }
+        } catch {}
+        updateAssistant((m) => ({
+          ...m,
+          thinking: "",
+          text:
+            m.text ||
+            "Conexão oscilou durante a resposta. Tente enviar novamente.",
         }));
       } else {
         updateAssistant((m) => ({
@@ -600,6 +639,7 @@ export default function OracleChatBar({
 
                 {sending ? (
                   <button
+                    key="stop-btn"
                     type="button"
                     onClick={stopGeneration}
                     title="Interromper resposta"
@@ -611,6 +651,7 @@ export default function OracleChatBar({
                   </button>
                 ) : (
                   <button
+                    key="send-btn"
                     type="submit"
                     disabled={!input.trim()}
                     title="Enviar mensagem"

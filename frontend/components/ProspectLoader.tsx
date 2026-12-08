@@ -40,7 +40,7 @@ export default function ProspectLoader({
             />
             <path
               d="M48 5 A43 43 0 0 1 91 48"
-              stroke="#E04F16"
+              stroke="#D00000"
               strokeWidth="3"
               strokeLinecap="round"
             />
@@ -54,7 +54,7 @@ export default function ProspectLoader({
           >
             <path
               d="M38 4 A34 34 0 0 0 10 57"
-              stroke="#E04F16"
+              stroke="#D00000"
               strokeOpacity="0.45"
               strokeWidth="2"
               strokeLinecap="round"
