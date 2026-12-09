@@ -87,6 +87,31 @@ def _fetch_turso_metrics(client: httpx.Client) -> Dict[str, Any]:
     except Exception as e:
         result["status"] = "error"
         result["error"] = str(e)
+
+    # Fallback real via SQL LibSQL caso a Platform API (api.turso.tech) retorne 401/erro
+    if result["status"] != "ok":
+        try:
+            from src.utils.turso_client import TursoConnection, is_turso_configured
+            if is_turso_configured():
+                tc = TursoConnection(
+                    os.environ["TURSO_DATABASE_URL"],
+                    os.environ["TURSO_AUTH_TOKEN"],
+                )
+                tc.execute("SELECT 1").fetchone()
+                try:
+                    pc = tc.execute("PRAGMA page_count").fetchone()
+                    ps = tc.execute("PRAGMA page_size").fetchone()
+                    if pc and ps:
+                        bytes_used = float(pc[0]) * float(ps[0])
+                        result["storage_mb"] = round(bytes_used / (1024 * 1024), 3)
+                        result["usage_pct"] = round((result["storage_mb"] / free_limits["storage_mb"]) * 100.0, 2)
+                except Exception:
+                    pass
+                result["status"] = "ok"
+                result["configured"] = True
+                result["error"] = None
+        except Exception:
+            pass
     return result
 
 
@@ -403,16 +428,38 @@ def _probe_apis_health(client: httpx.Client) -> List[Dict[str, Any]]:
         detail_fn=_ds_detail,
     )
 
-    # 2. PNCP Oficial
+    # 2. PNCP Oficial (usa /api/search/ com fallback para /api/consulta/v1 e timeout 12s)
     today_ymd = datetime.now(timezone.utc).strftime("%Y%m%d")
-    _run_probe(
-        "pncp",
-        "PNCP Oficial (pncp.gov.br)",
-        "Fontes de Licitações",
+    t0_pncp = time.perf_counter()
+    pncp_ok = False
+    pncp_detail = ""
+    for pncp_url in (
+        "https://pncp.gov.br/api/search/?tipos_documento=edital&status=recebendo_proposta&ordenacao=-data&pagina=1&tam_pagina=1",
         f"https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?dataInicial={today_ymd}&dataFinal={today_ymd}&codigoModalidadeContratacao=6&pagina=1&tamanhoPagina=1",
-        ok_codes=(200, 204),
-        detail_fn=lambda r: "API de editais ativa",
-    )
+    ):
+        try:
+            rp = client.get(
+                pncp_url,
+                headers={"User-Agent": "Prospect-On/7.1", "Accept": "application/json"},
+                timeout=12.0,
+            )
+            if rp.status_code in (200, 204):
+                pncp_ok = True
+                pncp_detail = "API oficial de editais ativa"
+                break
+            pncp_detail = f"HTTP {rp.status_code}"
+        except Exception as pe:
+            pncp_detail = str(pe)[:70]
+    pncp_ms = int((time.perf_counter() - t0_pncp) * 1000)
+    checks.append({
+        "id": "pncp",
+        "name": "PNCP Oficial (pncp.gov.br)",
+        "category": "Fontes de Licitações",
+        "configured": True,
+        "status": "online" if pncp_ok else "degraded",
+        "latency_ms": pncp_ms,
+        "detail": pncp_detail or "Instabilidade momentânea no gov.br",
+    })
 
     # 3. Portal de Compras Públicas
     _run_probe(
