@@ -41,6 +41,20 @@ const themeInitScript = `
       document.documentElement.setAttribute('data-theme', 'light');
     }
   } catch (e) {}
+  try {
+    window.__pwaInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.__pwaInstallPrompt = e;
+      window.dispatchEvent(new Event('pwapromptready'));
+    });
+    window.addEventListener('appinstalled', function() {
+      window.__pwaInstallPrompt = null;
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function(){});
+    }
+  } catch (e) {}
 })();
 `;
 

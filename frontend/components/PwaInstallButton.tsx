@@ -33,32 +33,49 @@ export default function PwaInstallButton({
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
+    // Recupera o evento capturado globalmente no <head> antes do drawer abrir
+    const globalPrompt = (window as any).__pwaInstallPrompt as BeforeInstallPromptEvent | null;
+    if (globalPrompt) {
+      setDeferredPrompt(globalPrompt);
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      (window as any).__pwaInstallPrompt = e;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onPromptReady = () => {
+      const p = (window as any).__pwaInstallPrompt as BeforeInstallPromptEvent | null;
+      if (p) setDeferredPrompt(p);
     };
     const onInstalled = () => {
       setIsInstalled(true);
       setDeferredPrompt(null);
+      (window as any).__pwaInstallPrompt = null;
       setShowGuide(false);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("pwapromptready", onPromptReady);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("pwapromptready", onPromptReady);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
+    const promptEvt =
+      deferredPrompt || ((window as any).__pwaInstallPrompt as BeforeInstallPromptEvent | null);
+    if (promptEvt) {
+      await promptEvt.prompt();
+      const choice = await promptEvt.userChoice;
       if (choice.outcome === "accepted") {
         setIsInstalled(true);
       }
       setDeferredPrompt(null);
+      (window as any).__pwaInstallPrompt = null;
       onAction?.();
       return;
     }
