@@ -85,7 +85,6 @@ export default function AdminControlPanelPage() {
 
   // Vouchers promocionais
   const [recipientName, setRecipientName] = useState("");
-  const [recipientPhone, setRecipientPhone] = useState("");
   const [publicSiteUrl, setPublicSiteUrl] = useState("");
   const [voucherCode, setVoucherCode] = useState("");
   const [daysValid, setDaysValid] = useState("7");
@@ -249,7 +248,7 @@ export default function AdminControlPanelPage() {
     const base = getNormalizedSiteBase();
     const q = new URLSearchParams({ voucher: code });
     if (name && name.trim()) q.set("convidado", name.trim());
-    return `${base}/login?${q.toString()}`;
+    return `${base}/convite?${q.toString()}`;
   };
 
   const handleCopyVoucherLink = (code: string, name?: string) => {
@@ -365,8 +364,7 @@ export default function AdminControlPanelPage() {
     code: string,
     name = "",
     days = 7,
-    customCopy = "",
-    phone = ""
+    customCopy = ""
   ) => {
     const generatedCode = code.trim().toUpperCase() || buildAutoVoucherCode(name);
     if (!code.trim()) setVoucherCode(generatedCode);
@@ -378,22 +376,13 @@ export default function AdminControlPanelPage() {
       customCopy
     );
 
-    let digits = phone.replace(/\D/g, "");
-    if (digits.length >= 10 && digits.length <= 11 && !digits.startsWith("55")) {
-      digits = `55${digits}`;
-    }
-
     const isMobile =
       typeof navigator !== "undefined" &&
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     const url = isMobile
-      ? digits.length >= 12
-        ? `https://wa.me/${digits}?text=${encodeURIComponent(fullText)}`
-        : `https://wa.me/?text=${encodeURIComponent(fullText)}`
-      : digits.length >= 12
-        ? `https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(fullText)}`
-        : `https://web.whatsapp.com/send?text=${encodeURIComponent(fullText)}`;
+      ? `https://wa.me/?text=${encodeURIComponent(fullText)}`
+      : `https://web.whatsapp.com/send?text=${encodeURIComponent(fullText)}`;
 
     // Abre/reutiliza aba de forma síncrona no clique para não ser bloqueado pelo navegador
     const waWin = window.open("", "prospect_whatsapp_web");
@@ -862,30 +851,16 @@ export default function AdminControlPanelPage() {
                   </div>
 
                   <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-xs font-medium text-ink-secondary">
-                          Nome do convidado / empresa
-                        </label>
-                        <input
-                          value={recipientName}
-                          onChange={(e) => setRecipientName(e.target.value)}
-                          placeholder="Ex: Construtora Alfa / Carlos"
-                          className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-xs font-medium text-ink-secondary">
-                          WhatsApp (com DDD, opcional)
-                        </label>
-                        <input
-                          value={recipientPhone}
-                          onChange={(e) => setRecipientPhone(e.target.value)}
-                          placeholder="Ex: (17) 99999-8888"
-                          className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
-                        />
-                      </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-ink-secondary">
+                        Nome do convidado / empresa
+                      </label>
+                      <input
+                        value={recipientName}
+                        onChange={(e) => setRecipientName(e.target.value)}
+                        placeholder="Ex: Construtora Alfa / Carlos"
+                        className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
+                      />
                     </div>
 
                     <div className="space-y-1">
@@ -1199,8 +1174,7 @@ export default function AdminControlPanelPage() {
                             voucherCode,
                             recipientName.trim(),
                             parseInt(daysValid, 10) || 7,
-                            promoCopy.trim(),
-                            recipientPhone
+                            promoCopy.trim()
                           )
                         }
                         className="h-10 px-2.5 rounded-lg bg-[var(--status-success-bg)] hover:opacity-95 border border-hairline text-[var(--status-success)] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
