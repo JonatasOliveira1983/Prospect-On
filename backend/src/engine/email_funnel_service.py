@@ -138,13 +138,22 @@ def render_funnel_html(
 <body style="margin:0;padding:24px 12px;background-color:#090B0F;font-family:Inter,Arial,sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#11141B;border:1px solid rgba(255,255,255,0.12);border-radius:16px;overflow:hidden;">
     <tr>
-      <td style="padding:24px 28px;border-bottom:1px solid rgba(255,255,255,0.08);background-color:#0E1016;">
-        <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">
-          Prospect-<span style="color:#D00000;">On</span>
-        </div>
-        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#94A3B8;margin-top:4px;">
-          PNCP + Portal de Compras Públicas
-        </div>
+      <td style="padding:22px 28px;border-bottom:1px solid rgba(255,255,255,0.08);background-color:#0E1016;">
+        <table role="presentation" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="vertical-align:middle;padding-right:12px;">
+              <img src="https://prospect-on.com/icon-192x192.png?v=2" width="38" height="38" alt="Prospect-On" style="display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.12);" />
+            </td>
+            <td style="vertical-align:middle;">
+              <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;line-height:1.1;">
+                Prospect-<span style="color:#D00000;">On</span>
+              </div>
+              <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#94A3B8;margin-top:4px;">
+                PNCP + Portal de Compras Públicas
+              </div>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
     <tr>
