@@ -18,6 +18,8 @@ import {
   Minimize2,
   TrendingUp,
   RefreshCw,
+  MessageCircle,
+  ChevronDown,
 } from "lucide-react";
 import ProspectLogo from "./ProspectLogo";
 
@@ -69,6 +71,8 @@ export default function CloudDossierA4Modal({
 }: CloudDossierA4ModalProps) {
   const [mounted, setMounted] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [sharingPdf, setSharingPdf] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState<number>(
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
@@ -868,57 +872,63 @@ export default function CloudDossierA4Modal({
   const fitScale = Math.min(1, Math.max(0.32, (viewportWidth - 24) / SHEET_WIDTH_PX));
   const activeScale = isCompactViewport && fitToScreen ? fitScale : 1;
 
-  const handleDownloadPdf = async () => {
+  const buildPdfDocument = async () => {
     const elements = sheetRefs.current.filter((el): el is HTMLDivElement => el !== null);
-    if (elements.length === 0) return;
+    if (elements.length === 0) return null;
 
+    const html2canvas = (await import("html2canvas")).default;
+    const { jsPDF } = await import("jspdf");
+
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        width: SHEET_WIDTH_PX,
+        height: SHEET_HEIGHT_PX,
+        windowWidth: 1200,
+        onclone: (clonedDoc) => {
+          clonedDoc.querySelectorAll(".a4-sheet-scale-inner").forEach((n) => {
+            (n as HTMLElement).style.transform = "none";
+          });
+          clonedDoc.querySelectorAll(".a4-sheet-scale-shell").forEach((n) => {
+            (n as HTMLElement).style.width = `${SHEET_WIDTH_PX}px`;
+            (n as HTMLElement).style.height = `${SHEET_HEIGHT_PX}px`;
+          });
+          clonedDoc
+            .querySelectorAll(".a4-sheet-page p, .a4-sheet-page span, .a4-sheet-page td, .a4-sheet-page th")
+            .forEach((n) => {
+              const nodeEl = n as HTMLElement;
+              nodeEl.style.overflow = "visible";
+              nodeEl.style.textOverflow = "clip";
+            });
+        },
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      if (i > 0) pdf.addPage();
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+    }
+
+    const fileName =
+      mode === "dossier"
+        ? `Dossie_A4_${(dossier?.identificacao?.edital_number || "PNCP").replace(/[^\w-]/g, "_")}.pdf`
+        : `Planilha_Oportunidades_A4_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    return { pdf, fileName };
+  };
+
+  const handleDownloadPdf = async () => {
     try {
       setExportingPdf(true);
-      const html2canvas = (await import("html2canvas")).default;
-      const { jsPDF } = await import("jspdf");
-
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      for (let i = 0; i < elements.length; i++) {
-        const el = elements[i];
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          width: SHEET_WIDTH_PX,
-          height: SHEET_HEIGHT_PX,
-          windowWidth: 1200,
-          onclone: (clonedDoc) => {
-            clonedDoc.querySelectorAll(".a4-sheet-scale-inner").forEach((n) => {
-              (n as HTMLElement).style.transform = "none";
-            });
-            clonedDoc.querySelectorAll(".a4-sheet-scale-shell").forEach((n) => {
-              (n as HTMLElement).style.width = `${SHEET_WIDTH_PX}px`;
-              (n as HTMLElement).style.height = `${SHEET_HEIGHT_PX}px`;
-            });
-            clonedDoc
-              .querySelectorAll(".a4-sheet-page p, .a4-sheet-page span, .a4-sheet-page td, .a4-sheet-page th")
-              .forEach((n) => {
-                const el = n as HTMLElement;
-                el.style.overflow = "visible";
-                el.style.textOverflow = "clip";
-              });
-          },
-        });
-
-        const imgData = canvas.toDataURL("image/png");
-        if (i > 0) pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-      }
-
-      const fileName =
-        mode === "dossier"
-          ? `Dossie_A4_${(dossier?.identificacao?.edital_number || "PNCP").replace(/[^\w-]/g, "_")}.pdf`
-          : `Planilha_Oportunidades_A4_${new Date().toISOString().slice(0, 10)}.pdf`;
-
-      pdf.save(fileName);
+      const built = await buildPdfDocument();
+      if (!built) return;
+      built.pdf.save(built.fileName);
     } catch (err) {
       console.error("Erro ao gerar PDF A4:", err);
       window.print();
@@ -927,11 +937,10 @@ export default function CloudDossierA4Modal({
     }
   };
 
-  const handleShareWhatsApp = () => {
-    let text = "";
+  const buildWhatsAppText = () => {
     if (mode === "dossier" && dossier) {
       const val = formatMoneyBR(id.estimated_value, id.orcamento_sigiloso);
-      text =
+      return (
         `*DOSSIÊ EXECUTIVO A4 — PROSPECT-ON*\n` +
         `🏛️ *Órgão:* ${id.orgao}\n` +
         `📍 *Local:* ${id.city}/${id.uf}\n` +
@@ -939,21 +948,26 @@ export default function CloudDossierA4Modal({
         `💰 *Valor Estimado:* ${val}\n` +
         `📅 *Sessão:* ${id.session_date}\n` +
         `🛡️ *Parecer Laura:* ${laya.status} (${laya.score}/100) • ${laya.selo_laya}\n\n` +
-        `🔗 *Link Oficial PNCP:* ${fontes.portal_pncp_url || "N/D"}`;
-    } else {
-      const top = savedItems.slice(0, 8);
-      const linhas = top
-        .map((it, idx) => {
-          const atlasMed = Number(it.dossier?.atlas_market?.statistics?.median || 0);
-          const valLabel =
-            Number(it.estimated_value || 0) <= 0 && atlasMed > 0
-              ? `Sigiloso (Ref. Atlas: ${formatMoneyBR(atlasMed)})`
-              : formatMoneyBR(it.estimated_value, it.orcamento_sigiloso, "Não informado");
-          return `${idx + 1}. *${it.orgao}* (${it.city}/${it.uf}) — ${it.edital_number}\n   Valor: ${valLabel}\n   Link: ${it.pncp_url}`;
-        })
-        .join("\n\n");
-      text = `*PLANILHA DE OPORTUNIDADES SALVAS — PROSPECT-ON*\nTotal: ${savedItems.length} oportunidade(s)\n\n${linhas}`;
+        `🔗 *Link Oficial:* ${fontes.portal_pncp_url || "N/D"}`
+      );
     }
+    const top = savedItems.slice(0, 8);
+    const linhas = top
+      .map((it, idx) => {
+        const atlasMed = Number(it.dossier?.atlas_market?.statistics?.median || 0);
+        const valLabel =
+          Number(it.estimated_value || 0) <= 0 && atlasMed > 0
+            ? `Sigiloso (Ref. Atlas: ${formatMoneyBR(atlasMed)})`
+            : formatMoneyBR(it.estimated_value, it.orcamento_sigiloso, "Não informado");
+        return `${idx + 1}. *${it.orgao}* (${it.city}/${it.uf}) — ${it.edital_number}\n   Valor: ${valLabel}\n   Link: ${it.pncp_url}`;
+      })
+      .join("\n\n");
+    return `*PLANILHA DE OPORTUNIDADES SALVAS — PROSPECT-ON*\nTotal: ${savedItems.length} oportunidade(s)\n\n${linhas}`;
+  };
+
+  const handleShareWhatsApp = () => {
+    setShareMenuOpen(false);
+    const text = buildWhatsAppText();
     const isMobile =
       typeof navigator !== "undefined" &&
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -961,6 +975,41 @@ export default function CloudDossierA4Modal({
       ? `https://wa.me/?text=${encodeURIComponent(text)}`
       : `https://web.whatsapp.com/send?text=${encodeURIComponent(text)}`;
     window.open(waUrl, isMobile ? "_blank" : "prospect_whatsapp_web", "noopener,noreferrer");
+  };
+
+  const handleSharePdfMobile = async () => {
+    try {
+      setSharingPdf(true);
+      const built = await buildPdfDocument();
+      if (!built) return;
+      const blob = built.pdf.output("blob");
+      const file = new File([blob], built.fileName, { type: "application/pdf" });
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        (!navigator.canShare || navigator.canShare({ files: [file] }))
+      ) {
+        await navigator.share({
+          files: [file],
+          title:
+            mode === "dossier"
+              ? `Dossiê A4 — ${id.orgao || "Oportunidade"}`
+              : "Planilha de Oportunidades A4",
+          text: buildWhatsAppText(),
+        });
+        setShareMenuOpen(false);
+        return;
+      }
+      // Fallback para WhatsApp caso o navegador mobile não suporte share de arquivos
+      handleShareWhatsApp();
+    } catch (err: any) {
+      if (err?.name !== "AbortError") {
+        console.error("Erro ao compartilhar PDF A4:", err);
+        handleShareWhatsApp();
+      }
+    } finally {
+      setSharingPdf(false);
+    }
   };
 
   const renderSpreadsheetTable = (rows: any[], startIndex: number) => (
@@ -1095,58 +1144,99 @@ export default function CloudDossierA4Modal({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {isCompactViewport && (
-              <button
-                type="button"
-                onClick={() => setFitToScreen((v) => !v)}
-                className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs flex items-center gap-1 cursor-pointer"
-                title={fitToScreen ? "Ver em tamanho real (100%)" : "Ajustar folha na tela"}
-              >
-                {fitToScreen ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
-                <span>{fitToScreen ? "100%" : "Ajustar"}</span>
-              </button>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 relative">
+            {isCompactViewport ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShareMenuOpen((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                >
+                  <Share2 size={14} />
+                  <span>Compartilhar</span>
+                  <ChevronDown size={13} className={`transition-transform ${shareMenuOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {shareMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setShareMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-64 rounded-xl bg-[#1B1E26] border border-white/15 shadow-2xl p-1.5 z-50 flex flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={handleShareWhatsApp}
+                        className="w-full px-3 py-2.5 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 font-semibold text-xs flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      >
+                        <MessageCircle size={15} className="text-emerald-400 shrink-0" />
+                        <div>
+                          <div className="font-bold text-white">Enviar no WhatsApp</div>
+                          <div className="text-[10px] text-zinc-400">Resumo completo + link oficial</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleSharePdfMobile}
+                        disabled={sharingPdf}
+                        className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 text-zinc-100 font-semibold text-xs flex items-center gap-2.5 text-left transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <FileText size={15} className="text-[#FF5A1F] shrink-0" />
+                        <div>
+                          <div className="font-bold text-white">
+                            {sharingPdf ? "Preparando PDF..." : "Enviar PDF A4 no WhatsApp"}
+                          </div>
+                          <div className="text-[10px] text-zinc-400">Compartilhar documento A4</div>
+                        </div>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                {mode === "dossier" && onRegenerate && (
+                  <button
+                    type="button"
+                    onClick={onRegenerate}
+                    className="px-2.5 py-1.5 sm:py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Reprocessar Dossiê A4 com Edital, TR e Pesquisa de Mercado Atlas"
+                  >
+                    <RefreshCw size={13} />
+                    <span>Atualizar</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={exportingPdf}
+                  className="px-3 py-1.5 sm:py-2 rounded-lg bg-[#E04400] hover:bg-[#C23A00] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <FileDown size={14} />
+                  <span>{exportingPdf ? "Gerando PDF..." : "Baixar PDF A4"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-3 py-1.5 sm:py-2 rounded-lg bg-white hover:bg-zinc-100 text-[#181715] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Printer size={14} />
+                  <span>Imprimir</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareWhatsApp}
+                  className="px-3 py-1.5 sm:py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Share2 size={14} />
+                  <span>WhatsApp</span>
+                </button>
+              </>
             )}
-
-            {mode === "dossier" && onRegenerate && (
-              <button
-                type="button"
-                onClick={onRegenerate}
-                className="px-2.5 py-1.5 sm:py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Reprocessar Dossiê A4 com Edital, TR e Pesquisa de Mercado Atlas"
-              >
-                <RefreshCw size={13} />
-                <span className="hidden sm:inline">Atualizar</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={exportingPdf}
-              className="px-3 py-1.5 sm:py-2 rounded-lg bg-[#E04400] hover:bg-[#C23A00] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <FileDown size={14} />
-              <span>{exportingPdf ? "Gerando PDF..." : "Baixar PDF A4"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="px-3 py-1.5 sm:py-2 rounded-lg bg-white hover:bg-zinc-100 text-[#181715] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Printer size={14} />
-              <span className="hidden xs:inline sm:inline">Imprimir</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShareWhatsApp}
-              className="px-3 py-1.5 sm:py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Share2 size={14} />
-              <span className="hidden sm:inline">WhatsApp</span>
-            </button>
 
             <button
               type="button"
