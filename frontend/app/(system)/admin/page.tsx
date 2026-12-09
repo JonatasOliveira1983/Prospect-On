@@ -38,11 +38,14 @@ import InfraCapacityPanel, {
 
 type AdminTab = "overview" | "infra" | "vouchers" | "users";
 
-const PROMO_COPY_PRESETS = [
-  "Sua empresa pronta para vencer mais licitações no PNCP com IA: 7 dias gratuitos no Prospect-On com Cofre da Laura, Dossiê A4, Dr. Li Jurídico e Sala de Disputa.",
-  "Pare de perder editais por prazo ou certidão vencida. Teste o Prospect-On gratuitamente por 7 dias e automatize buscas PNCP, habilitação e lances.",
-  "Convite VIP para sua equipe de licitações: acesse por 7 dias todas as ferramentas de inteligência do Prospect-On na Lei 14.133/2021.",
-];
+function buildPromoCopyPresets(days: number) {
+  const label = days >= 365 ? "1 ano" : `${days} ${days === 1 ? "dia" : "dias"}`;
+  return [
+    `Sua empresa pronta para vencer mais licitações no PNCP com IA: ${label} gratuitos no Prospect-On com Cofre da Laura, Dossiê A4, Dr. Li Jurídico e Sala de Disputa.`,
+    `Pare de perder editais por prazo ou certidão vencida. Teste o Prospect-On gratuitamente por ${label} e automatize buscas PNCP, habilitação e lances.`,
+    `Convite VIP para sua equipe de licitações: acesse por ${label} todas as ferramentas de inteligência do Prospect-On na Lei 14.133/2021.`,
+  ];
+}
 
 function formatDateBr(iso?: string) {
   if (!iso) return "—";
@@ -89,7 +92,15 @@ export default function AdminControlPanelPage() {
   const [voucherCode, setVoucherCode] = useState("");
   const [daysValid, setDaysValid] = useState("7");
   const [maxUses, setMaxUses] = useState("1");
-  const [promoCopy, setPromoCopy] = useState(PROMO_COPY_PRESETS[0]);
+  const [promoCopyIdx, setPromoCopyIdx] = useState<number | null>(0);
+  const [promoCopy, setPromoCopy] = useState(() => buildPromoCopyPresets(7)[0]);
+
+  useEffect(() => {
+    if (promoCopyIdx !== null) {
+      const d = parseInt(daysValid, 10) || 7;
+      setPromoCopy(buildPromoCopyPresets(d)[promoCopyIdx] || buildPromoCopyPresets(d)[0]);
+    }
+  }, [daysValid, promoCopyIdx]);
   const [creatingVoucher, setCreatingVoucher] = useState(false);
   const [copiedCode, setCopiedCode] = useState("");
   const [voucherTheme, setVoucherTheme] = useState<VoucherBannerTheme>("light");
@@ -244,15 +255,16 @@ export default function AdminControlPanelPage() {
     return base;
   };
 
-  const getVoucherLink = (code: string, name?: string) => {
+  const getVoucherLink = (code: string, name?: string, days?: number) => {
     const base = getNormalizedSiteBase();
     const q = new URLSearchParams({ voucher: code });
     if (name && name.trim()) q.set("convidado", name.trim());
+    if (days && days > 0) q.set("dias", String(days));
     return `${base}/convite?${q.toString()}`;
   };
 
-  const handleCopyVoucherLink = (code: string, name?: string) => {
-    navigator.clipboard.writeText(getVoucherLink(code, name));
+  const handleCopyVoucherLink = (code: string, name?: string, days?: number) => {
+    navigator.clipboard.writeText(getVoucherLink(code, name, days));
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(""), 3000);
   };
@@ -322,11 +334,12 @@ export default function AdminControlPanelPage() {
     customCopy = ""
   ) => {
     const finalCode = code.trim().toUpperCase() || "PROSPECT-7DIAS";
-    const link = getVoucherLink(finalCode, name);
+    const link = getVoucherLink(finalCode, name, days);
     const greeting = name ? `Olá, ${name}! ` : "Olá! ";
     const body =
       customCopy ||
       `Separei um convite promocional exclusivo do Prospect-On com ${days} dias gratuitos de acesso completo para sua empresa disputar licitações no PNCP com IA.`;
+    const benefitLabel = days >= 365 ? "1 ano gratuito (acesso completo)" : `${days} dias gratuitos (acesso completo)`;
     return {
       finalCode,
       link,
@@ -334,7 +347,7 @@ export default function AdminControlPanelPage() {
         `${greeting}${body}`,
         "",
         `Código promocional: *${finalCode}*`,
-        `Benefício: *${days} dias gratuitos (acesso completo)*`,
+        `Benefício: *${benefitLabel}*`,
         "",
         "Acesse o site pelo link abaixo e ative seu convite:",
         link,
@@ -380,13 +393,6 @@ export default function AdminControlPanelPage() {
       typeof navigator !== "undefined" &&
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-    const url = isMobile
-      ? `https://wa.me/?text=${encodeURIComponent(fullText)}`
-      : `https://web.whatsapp.com/send?text=${encodeURIComponent(fullText)}`;
-
-    // Abre/reutiliza aba de forma síncrona no clique para não ser bloqueado pelo navegador
-    const waWin = window.open("", "prospect_whatsapp_web");
-
     const exists = (data?.vouchers || []).some(
       (v: any) => String(v.code || "").toUpperCase() === finalCode
     );
@@ -404,6 +410,43 @@ export default function AdminControlPanelPage() {
         })
         .catch(() => {});
     }
+
+    // No celular: tenta compartilhar o arquivo PNG real + texto via Web Share API
+    if (isMobile && typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        const canvas = await captureVoucherCanvas();
+        if (canvas) {
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, "image/png")
+          );
+          if (blob) {
+            const file = new File(
+              [blob],
+              `voucher-${finalCode.toLowerCase()}.png`,
+              { type: "image/png" }
+            );
+            if (navigator.canShare?.({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: `Convite Prospect-On · ${finalCode}`,
+                text: fullText,
+              });
+              showNotice("Convite + imagem compartilhados com o WhatsApp!");
+              return;
+            }
+          }
+        }
+      } catch {
+        // Segue para fallback wa.me se usuário cancelar ou navegador bloquear
+      }
+    }
+
+    const url = isMobile
+      ? `https://wa.me/?text=${encodeURIComponent(fullText)}`
+      : `https://web.whatsapp.com/send?text=${encodeURIComponent(fullText)}`;
+
+    // Abre/reutiliza aba de forma síncrona no clique para não ser bloqueado pelo navegador
+    const waWin = window.open("", "prospect_whatsapp_web");
 
     const imageCopied = await copyCurrentArtToClipboard();
 
@@ -970,12 +1013,20 @@ export default function AdminControlPanelPage() {
                         Copy promocional para licitações
                       </label>
                       <div className="flex gap-1.5">
-                        {PROMO_COPY_PRESETS.map((_, i) => (
+                        {[0, 1, 2].map((i) => (
                           <button
                             key={i}
                             type="button"
-                            onClick={() => setPromoCopy(PROMO_COPY_PRESETS[i])}
-                            className="px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] text-ink-secondary hover:text-ink cursor-pointer"
+                            onClick={() => {
+                              setPromoCopyIdx(i);
+                              const d = parseInt(daysValid, 10) || 7;
+                              setPromoCopy(buildPromoCopyPresets(d)[i]);
+                            }}
+                            className={`px-2 py-0.5 rounded border text-[11px] cursor-pointer ${
+                              promoCopyIdx === i
+                                ? "bg-brand/15 border-brand text-brand-ink font-medium"
+                                : "bg-surface border-hairline text-ink-secondary hover:text-ink"
+                            }`}
                           >
                             Modelo {i + 1}
                           </button>
@@ -985,7 +1036,10 @@ export default function AdminControlPanelPage() {
                     <textarea
                       rows={3}
                       value={promoCopy}
-                      onChange={(e) => setPromoCopy(e.target.value)}
+                      onChange={(e) => {
+                        setPromoCopyIdx(null);
+                        setPromoCopy(e.target.value);
+                      }}
                       className="w-full p-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink leading-relaxed outline-none focus:border-brand resize-none"
                     />
                   </div>
@@ -1278,7 +1332,7 @@ export default function AdminControlPanelPage() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleCopyVoucherLink(v.code, v.recipient_name)
+                                    handleCopyVoucherLink(v.code, v.recipient_name, v.days_valid)
                                   }
                                   className="h-8 px-2.5 rounded-lg bg-surface border border-hairline text-[11px] text-ink inline-flex items-center gap-1 cursor-pointer"
                                 >

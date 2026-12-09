@@ -17,7 +17,7 @@ export async function GET(request: Request) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "48px 60px",
-          background: "linear-gradient(135deg, #0F172A 0%, #111827 60%, #3B1A0A 100%)",
+          background: "linear-gradient(135deg, #090B0F 0%, #11141B 60%, #2A0909 100%)",
           color: "#FFFFFF",
           fontFamily: "sans-serif",
         }}
@@ -25,9 +25,9 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", fontSize: 34, fontWeight: 900 }}>
             <span style={{ color: "#FFFFFF" }}>Prospect-</span>
-            <span style={{ color: "#F97316" }}>On</span>
+            <span style={{ color: "#D00000" }}>On</span>
           </div>
-          <div style={{ display: "flex", fontSize: 18, color: "#FB923C", letterSpacing: 3 }}>
+          <div style={{ display: "flex", fontSize: 18, color: "#F87171", letterSpacing: 3 }}>
             INTELIGÊNCIA EM LICITAÇÕES · PNCP
           </div>
         </div>
