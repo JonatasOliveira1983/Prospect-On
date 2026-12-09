@@ -6,8 +6,9 @@ operacional para faixas de 1.000, 2.000 e 10.000 usuários ativos.
 
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 import httpx
 
 from src.utils.logger import logger
@@ -320,6 +321,146 @@ def _build_capacity_projection(
     }
 
 
+def _probe_apis_health(client: httpx.Client) -> List[Dict[str, Any]]:
+    """Verifica o sinal de vida (status + latência) das APIs essenciais do Prospect-On."""
+    checks: List[Dict[str, Any]] = []
+
+    def _run_probe(
+        api_id: str,
+        name: str,
+        category: str,
+        url: str,
+        headers: Optional[Dict[str, str]] = None,
+        configured: bool = True,
+        ok_codes: tuple = (200,),
+        detail_fn=None,
+    ):
+        if not configured:
+            checks.append({
+                "id": api_id,
+                "name": name,
+                "category": category,
+                "configured": False,
+                "status": "unconfigured",
+                "latency_ms": 0,
+                "detail": "Chave de API não configurada no servidor",
+            })
+            return
+        t0 = time.perf_counter()
+        try:
+            r = client.get(url, headers=headers or {}, timeout=6.0)
+            ms = int((time.perf_counter() - t0) * 1000)
+            if r.status_code in ok_codes:
+                detail = detail_fn(r) if detail_fn else f"HTTP {r.status_code}"
+                checks.append({
+                    "id": api_id,
+                    "name": name,
+                    "category": category,
+                    "configured": True,
+                    "status": "online",
+                    "latency_ms": ms,
+                    "detail": detail,
+                })
+            else:
+                checks.append({
+                    "id": api_id,
+                    "name": name,
+                    "category": category,
+                    "configured": True,
+                    "status": "degraded",
+                    "latency_ms": ms,
+                    "detail": f"HTTP {r.status_code}",
+                })
+        except Exception as e:
+            ms = int((time.perf_counter() - t0) * 1000)
+            checks.append({
+                "id": api_id,
+                "name": name,
+                "category": category,
+                "configured": True,
+                "status": "offline",
+                "latency_ms": ms,
+                "detail": str(e)[:80],
+            })
+
+    # 1. DeepSeek AI
+    ds_key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    def _ds_detail(r: httpx.Response) -> str:
+        try:
+            b = (r.json().get("balance_infos") or [{}])[0]
+            bal = b.get("total_balance")
+            cur = b.get("currency") or "USD"
+            return f"Saldo: {bal} {cur}" if bal is not None else "IA ativa"
+        except Exception:
+            return "IA ativa"
+    _run_probe(
+        "deepseek",
+        "DeepSeek AI (Hermes & Laura)",
+        "Inteligência Artificial",
+        "https://api.deepseek.com/user/balance",
+        headers={"Authorization": f"Bearer {ds_key}"},
+        configured=bool(ds_key),
+        detail_fn=_ds_detail,
+    )
+
+    # 2. PNCP Oficial
+    today_ymd = datetime.now(timezone.utc).strftime("%Y%m%d")
+    _run_probe(
+        "pncp",
+        "PNCP Oficial (pncp.gov.br)",
+        "Fontes de Licitações",
+        f"https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?dataInicial={today_ymd}&dataFinal={today_ymd}&codigoModalidadeContratacao=6&pagina=1&tamanhoPagina=1",
+        ok_codes=(200, 204),
+        detail_fn=lambda r: "API de editais ativa",
+    )
+
+    # 3. Portal de Compras Públicas
+    _run_probe(
+        "portal_compras",
+        "Portal de Compras Públicas",
+        "Fontes de Licitações",
+        "https://compras.api.portaldecompraspublicas.com.br/v2/licitacao/processos?pagina=1",
+        detail_fn=lambda r: f"{(r.json() or {}).get('total', 0)} processos indexados",
+    )
+
+    # 4. BrasilAPI (Consulta CNPJ)
+    _run_probe(
+        "brasilapi",
+        "BrasilAPI (Consulta CNPJ)",
+        "Enriquecimento Cadastral",
+        "https://brasilapi.com.br/api/cnpj/v1/66646535000142",
+        detail_fn=lambda r: "Receita Federal OK",
+    )
+
+    # 5. Asaas Pagamentos
+    asaas_key = (os.environ.get("ASAAS_API_KEY") or "").strip()
+    asaas_env = (os.environ.get("ASAAS_ENV") or "production").strip().lower()
+    asaas_url = "https://sandbox.asaas.com/api/v3/myAccount" if asaas_env == "sandbox" else "https://api.asaas.com/v3/myAccount"
+    _run_probe(
+        "asaas",
+        "Asaas Pagamentos (Checkout)",
+        "Pagamentos & Assinaturas",
+        asaas_url,
+        headers={"access_token": asaas_key, "User-Agent": "Prospect-On/7.1"},
+        configured=bool(asaas_key),
+        detail_fn=lambda r: f"Conta: {(r.json() or {}).get('name') or 'Ativa'}",
+    )
+
+    # 6. Resend (Funil de E-mails)
+    resend_key = (os.environ.get("RESEND_API_KEY") or "").strip()
+    _run_probe(
+        "resend",
+        "Resend (Funil de E-mails)",
+        "Mensageria & E-mail",
+        "https://api.resend.com/domains",
+        headers={"Authorization": f"Bearer {resend_key}"},
+        configured=bool(resend_key),
+        detail_fn=lambda r: f"{len((r.json() or {}).get('data') or [])} domínio(s) ativo(s)",
+    )
+
+    return checks
+
+
 def collect_infra_telemetry(db_overview: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Coleta telemetria consolidada dos 3 serviços e retorna JSON pronto para o /admin."""
     users_summary = (db_overview or {}).get("stats") or (db_overview or {}).get("summary") or {}
@@ -335,6 +476,7 @@ def collect_infra_telemetry(db_overview: Optional[Dict[str, Any]] = None) -> Dic
         turso = _fetch_turso_metrics(client)
         render = _fetch_render_metrics(client)
         cloudflare = _fetch_cloudflare_metrics(client)
+        apis_health = _probe_apis_health(client)
 
     capacity = _build_capacity_projection(active_users, total_users, turso, render, cloudflare)
 
@@ -346,4 +488,5 @@ def collect_infra_telemetry(db_overview: Optional[Dict[str, Any]] = None) -> Dic
             "render": render,
             "cloudflare": cloudflare,
         },
+        "apis_health": apis_health,
     }

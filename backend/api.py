@@ -2770,6 +2770,111 @@ async def asaas_webhook_endpoint(request: Request, asaas_access_token: Optional[
     return {"received": True, "event": event}
 
 
+# ==========================================
+# FUNIL DE E-MAILS (RESEND · prospect-on.com)
+# ==========================================
+
+class EmailFunnelSendSchema(BaseModel):
+    step_id: str
+    to_email: str
+    recipient_name: Optional[str] = ""
+    subject: Optional[str] = None
+    body_text: Optional[str] = None
+    resend_api_key: Optional[str] = None
+
+
+class EmailFunnelBatchSchema(BaseModel):
+    step_id: str
+    subject: Optional[str] = None
+    body_text: Optional[str] = None
+    target_emails: Optional[List[str]] = None
+    resend_api_key: Optional[str] = None
+
+
+@app.get("/api/admin/email-funnel")
+async def get_admin_email_funnel(x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    from src.engine.email_funnel_service import get_funnel_steps, DEFAULT_FROM_EMAIL
+    all_logs = db.get_user_activity_logs(limit=100)
+    funnel_logs = [
+        l for l in all_logs if str(l.get("event_type") or "").startswith("EMAIL_FUNNEL_")
+    ][:30]
+    return {
+        "resend_configured": bool((os.environ.get("RESEND_API_KEY") or "").strip()),
+        "domain": "prospect-on.com",
+        "from_email": (os.environ.get("RESEND_FROM_EMAIL") or DEFAULT_FROM_EMAIL).strip(),
+        "steps": get_funnel_steps(),
+        "logs": funnel_logs,
+    }
+
+
+@app.post("/api/admin/email-funnel/send-test")
+async def send_admin_email_funnel_test(data: EmailFunnelSendSchema, x_user_id: str = Header(None)):
+    admin_uid = _require_master_admin(x_user_id)
+    from src.engine.email_funnel_service import send_funnel_email
+    try:
+        res = send_funnel_email(
+            step_id=data.step_id,
+            to_email=data.to_email,
+            recipient_name=data.recipient_name or "",
+            custom_subject=data.subject,
+            custom_body=data.body_text,
+            api_key_override=data.resend_api_key,
+        )
+        db.log_user_activity(
+            admin_uid,
+            data.to_email.strip().lower(),
+            "EMAIL_FUNNEL_TEST",
+            f"Etapa {data.step_id} · ID {res.get('resend_id')} · {res.get('subject')}",
+        )
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.post("/api/admin/email-funnel/run-step")
+async def run_admin_email_funnel_step(data: EmailFunnelBatchSchema, x_user_id: str = Header(None)):
+    admin_uid = _require_master_admin(x_user_id)
+    from src.engine.email_funnel_service import send_funnel_email
+
+    overview = db.get_admin_overview()
+    users = overview.get("users") or []
+    targets = []
+    if data.target_emails:
+        clean_set = {e.strip().lower() for e in data.target_emails if "@" in (e or "")}
+        for e in clean_set:
+            matched = next((u for u in users if str(u.get("email") or "").lower() == e), None)
+            targets.append({"id": matched["id"] if matched else admin_uid, "email": e, "name": (matched or {}).get("name") or ""})
+    else:
+        for u in users:
+            if not u.get("blocked") and u.get("role") != "admin" and "@" in (u.get("email") or ""):
+                targets.append({"id": u["id"], "email": u["email"], "name": u.get("name") or ""})
+
+    sent = []
+    errors = []
+    for t in targets[:30]:
+        try:
+            res = send_funnel_email(
+                step_id=data.step_id,
+                to_email=t["email"],
+                recipient_name=t["name"],
+                custom_subject=data.subject,
+                custom_body=data.body_text,
+                api_key_override=data.resend_api_key,
+            )
+            db.log_user_activity(
+                t["id"],
+                t["email"],
+                "EMAIL_FUNNEL_SENT",
+                f"Etapa {data.step_id} · ID {res.get('resend_id')}",
+            )
+            sent.append(res)
+        except Exception as e:
+            errors.append({"email": t["email"], "error": str(e)})
+
+    return {"success": True, "sent_count": len(sent), "error_count": len(errors), "sent": sent, "errors": errors}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8002)

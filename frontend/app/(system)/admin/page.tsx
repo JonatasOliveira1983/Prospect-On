@@ -24,6 +24,7 @@ import {
   ImageDown,
   Sun,
   Moon,
+  Mail,
 } from "lucide-react";
 import html2canvas from "html2canvas";
 import { api, BACKEND } from "../../../lib/api";
@@ -36,7 +37,7 @@ import InfraCapacityPanel, {
   InfraTelemetryData,
 } from "../../../components/InfraCapacityPanel";
 
-type AdminTab = "overview" | "infra" | "vouchers" | "users";
+type AdminTab = "overview" | "infra" | "vouchers" | "emails" | "users";
 
 function buildPromoCopyPresets(days: number) {
   const label = days >= 365 ? "1 ano" : `${days} ${days === 1 ? "dia" : "dias"}`;
@@ -121,6 +122,16 @@ export default function AdminControlPanelPage() {
     loading: boolean;
   }>({ open: false, user: null, logs: [], loading: false });
 
+  // Funil de E-mails (Resend)
+  const [funnelData, setFunnelData] = useState<any>(null);
+  const [funnelLoading, setFunnelLoading] = useState(false);
+  const [selectedStepId, setSelectedStepId] = useState("d0_boas_vindas");
+  const [funnelSubject, setFunnelSubject] = useState("");
+  const [funnelBody, setFunnelBody] = useState("");
+  const [testEmailTo, setTestEmailTo] = useState("jonatasprojetos2013@gmail.com");
+  const [resendKeyOverride, setResendKeyOverride] = useState("");
+  const [sendingFunnel, setSendingFunnel] = useState(false);
+
   useEffect(() => {
     try {
       setCurrentUser(JSON.parse(localStorage.getItem("currentUser") || "{}"));
@@ -180,6 +191,80 @@ export default function AdminControlPanelPage() {
     }
   };
 
+  const loadEmailFunnel = async () => {
+    setFunnelLoading(true);
+    try {
+      const res = await api.getAdminEmailFunnel();
+      if (res.ok) {
+        const d = await res.json();
+        setFunnelData(d);
+        const steps = d.steps || [];
+        const cur = steps.find((s: any) => s.id === selectedStepId) || steps[0];
+        if (cur && !funnelSubject) {
+          setSelectedStepId(cur.id);
+          setFunnelSubject(cur.subject || "");
+          setFunnelBody(cur.body_text || "");
+        }
+      }
+    } catch {
+    } finally {
+      setFunnelLoading(false);
+    }
+  };
+
+  const handleSelectFunnelStep = (step: any) => {
+    setSelectedStepId(step.id);
+    setFunnelSubject(step.subject || "");
+    setFunnelBody(step.body_text || "");
+  };
+
+  const handleSendFunnelTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testEmailTo.trim() || sendingFunnel) return;
+    setSendingFunnel(true);
+    setError("");
+    try {
+      const res = await api.sendAdminFunnelTest({
+        step_id: selectedStepId,
+        to_email: testEmailTo.trim(),
+        recipient_name: currentUser?.name || "Jonatas",
+        subject: funnelSubject,
+        body_text: funnelBody,
+        resend_api_key: resendKeyOverride.trim() || undefined,
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.detail || "Falha ao enviar e-mail de teste via Resend");
+      showNotice(`E-mail de teste enviado para ${d.to} (Resend ID: ${d.resend_id})!`);
+      loadEmailFunnel();
+    } catch (err: any) {
+      setError(err?.message || "Erro ao enviar e-mail via Resend");
+    } finally {
+      setSendingFunnel(false);
+    }
+  };
+
+  const handleRunFunnelBatch = async () => {
+    if (sendingFunnel) return;
+    setSendingFunnel(true);
+    setError("");
+    try {
+      const res = await api.runAdminFunnelStep({
+        step_id: selectedStepId,
+        subject: funnelSubject,
+        body_text: funnelBody,
+        resend_api_key: resendKeyOverride.trim() || undefined,
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.detail || "Falha ao disparar etapa do funil");
+      showNotice(`Funil disparado: ${d.sent_count} enviado(s), ${d.error_count} erro(s).`);
+      loadEmailFunnel();
+    } catch (err: any) {
+      setError(err?.message || "Erro ao disparar funil");
+    } finally {
+      setSendingFunnel(false);
+    }
+  };
+
   const loadOverview = async () => {
     setLoading(true);
     setError("");
@@ -191,6 +276,7 @@ export default function AdminControlPanelPage() {
       }
       setData(await res.json());
       loadInfra();
+      loadEmailFunnel();
     } catch (err: any) {
       setError(err.message || "Erro ao carregar Painel Admin");
     } finally {
@@ -718,6 +804,7 @@ export default function AdminControlPanelPage() {
           { id: "overview", label: "Visão geral" },
           { id: "infra", label: "Infra & Capacidade (Cloud)" },
           { id: "vouchers", label: `Vouchers 7 dias (${vouchers.length})` },
+          { id: "emails", label: "Funil de E-mails (Resend)" },
           {
             id: "users",
             label: `Usuários e auditoria (${data?.users?.length || 0})`,
@@ -1372,7 +1459,173 @@ export default function AdminControlPanelPage() {
             </div>
           )}
 
-          {/* ABA 3 — USUÁRIOS & AUDITORIA COMPLETA */}
+          {/* ABA 4 — FUNIL DE E-MAILS (RESEND) */}
+          {activeTab === "emails" && (
+            <div className="space-y-6 min-w-0">
+              <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-ink flex items-center gap-2">
+                    <Mail size={18} className="text-brand-ink shrink-0" />
+                    <span>Funil de E-mails Automático · Resend ({funnelData?.domain || "prospect-on.com"})</span>
+                  </h2>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Remetente: <span className="font-mono text-ink-secondary">{funnelData?.from_email || "contato@prospect-on.com"}</span>
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 ${
+                    funnelData?.resend_configured
+                      ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                      : "bg-amber-500/15 text-amber-500"
+                  }`}
+                >
+                  {funnelData?.resend_configured ? "RESEND_API_KEY ativa" : "Informe a API Key do Resend para testar"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+                {/* Pipeline em 5 Etapas */}
+                <div className="lg:col-span-5 bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-ink">Pipeline do Funil (5 Etapas)</h3>
+                    <button
+                      type="button"
+                      onClick={loadEmailFunnel}
+                      className="text-xs text-brand-ink hover:underline cursor-pointer"
+                    >
+                      {funnelLoading ? "Atualizando..." : "Recarregar"}
+                    </button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {(funnelData?.steps || []).map((step: any) => {
+                      const active = selectedStepId === step.id;
+                      return (
+                        <button
+                          key={step.id}
+                          type="button"
+                          onClick={() => handleSelectFunnelStep(step)}
+                          className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                            active
+                              ? "border-brand bg-brand/10 shadow-sm"
+                              : "border-hairline bg-surface hover:border-hairline-strong"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-brand-ink">
+                              Etapa {step.order} · {step.delay_label}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-ink mt-1">{step.title}</p>
+                          <p className="text-[11px] text-ink-muted mt-0.5 line-clamp-2">{step.goal}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Editor de Copy + Disparo de Teste e Lote */}
+                <div className="lg:col-span-7 space-y-6 min-w-0">
+                  <form
+                    onSubmit={handleSendFunnelTest}
+                    className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-4 min-w-0"
+                  >
+                    <h3 className="text-sm font-semibold text-ink">
+                      Copy do E-mail Selecionado
+                    </h3>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-ink-secondary">Assunto do e-mail</label>
+                      <input
+                        value={funnelSubject}
+                        onChange={(e) => setFunnelSubject(e.target.value)}
+                        className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-ink-secondary">
+                        Corpo da mensagem (use <span className="font-mono">{"{{nome}}"}</span> para personalizar)
+                      </label>
+                      <textarea
+                        rows={8}
+                        value={funnelBody}
+                        onChange={(e) => setFunnelBody(e.target.value)}
+                        className="w-full p-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink leading-relaxed outline-none focus:border-brand"
+                      />
+                    </div>
+
+                    {!funnelData?.resend_configured && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-amber-500">
+                          Resend API Key (re_...) para testar agora
+                        </label>
+                        <input
+                          type="password"
+                          value={resendKeyOverride}
+                          onChange={(e) => setResendKeyOverride(e.target.value)}
+                          placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx"
+                          className="w-full h-10 px-3 rounded-lg bg-canvas border border-amber-500/40 text-xs font-mono text-ink outline-none focus:border-brand"
+                        />
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-hairline grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                      <input
+                        type="email"
+                        required
+                        value={testEmailTo}
+                        onChange={(e) => setTestEmailTo(e.target.value)}
+                        placeholder="E-mail de teste"
+                        className="sm:col-span-5 h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingFunnel}
+                        className="sm:col-span-4 h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Send size={14} />
+                        <span>{sendingFunnel ? "Enviando..." : "Enviar teste"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingFunnel}
+                        onClick={handleRunFunnelBatch}
+                        className="sm:col-span-3 h-10 px-3 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-xs font-medium text-ink cursor-pointer disabled:opacity-60"
+                        title="Enviar esta etapa para todos os usuários ativos não-admin"
+                      >
+                        Disparar base
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Histórico de Disparos do Funil */}
+                  <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
+                    <h3 className="text-sm font-semibold text-ink">Histórico de Disparos (Resend)</h3>
+                    <div className="divide-y divide-hairline max-h-60 overflow-y-auto">
+                      {(funnelData?.logs || []).map((l: any) => (
+                        <div key={l.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-medium text-ink truncate">{l.user_email}</p>
+                            <p className="text-ink-muted truncate">{l.details}</p>
+                          </div>
+                          <span className="text-[11px] font-mono text-ink-muted shrink-0 tabular-nums">
+                            {formatDateBr(l.created_at)}
+                          </span>
+                        </div>
+                      ))}
+                      {(funnelData?.logs || []).length === 0 && (
+                        <p className="py-4 text-center text-xs text-ink-muted">
+                          Nenhum disparo registrado ainda.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ABA 5 — USUÁRIOS & AUDITORIA COMPLETA */}
           {activeTab === "users" && data && (
             <div className="space-y-6">
               {showCreate && (

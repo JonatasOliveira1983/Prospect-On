@@ -427,6 +427,35 @@ export const api = {
     fetch(`${BACKEND}/api/billing/payment-status/${encodeURIComponent(paymentId)}`, {
       cache: 'no-store',
     }),
+
+  // Funil de E-mails Admin (Resend)
+  getAdminEmailFunnel: () =>
+    fetch(`${BACKEND}/api/admin/email-funnel`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  sendAdminFunnelTest: (payload: {
+    step_id: string;
+    to_email: string;
+    recipient_name?: string;
+    subject?: string;
+    body_text?: string;
+    resend_api_key?: string;
+  }) =>
+    fetch(`${BACKEND}/api/admin/email-funnel/send-test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
+  runAdminFunnelStep: (payload: {
+    step_id: string;
+    subject?: string;
+    body_text?: string;
+    target_emails?: string[];
+    resend_api_key?: string;
+  }) =>
+    fetch(`${BACKEND}/api/admin/email-funnel/run-step`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const WS_URL = BACKEND

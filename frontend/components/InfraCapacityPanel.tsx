@@ -75,6 +75,15 @@ export interface InfraTelemetryData {
       error?: string | null;
     };
   };
+  apis_health?: Array<{
+    id: string;
+    name: string;
+    category: string;
+    configured: boolean;
+    status: "online" | "degraded" | "offline" | "unconfigured";
+    latency_ms: number;
+    detail: string;
+  }>;
 }
 
 function CircularGauge({
@@ -142,7 +151,7 @@ function UsageBar({ pct, colorClass }: { pct: number; colorClass: string }) {
 }
 
 function statusBadge(status: string) {
-  if (status === "ok" || status === "active" || status === "live" || status === "folga") {
+  if (status === "ok" || status === "active" || status === "live" || status === "folga" || status === "online") {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--status-success-bg)] text-[var(--status-success)]">
         <CheckCircle2 size={12} />
@@ -150,11 +159,19 @@ function statusBadge(status: string) {
       </span>
     );
   }
-  if (status === "atencao") {
+  if (status === "atencao" || status === "degraded") {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-500">
         <AlertTriangle size={12} />
-        Atenção
+        {status === "degraded" ? "Instável" : "Atenção"}
+      </span>
+    );
+  }
+  if (status === "offline") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-500">
+        <AlertTriangle size={12} />
+        Offline
       </span>
     );
   }
@@ -454,6 +471,52 @@ export default function InfraCapacityPanel({
           </div>
         </div>
       </div>
+
+      {/* Sinal de Vida das APIs Essenciais do Sistema */}
+      {telemetry.apis_health && telemetry.apis_health.length > 0 && (
+        <div className="bg-elevated border border-hairline rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-ink">
+                Sinal de Vida das APIs Essenciais (DeepSeek, PNCP, Portal de Compras, Asaas &amp; Resend)
+              </h3>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Verificação em tempo real de conectividade, latência e credenciais de produção.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-ink-secondary tabular-nums">
+              {telemetry.apis_health.filter((a) => a.status === "online").length}/{telemetry.apis_health.length} online
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {telemetry.apis_health.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl bg-surface border border-hairline p-4 flex flex-col justify-between gap-2.5 min-w-0"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink truncate">{item.name}</p>
+                    <p className="text-[10px] text-ink-muted truncate">{item.category}</p>
+                  </div>
+                  {statusBadge(item.status)}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-hairline">
+                  <span className="text-ink-secondary truncate" title={item.detail}>
+                    {item.detail}
+                  </span>
+                  {item.latency_ms > 0 && (
+                    <span className="font-mono text-[10px] text-ink-muted shrink-0 tabular-nums">
+                      {item.latency_ms} ms
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
