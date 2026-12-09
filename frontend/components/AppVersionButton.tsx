@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { BACKEND } from "../lib/api";
 
-export const APP_VERSION = "7.1.2-CLOUD";
+export const APP_VERSION = "7.2.0-CLOUD";
 
 export default function AppVersionButton({
   className = "",

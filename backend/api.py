@@ -1224,7 +1224,7 @@ async def convert_demand_to_lead(demand_id: str, x_user_id: str = Header(None)):
         raise HTTPException(status_code=500, detail=str(e))
 
 # ══════════════════════════════════════════════════════════════════
-# OPENVIKING CONTEXT ENGINE, VIKING RAG & MCP SERVER (v7.1.0-CLOUD)
+# OPENVIKING CONTEXT ENGINE, VIKING RAG & MCP SERVER (v7.2.0-CLOUD)
 # ══════════════════════════════════════════════════════════════════
 from typing import Dict, Any, List, Optional
 from src.engine.openviking_engine import OpenVikingEngine
@@ -1256,7 +1256,7 @@ class MCPCallSchema(BaseModel):
 def get_viking_status():
     return {
         "status": "online",
-        "system_version": "7.1.0-CLOUD",
+        "system_version": "7.2.0-CLOUD",
         "filesystem": "viking://",
         "subsystems": {
             "openviking_engine": True,

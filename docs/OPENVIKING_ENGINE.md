@@ -1,6 +1,6 @@
 # 🧠 GUIA TÉCNICO: MOTOR OPENVIKING & PIPELINE DE INGESTÃO CRAWLER
-**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
-*Sistema de Arquivos Virtual Hierárquico (`viking://`), Carregamento em Camadas (L0/L1/L2) e Coletor Stealth PNCP*
+**Prospect-On Intelligence &bull; Versão 7.2.0-CLOUD**
+*Sistema de Arquivos Virtual Hierárquico (`viking://`), Carregamento em Camadas (L0/L1/L2) e Coletor Unificado PNCP + Portal de Compras Públicas*
 
 ---
 
@@ -26,7 +26,7 @@ viking://
 │   │   ├── lei-14133/             # Nova Lei de Licitações e Contratos Administrativos
 │   │   └── leis-fachadas/         # Legislação municipal de autovistoria predial (SP, Santos, RJ)
 │   ├── licitacoes/
-│   │   ├── {processo_pncp}/       # Dados consolidados do certame (Edital, TR, Planilhas)
+│   │   ├── {processo_pncp}/       # Dados consolidados PNCP + Portal de Compras Públicas (Edital, TR, Planilhas)
 │   │   └── ...
 │   ├── condos/
 │   │   ├── alphaclub/             # Alpha Club Residencial (Barueri)
@@ -42,7 +42,7 @@ viking://
 │   └── memories/
 │       └── {entity_key}.json      # Memória persistente de interações, atas e feedbacks
 └── system/
-    └── metadata                   # Versão 7.1.0-CLOUD, status dos nós e telemetria
+    └── metadata                   # Versão 7.2.0-CLOUD, status dos nós, 6 APIs Health e telemetria
 ```
 
 ---
@@ -87,7 +87,7 @@ O pipeline de dados do sistema ProspectOne opera de forma contínua através de 
 flowchart TD
     subgraph ScrapingCore["🕷️ MOTORES DE CAPTURA & INGESTÃO"]
         Rust_Obscura["obscura.exe (Rust Stealth Engine)"]
-        PNCP_Scraper["real_demands_collector.py (PNCP API Client)"]
+        PNCP_Scraper["cloud_bidding_service.py (PNCP + Portal de Compras Públicas)"]
     end
 
     subgraph DefenseBypass["🛡️ CAMADA DE CONTORNO ANTI-BOT"]

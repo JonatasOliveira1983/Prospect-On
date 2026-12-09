@@ -1,6 +1,6 @@
 # 🔬 GUIA DE FINE-TUNING & ALINHAMENTO DE MODELOS SOBERANOS
-**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
-*Especialização de Modelos de Linguagem para Licitações Públicas (Lei 14.133/2021), Q&A Factual em Edital, Petições Jurídicas, Predição de Preços e Auditoria Documental (Laya + Hermes)*
+**Prospect-On Intelligence &bull; Versão 7.2.0-CLOUD**
+*Especialização de Modelos de Linguagem para Licitações Públicas (PNCP + Portal de Compras Públicas, Lei 14.133/2021), Q&A Factual em Edital, Petições Jurídicas, Predição de Preços e Auditoria Documental (Oráculo: Hermes + Laya + Dr. Li)*
 
 ---
 
@@ -26,7 +26,7 @@ O dataset proprietário da ProspectOne é estruturado em três eixos complementa
 ```mermaid
 flowchart TD
     subgraph DataSources["📚 FONTES DE DADOS BRUTOS"]
-        PNCP["Editais & Termos de Referência PNCP (2024-2026)"]
+        PNCP["Editais & Termos de Referência PNCP + Portal de Compras Públicas (2024-2026)"]
         SINAPI["Tabelas Oficiais SINAPI / SICRO (CEF / DNIT)"]
         ABNT["Normas ABNT (NBR 5674, NBR 16280, NR-35, NR-10)"]
         AcordaosTCU["Súmulas e Acórdãos do TCU sobre BDI e Exigências Ilegais"]

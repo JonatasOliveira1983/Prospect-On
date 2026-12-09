@@ -183,8 +183,8 @@ class OpenVikingEngine:
                     "memories": os.listdir(self.memories_dir)
                 },
                 "system": {
-                    "version": "7.1.0-CLOUD",
-                    "engine": "OpenViking Context Engine + VikingRAG + MCP Server + ConLicitação Parity"
+                    "version": "7.2.0-CLOUD",
+                    "engine": "OpenViking Context Engine + VikingRAG + MCP Server + PNCP & Portal de Compras Públicas"
                 }
             }
         }

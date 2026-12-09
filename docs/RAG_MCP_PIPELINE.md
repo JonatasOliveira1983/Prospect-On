@@ -1,12 +1,12 @@
 # 🔌 GUIA TÉCNICO: VIKING RAG & MODEL CONTEXT PROTOCOL (MCP) PIPELINE
-**Prospect-On Intelligence &bull; Versão 7.1.0-CLOUD**
-*Sistema de Recuperação Factual ABNT, Servidor MCP Padronizado (2024-11-05) e Context Loading em Camadas*
+**Prospect-On Intelligence &bull; Versão 7.2.0-CLOUD**
+*Sistema de Recuperação Factual ABNT + PNCP + Portal de Compras Públicas, Servidor MCP Padronizado (2024-11-05) e Context Loading em Camadas*
 
 ---
 
 ## 1. 📌 Visão Geral da Arquitetura RAG & MCP
 
-O ecossistema **Prospect-On v7.1.0-CLOUD** implementa uma arquitetura híbrida de recuperação semântica e factual orientada a **engenharia predial e licitações públicas (Lei nº 14.133/2021)**. Para eliminar qualquer risco de alucinação jurídica ou técnica em propostas de alto ticket, o sistema opera sobre dois pilares integrados:
+O ecossistema **Prospect-On v7.2.0-CLOUD** implementa uma arquitetura híbrida de recuperação semântica e factual orientada a **engenharia predial e licitações públicas (Lei nº 14.133/2021)**, integrando busca unificada **PNCP + Portal de Compras Públicas**, cruzamento condicional com o **Cofre da Laura** (empresa participante ativa) e telemetria de APIs. Para eliminar qualquer risco de alucinação jurídica ou técnica em propostas de alto ticket, o sistema opera sobre dois pilares integrados:
 
 1. **Viking RAG (Retrieval-Augmented Generation):** Motor de recuperação em camadas que combina busca textual lexical (Okapi BM25) com navegação determinística no sistema de arquivos virtual `viking://`. A cada resposta gerada, são anexadas citações canônicas de normas da ABNT, legislação de licitações e histórico de atas.
 2. **Model Context Protocol (MCP) Server:** Servidor nativo compatível com a especificação internacional **Model Context Protocol (versão 2024-11-05)**, permitindo que LLMs locais e remotos invoquem ferramentas periciais, leiam recursos canônicos e executem fluxos de decisão automatizados via JSON-RPC.
@@ -34,7 +34,7 @@ O servidor MCP expõe as capacidades de inteligência do backend FastAPI (porta 
 ```json
 {
   "name": "prospectone-viking-mcp",
-  "version": "7.1.0-CLOUD",
+  "version": "7.2.0-CLOUD",
   "protocol_version": "2024-11-05",
   "capabilities": {
     "tools": true,
@@ -42,7 +42,7 @@ O servidor MCP expõe as capacidades de inteligência do backend FastAPI (porta 
     "prompts": true,
     "logging": true
   },
-  "description": "Servidor MCP ProspectOne — Inteligência Predial, RAG Factual ABNT e Dossiês Forenses SHA-256."
+  "description": "Servidor MCP Prospect-On v7.2.0-CLOUD — Inteligência Unificada PNCP + Portal de Compras Públicas, Lei 14.133/2021, Cofre da Laura, Predição de Preços, Stop-Loss, RAG Factual, Funil Resend e Telemetria Cloud."
 }
 ```
 

@@ -1,6 +1,6 @@
 {
   "name": "prospectone-frontend",
-  "version": "7.1.0-CLOUD",
+  "version": "7.2.0-CLOUD",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",

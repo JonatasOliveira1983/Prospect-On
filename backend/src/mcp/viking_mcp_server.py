@@ -28,7 +28,7 @@ class VikingMCPServer:
         """Metadados do servidor MCP compatíveis com a especificação Model Context Protocol."""
         return {
             "name": "prospectone-viking-mcp",
-            "version": "7.1.0-CLOUD",
+            "version": "7.2.0-CLOUD",
             "protocol_version": "2024-11-05",
             "capabilities": {
                 "tools": True,
@@ -36,7 +36,7 @@ class VikingMCPServer:
                 "prompts": True,
                 "logging": True
             },
-            "description": "Servidor MCP Prospect-On v7.1.0-CLOUD — Inteligência em Licitações PNCP, Lei 14.133/2021, Cofre Documental, Predição de Preços, Stop-Loss, RAG Factual e Telemetria Cloud."
+            "description": "Servidor MCP Prospect-On v7.2.0-CLOUD — Inteligência Unificada PNCP + Portal de Compras Públicas, Lei 14.133/2021, Cofre da Laura, Predição de Preços, Stop-Loss, RAG Factual, Funil Resend e Telemetria Cloud."
         }
 
     def list_tools(self) -> List[Dict[str, Any]]:
