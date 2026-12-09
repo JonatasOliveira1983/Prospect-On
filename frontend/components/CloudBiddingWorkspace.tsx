@@ -814,9 +814,20 @@ export default function CloudBiddingWorkspace() {
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="h-8 px-2.5 rounded-lg bg-surface hover:bg-canvas border border-hairline text-[11px] font-medium text-ink inline-flex items-center gap-1"
-                                          title="Abrir no Portal PNCP"
+                                          title={
+                                            String(opp.pncp_id || "").startsWith("PCP-") ||
+                                            opp.source_portal === "Portal de Compras Públicas" ||
+                                            String(opp.pncp_url || "").includes("portaldecompraspublicas")
+                                              ? "Abrir no Portal de Compras Públicas"
+                                              : "Abrir no Portal PNCP"
+                                          }
                                         >
-                                          PNCP <ExternalLink size={11} />
+                                          {String(opp.pncp_id || "").startsWith("PCP-") ||
+                                          opp.source_portal === "Portal de Compras Públicas" ||
+                                          String(opp.pncp_url || "").includes("portaldecompraspublicas")
+                                            ? "Portal"
+                                            : "PNCP"}{" "}
+                                          <ExternalLink size={11} />
                                         </a>
                                         <button
                                           type="button"
@@ -938,8 +949,20 @@ export default function CloudBiddingWorkspace() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="h-8 px-2.5 rounded-lg bg-surface hover:bg-canvas border border-hairline text-[11px] font-medium text-ink inline-flex items-center gap-1"
+                                    title={
+                                      String(opp.pncp_id || "").startsWith("PCP-") ||
+                                      opp.source_portal === "Portal de Compras Públicas" ||
+                                      String(opp.pncp_url || "").includes("portaldecompraspublicas")
+                                        ? "Abrir no Portal de Compras Públicas"
+                                        : "Abrir no Portal PNCP"
+                                    }
                                   >
-                                    PNCP <ExternalLink size={11} />
+                                    {String(opp.pncp_id || "").startsWith("PCP-") ||
+                                    opp.source_portal === "Portal de Compras Públicas" ||
+                                    String(opp.pncp_url || "").includes("portaldecompraspublicas")
+                                      ? "Portal"
+                                      : "PNCP"}{" "}
+                                    <ExternalLink size={11} />
                                   </a>
                                   <button
                                     type="button"
@@ -1380,8 +1403,20 @@ export default function CloudBiddingWorkspace() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="h-8 px-2.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-ink text-[11px] font-medium inline-flex items-center gap-1"
+                                title={
+                                  String(it.pncp_id || "").startsWith("PCP-") ||
+                                  it.source_portal === "Portal de Compras Públicas" ||
+                                  String(it.pncp_url || "").includes("portaldecompraspublicas")
+                                    ? "Abrir no Portal de Compras Públicas"
+                                    : "Abrir no Portal PNCP"
+                                }
                               >
-                                PNCP <ExternalLink size={11} />
+                                {String(it.pncp_id || "").startsWith("PCP-") ||
+                                it.source_portal === "Portal de Compras Públicas" ||
+                                String(it.pncp_url || "").includes("portaldecompraspublicas")
+                                  ? "Portal"
+                                  : "PNCP"}{" "}
+                                <ExternalLink size={11} />
                               </a>
                               <button
                                 type="button"
@@ -1527,8 +1562,20 @@ export default function CloudBiddingWorkspace() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="h-8 px-2.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-ink text-[11px] font-medium inline-flex items-center gap-1"
+                            title={
+                              String(it.pncp_id || "").startsWith("PCP-") ||
+                              it.source_portal === "Portal de Compras Públicas" ||
+                              String(it.pncp_url || "").includes("portaldecompraspublicas")
+                                ? "Abrir no Portal de Compras Públicas"
+                                : "Abrir no Portal PNCP"
+                            }
                           >
-                            PNCP <ExternalLink size={11} />
+                            {String(it.pncp_id || "").startsWith("PCP-") ||
+                            it.source_portal === "Portal de Compras Públicas" ||
+                            String(it.pncp_url || "").includes("portaldecompraspublicas")
+                              ? "Portal"
+                              : "PNCP"}{" "}
+                            <ExternalLink size={11} />
                           </a>
                           <button
                             type="button"
@@ -1576,7 +1623,7 @@ export default function CloudBiddingWorkspace() {
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-ink">
-                  Oráculo PNCP em Ação
+                  Oráculo em Ação
                 </p>
                 <h4 className="text-sm font-semibold text-ink line-clamp-1">
                   {readingModal.orgao}

@@ -523,19 +523,28 @@ export default function CloudDossierA4Modal({
           )}
 
           <div className="space-y-1.5">
-            {fontes.portal_pncp_url && (
-              <div className="flex items-center justify-between gap-2 bg-white border border-[#E4DFD5] rounded px-2.5 py-1.5 text-[11px]">
-                <span className="font-bold text-[#181715]">Portal Oficial PNCP (Página do Edital)</span>
-                <a
-                  href={fontes.portal_pncp_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#E04400] underline font-bold inline-flex items-center gap-1 shrink-0"
-                >
-                  Abrir no PNCP <ExternalLink size={11} />
-                </a>
-              </div>
-            )}
+            {fontes.portal_pncp_url && (() => {
+              const isPortalCompras =
+                fontes.source_portal === "Portal de Compras Públicas" ||
+                String(fontes.portal_pncp_url || "").includes("portaldecompraspublicas");
+              return (
+                <div className="flex items-center justify-between gap-2 bg-white border border-[#E4DFD5] rounded px-2.5 py-1.5 text-[11px]">
+                  <span className="font-bold text-[#181715]">
+                    {isPortalCompras
+                      ? "Fonte Oficial: Portal de Compras Públicas (Processo)"
+                      : "Fonte Oficial: PNCP (Página do Edital)"}
+                  </span>
+                  <a
+                    href={fontes.portal_pncp_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#D00000] underline font-bold inline-flex items-center gap-1 shrink-0"
+                  >
+                    {isPortalCompras ? "Abrir no Portal" : "Abrir no PNCP"} <ExternalLink size={11} />
+                  </a>
+                </div>
+              );
+            })()}
 
             {firstAnexos.map((ax, i) => (
               <div

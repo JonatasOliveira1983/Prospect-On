@@ -255,7 +255,7 @@ export default function OracleChatBar({
         if (!fb.ok) {
           const err = await fb.json().catch(() => ({}));
           throw new Error(
-            err.detail || "Não foi possível comunicar com o Oráculo PNCP"
+            err.detail || "Não foi possível comunicar com o Oráculo"
           );
         }
         const data = await fb.json();
@@ -284,7 +284,7 @@ export default function OracleChatBar({
           thinking: "",
           text: data.reply || "Certo. Como posso ajudar?",
           toolCalls: data.tool_calls || [],
-          motor: data.motor || "Oráculo PNCP",
+          motor: data.motor || "Oráculo",
         }));
         return;
       }
@@ -292,7 +292,7 @@ export default function OracleChatBar({
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(
-          err.detail || "Não foi possível comunicar com o Oráculo PNCP"
+          err.detail || "Não foi possível comunicar com o Oráculo"
         );
       }
 
@@ -404,7 +404,7 @@ export default function OracleChatBar({
               thinking: "",
               text: data.reply || "Certo. Como posso ajudar?",
               toolCalls: data.tool_calls || [],
-              motor: data.motor || "Oráculo PNCP",
+              motor: data.motor || "Oráculo",
             }));
             return;
           }
@@ -422,7 +422,7 @@ export default function OracleChatBar({
           thinking: "",
           text:
             err?.message ||
-            "Erro de comunicação com o Oráculo PNCP. Verifique se o backend está ativo.",
+            "Erro de comunicação com o Oráculo. Verifique se o backend está ativo.",
         }));
       }
     } finally {
@@ -463,7 +463,7 @@ export default function OracleChatBar({
 
   return (
     <section
-      aria-label="Oráculo PNCP"
+      aria-label="Oráculo"
       className="w-full flex-1 flex flex-col min-h-[calc(100vh-5rem)] lg:min-h-[calc(100vh-3rem)]"
     >
       {/* Cabeçalho fixo (sticky) sempre visível no topo da conversa */}
@@ -474,7 +474,7 @@ export default function OracleChatBar({
               sending ? "bg-brand" : "bg-[var(--status-success)]"
             }`}
           />
-          <h2 className="text-sm font-medium text-ink truncate">Oráculo PNCP</h2>
+          <h2 className="text-sm font-medium text-ink truncate">Oráculo</h2>
           <span className="hidden sm:inline text-xs text-ink-muted">
             Argos · Laura · Dr. Li
           </span>
@@ -632,7 +632,7 @@ export default function OracleChatBar({
                   placeholder={
                     listening
                       ? "Ouvindo comando de voz"
-                      : "Converse com o Oráculo PNCP, consulte o Cofre ou peça uma busca"
+                      : "Converse com o Oráculo, consulte o Cofre ou peça uma busca"
                   }
                   className="flex-1 min-h-[40px] max-h-48 py-2.5 px-3 bg-transparent text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none resize-none overflow-y-auto disabled:opacity-60"
                 />

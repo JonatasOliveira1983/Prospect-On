@@ -972,7 +972,21 @@ async def search_pncp_cloud(
     results = []
     for idx, it in enumerate(items_to_enrich):
         cnpj, ano, seq = it["cnpj"], it["ano"], it["seq"]
-        pncp_url = f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{seq}" if (cnpj and ano and seq) else "https://pncp.gov.br"
+        is_pcp = (
+            str(it.get("pncp_id") or "").startswith("PCP-")
+            or it.get("source_portal") == "Portal de Compras Públicas"
+        )
+        source_portal = (
+            "Portal de Compras Públicas" if is_pcp else (it.get("source_portal") or "PNCP")
+        )
+        if is_pcp:
+            pncp_url = it.get("link_sistema_origem") or "https://www.portaldecompraspublicas.com.br"
+        else:
+            pncp_url = (
+                f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{seq}"
+                if (cnpj and ano and seq)
+                else "https://pncp.gov.br"
+            )
         c_info = cover_candidates[idx]
         cov = cover_results[idx] if idx < len(cover_results) else {}
         det = c_info["det"]
@@ -1018,7 +1032,8 @@ async def search_pncp_cloud(
             "pncp_url": pncp_url,
             "link_sistema_origem": it["link_sistema_origem"],
             "edital_links": attachments,
-            "source": "PNCP API Oficial",
+            "source_portal": source_portal,
+            "source": "Portal de Compras Públicas" if is_pcp else "PNCP API Oficial",
         })
 
     # Passagem final de deduplicação após enriquecimento (mantém o registro mais completo)
@@ -1756,6 +1771,18 @@ async def generate_cloud_dossier(
         "fontes_oficiais": {
             "portal_pncp_url": opportunity.get("pncp_url") or "",
             "sistema_origem_url": opportunity.get("link_sistema_origem") or "",
+            "source_portal": (
+                opportunity.get("source_portal")
+                or (
+                    "Portal de Compras Públicas"
+                    if (
+                        str(opportunity.get("pncp_id") or "").startswith("PCP-")
+                        or "portaldecompraspublicas" in str(opportunity.get("pncp_url") or "").lower()
+                        or "portaldecompraspublicas" in str(opportunity.get("link_sistema_origem") or "").lower()
+                    )
+                    else "PNCP Oficial"
+                )
+            ),
             "arquivo_lido_em_memoria": pdf_extract.get("source_url") or "",
             "arquivos_lidos": pdf_extract.get("files_read", []),
             "paginas_lidas": pdf_extract.get("extracted_pages", 0),
