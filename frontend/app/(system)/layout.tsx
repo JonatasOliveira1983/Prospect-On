@@ -17,16 +17,12 @@ import {
   Bell,
   TrendingUp,
   Radio,
-  BookOpen,
-  Sun,
-  Moon,
+  Settings,
+  Lock,
   Building2,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import ProspectLoader from "../../components/ProspectLoader";
-import PwaInstallButton from "../../components/PwaInstallButton";
-import AppVersionButton from "../../components/AppVersionButton";
-import { useTheme } from "../../components/ThemeProvider";
 
 export default function SystemLayout({
   children,
@@ -35,7 +31,6 @@ export default function SystemLayout({
 }>) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, mounted } = useTheme();
   const [authorized, setAuthorized] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>("");
@@ -190,90 +185,59 @@ export default function SystemLayout({
                       <FileSpreadsheet size={16} strokeWidth={1.5} className="text-ink-muted" />
                       <span>Planilha e Kanban</span>
                     </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=digest"
-                      className={drawerLinkClass}
-                    >
-                      <Bell size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Boletim diário</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=market"
-                      className={drawerLinkClass}
-                    >
-                      <TrendingUp size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Mercado e Catmat</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=dispute"
-                      className={drawerLinkClass}
-                    >
-                      <Radio size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Sala de disputa</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/manual"
-                      className={drawerLinkClass}
-                    >
-                      <BookOpen size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Manual e agentes</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/minha-conta"
-                      className={drawerLinkClass}
-                    >
-                      <User size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Minha conta</span>
-                    </Link>
-                    {isAdmin && (
+
+                    {/* Módulos em refinamento — lançamento em breve */}
+                    {[
+                      { icon: Bell, label: "Boletim diário" },
+                      { icon: TrendingUp, label: "Mercado e Catmat" },
+                      { icon: Radio, label: "Sala de disputa" },
+                    ].map((mod) => {
+                      const ModIcon = mod.icon;
+                      return (
+                        <div
+                          key={mod.label}
+                          title="Módulo em refinamento — lançamento em breve"
+                          className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted/70 cursor-not-allowed select-none"
+                        >
+                          <span className="inline-flex items-center gap-2.5 min-w-0">
+                            <ModIcon size={16} strokeWidth={1.5} className="shrink-0 opacity-60" />
+                            <span className="truncate">{mod.label}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-hairline text-[9px] font-semibold uppercase tracking-wide text-ink-muted shrink-0">
+                            <Lock size={9} />
+                            Em breve
+                          </span>
+                        </div>
+                      );
+                    })}
+
+                    <div className="pt-2 mt-2 border-t border-hairline space-y-1">
                       <Link
                         onClick={() => setDrawerOpen(false)}
-                        href="/admin"
-                        className="flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] text-brand-ink bg-brand-subtle font-medium"
+                        href="/minha-conta"
+                        className={drawerLinkClass}
                       >
-                        <ShieldCheck size={16} strokeWidth={1.5} />
-                        <span>Painel admin</span>
+                        <User size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        <span>Minha conta</span>
                       </Link>
-                    )}
-
-                    {/* Tema e Modo de visualização logo abaixo do Painel admin */}
-                    <div className="pt-2 mt-2 border-t border-hairline space-y-1">
-                      <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className={`${drawerLinkClass} w-full cursor-pointer`}
+                      {isAdmin && (
+                        <Link
+                          onClick={() => setDrawerOpen(false)}
+                          href="/admin"
+                          className="flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] text-brand-ink bg-brand-subtle font-medium"
+                        >
+                          <ShieldCheck size={16} strokeWidth={1.5} />
+                          <span>Painel admin</span>
+                        </Link>
+                      )}
+                      <Link
+                        onClick={() => setDrawerOpen(false)}
+                        href="/config"
+                        className={drawerLinkClass}
                       >
-                        {mounted && theme === "dark" ? (
-                          <Sun size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        ) : (
-                          <Moon size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        )}
-                        <span>{mounted && theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleViewMode(viewMode === "app" ? "desktop" : "app")}
-                        className={`${drawerLinkClass} w-full cursor-pointer`}
-                      >
-                        {viewMode === "app" ? (
-                          <Monitor size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        ) : (
-                          <Smartphone size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        )}
-                        <span>{viewMode === "app" ? "Modo desktop" : "Modo aplicativo"}</span>
-                      </button>
-                      <PwaInstallButton
-                        className={`${drawerLinkClass} w-full justify-between cursor-pointer`}
-                        onAction={() => setDrawerOpen(false)}
-                      />
-                      <AppVersionButton
-                        className={`${drawerLinkClass} w-full justify-between cursor-pointer`}
-                      />
+                        <Settings size={16} strokeWidth={1.5} className="text-ink-muted" />
+                        <span>Config</span>
+                      </Link>
                     </div>
                   </nav>
                 </div>

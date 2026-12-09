@@ -164,24 +164,15 @@ class Database:
                 )
             """)
 
-            # Seed de administradores padrão
+            # Seed do administrador master único (sem recriar terceiros após exclusão)
             now_str = datetime.now().isoformat()
             if self.is_postgres:
-                self._run_query(conn, """
-                    INSERT INTO users (email, password, name, role, phone, document, created_at)
-                    VALUES ('joao.ottopinturas@gmail.com', '123', 'João Otto', 'admin', '11999999999', 'N/D', %s)
-                    ON CONFLICT (email) DO NOTHING
-                """, (now_str,))
                 self._run_query(conn, """
                     INSERT INTO users (email, password, name, role, phone, document, created_at)
                     VALUES ('jonatasprojetos2013@gmail.com', '123', 'Jonatas Oliveira', 'admin', '11999999999', 'N/D', %s)
                     ON CONFLICT (email) DO NOTHING
                 """, (now_str,))
             else:
-                self._run_query(conn, """
-                    INSERT OR IGNORE INTO users (email, password, name, role, phone, document, created_at)
-                    VALUES ('joao.ottopinturas@gmail.com', '123', 'João Otto', 'admin', '11999999999', 'N/D', ?)
-                """, (now_str,))
                 self._run_query(conn, """
                     INSERT OR IGNORE INTO users (email, password, name, role, phone, document, created_at)
                     VALUES ('jonatasprojetos2013@gmail.com', '123', 'Jonatas Oliveira', 'admin', '11999999999', 'N/D', ?)

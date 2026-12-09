@@ -636,9 +636,9 @@ export default function AdminControlPanelPage() {
   const recentActivity = data?.recent_activity || [];
 
   return (
-    <div className="max-w-[1440px] mx-auto space-y-6 pb-12">
+    <div className="max-w-[1440px] w-full min-w-0 mx-auto space-y-6 pb-12 overflow-x-hidden">
       {/* Cabeçalho */}
-      <div className="bg-elevated border border-hairline rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 min-w-0">
         <div>
           <h1 className="text-xl font-semibold text-ink flex items-center gap-2.5">
             <ShieldCheck size={20} strokeWidth={1.5} className="text-brand-ink" />
@@ -681,7 +681,7 @@ export default function AdminControlPanelPage() {
       </div>
 
       {/* Sub-navegação do Painel Admin */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-3">
+      <div className="flex items-center gap-2 border-b border-hairline pb-3 overflow-x-auto no-scrollbar">
         {[
           { id: "overview", label: "Visão geral" },
           { id: "infra", label: "Infra & Capacidade (Cloud)" },
@@ -695,7 +695,7 @@ export default function AdminControlPanelPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id as AdminTab)}
-            className={`h-9 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            className={`h-9 px-3.5 sm:px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === tab.id
                 ? "bg-brand text-white"
                 : "bg-surface text-ink-secondary hover:text-ink border border-hairline"
@@ -771,8 +771,8 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
+                <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
                   <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
                     <History size={16} strokeWidth={1.5} className="text-brand-ink" />
                     <span>Auditoria recente (acessos, senhas e vouchers)</span>
@@ -804,7 +804,7 @@ export default function AdminControlPanelPage() {
                   </div>
                 </div>
 
-                <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-3">
+                <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
                   <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
                     <Activity size={16} strokeWidth={1.5} className="text-brand-ink" />
                     <span>Últimas buscas PNCP na plataforma</span>
@@ -844,12 +844,12 @@ export default function AdminControlPanelPage() {
 
           {/* ABA 3 — VOUCHERS PROMOCIONAIS DE 7 DIAS */}
           {activeTab === "vouchers" && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="space-y-6 min-w-0">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
                 {/* Formulário de criação */}
                 <form
                   onSubmit={handleCreateVoucher}
-                  className="lg:col-span-5 bg-elevated border border-hairline rounded-xl p-5 space-y-4"
+                  className="lg:col-span-5 bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-4 min-w-0"
                 >
                   <div className="space-y-0.5">
                     <h2 className="text-base font-semibold text-ink flex items-center gap-2">
@@ -1406,12 +1406,12 @@ export default function AdminControlPanelPage() {
                 </form>
               )}
 
-              <div className="bg-elevated border border-hairline rounded-xl p-5 space-y-4">
+              <div className="bg-elevated border border-hairline rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-ink">
                     Usuários, vouchers resgatados e auditoria ({filteredUsers.length})
                   </h2>
-                  <div className="relative">
+                  <div className="relative w-full sm:w-auto">
                     <Search
                       size={14}
                       strokeWidth={1.5}
@@ -1421,12 +1421,92 @@ export default function AdminControlPanelPage() {
                       value={searchFilter}
                       onChange={(e) => setSearchFilter(e.target.value)}
                       placeholder="Buscar por nome, e-mail ou voucher"
-                      className="h-9 pl-9 pr-3 rounded-lg bg-canvas border border-hairline text-xs text-ink placeholder:text-ink-muted outline-none focus:border-brand"
+                      className="w-full sm:w-64 h-9 pl-9 pr-3 rounded-lg bg-canvas border border-hairline text-xs text-ink placeholder:text-ink-muted outline-none focus:border-brand"
                     />
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Cards responsivos no Mobile (sem vazamento horizontal) */}
+                <div className="md:hidden space-y-3">
+                  {filteredUsers.map((u: any) => {
+                    const isMaster =
+                      String(u.email || "").toLowerCase() ===
+                      "jonatasprojetos2013@gmail.com";
+                    return (
+                      <div
+                        key={`mob-${u.id}`}
+                        className="rounded-xl bg-surface border border-hairline p-4 space-y-3 min-w-0"
+                      >
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-ink truncate">
+                              #{u.id} · {u.name}
+                            </p>
+                            <p className="text-xs text-ink-muted truncate">{u.email}</p>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-elevated border border-hairline text-[10px] font-medium text-ink shrink-0">
+                            {isMaster ? "Administrador" : u.plan_tier || "FREE"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-hairline">
+                          <div>
+                            <p className="text-ink-muted">Último acesso</p>
+                            <p className="font-medium text-ink tabular-nums">
+                              {formatDateBr(u.last_login_at)} ({u.login_count || 0}x)
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-ink-muted">Uso individual</p>
+                            <p className="font-medium text-ink tabular-nums">
+                              {u.searches_count} buscas · {u.saved_count} salvas
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-hairline">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenActivity(u)}
+                            className="h-8 px-2.5 rounded-lg bg-elevated border border-hairline text-[11px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <History size={13} strokeWidth={1.5} />
+                            <span>Atividade individual</span>
+                          </button>
+                          {!isMaster && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleExtendDays(u.id, 7)}
+                                className="h-8 px-2 rounded-lg bg-elevated border border-hairline text-[11px] text-ink cursor-pointer"
+                              >
+                                +7d
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBlock(u)}
+                                className="h-8 px-2 rounded-lg bg-elevated border border-hairline text-[11px] text-ink-secondary cursor-pointer"
+                              >
+                                {u.blocked ? "Desbloquear" : "Bloquear"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteUser(u.id, u.email)}
+                                className="h-8 px-2 rounded-lg text-[var(--status-danger)] bg-[var(--status-danger-bg)] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 size={12} />
+                                <span>Excluir</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Tabela completa no Desktop */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-hairline text-ink-muted">
                       <tr>
@@ -1580,10 +1660,10 @@ export default function AdminControlPanelPage() {
         </>
       )}
 
-      {/* Modal de Histórico de Auditoria do Usuário */}
+      {/* Modal de Histórico de Auditoria Individual do Usuário */}
       {activityModal.open && (
         <div className="fixed inset-0 z-[95] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl bg-elevated border border-hairline rounded-xl p-5 space-y-4">
+          <div className="w-full max-w-xl max-h-[85vh] flex flex-col bg-elevated border border-hairline rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-hairline pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-ink">

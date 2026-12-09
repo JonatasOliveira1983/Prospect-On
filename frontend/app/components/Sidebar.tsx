@@ -13,14 +13,11 @@ import {
   Bell,
   TrendingUp,
   Radio,
-  BookOpen,
-  Sun,
-  Moon,
+  Settings,
+  Lock,
   Building2,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
-import PwaInstallButton from "../../components/PwaInstallButton";
-import AppVersionButton from "../../components/AppVersionButton";
 import { useTheme } from "../../components/ThemeProvider";
 
 const ADMIN_EMAIL = "jonatasprojetos2013@gmail.com";
@@ -81,46 +78,46 @@ function SidebarNavContent() {
       label: "Empresas Participantes",
       href: "/captacao-oportunidades?tab=vault",
       active: pathname === "/captacao-oportunidades" && currentTab === "vault",
+      locked: false,
     },
     {
       icon: Compass,
       label: "Captação PNCP",
       href: "/captacao-oportunidades?tab=search",
       active: pathname === "/captacao-oportunidades" && currentTab === "search",
+      locked: false,
     },
     {
       icon: FileSpreadsheet,
       label: "Planilha e Kanban",
       href: "/captacao-oportunidades?tab=saved",
       active: pathname === "/captacao-oportunidades" && currentTab === "saved",
+      locked: false,
     },
     {
       icon: Bell,
       label: "Boletim diário",
       href: "/captacao-oportunidades?tab=digest",
-      active: pathname === "/captacao-oportunidades" && currentTab === "digest",
+      active: false,
+      locked: true,
     },
     {
       icon: TrendingUp,
       label: "Mercado e Catmat",
       href: "/captacao-oportunidades?tab=market",
-      active: pathname === "/captacao-oportunidades" && currentTab === "market",
+      active: false,
+      locked: true,
     },
     {
       icon: Radio,
       label: "Sala de disputa",
       href: "/captacao-oportunidades?tab=dispute",
-      active: pathname === "/captacao-oportunidades" && currentTab === "dispute",
+      active: false,
+      locked: true,
     },
   ];
 
   const accountItems = [
-    {
-      icon: BookOpen,
-      label: "Manual e agentes",
-      href: "/manual",
-      active: pathname === "/manual",
-    },
     {
       icon: User,
       label: "Minha conta",
@@ -137,6 +134,12 @@ function SidebarNavContent() {
           },
         ]
       : []),
+    {
+      icon: Settings,
+      label: "Config",
+      href: "/config",
+      active: pathname === "/config" || pathname === "/manual",
+    },
   ];
 
   const switchToAppMode = () => {
@@ -169,6 +172,24 @@ function SidebarNavContent() {
           <div className="space-y-1">
             {workspaceItems.map((item) => {
               const Icon = item.icon;
+              if (item.locked) {
+                return (
+                  <div
+                    key={item.href}
+                    title="Módulo em refinamento — lançamento em breve"
+                    className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted/70 cursor-not-allowed select-none"
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-60" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated border border-hairline text-[9px] font-semibold uppercase tracking-wide text-ink-muted shrink-0">
+                      <Lock size={9} />
+                      Em breve
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
                   <Icon
@@ -199,41 +220,6 @@ function SidebarNavContent() {
                 </Link>
               );
             })}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={actionButtonClass}
-              aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                {mounted && theme === "dark" ? (
-                  <Sun size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
-                ) : (
-                  <Moon size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
-                )}
-                <span className="truncate">
-                  {mounted && theme === "dark" ? "Modo claro" : "Modo escuro"}
-                </span>
-              </span>
-              <span className="font-mono text-[11px] text-ink-muted shrink-0">
-                {mounted && theme === "dark" ? "Claro" : "Escuro"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={switchToAppMode}
-              className={actionButtonClass}
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                <Smartphone size={16} strokeWidth={1.5} className="text-ink-muted shrink-0" />
-                <span className="truncate">Modo aplicativo</span>
-              </span>
-            </button>
-
-            <PwaInstallButton className={actionButtonClass} />
-            <AppVersionButton className={actionButtonClass} />
           </div>
         </div>
       </nav>
