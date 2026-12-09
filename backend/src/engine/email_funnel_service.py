@@ -144,8 +144,8 @@ def render_funnel_html(
             <td style="vertical-align:middle;">
               <span style="font-size:24px;font-weight:800;letter-spacing:-0.03em;color:#FFFFFF;line-height:1;font-family:Inter,Arial,sans-serif;">Prospect-</span>
             </td>
-            <td style="vertical-align:middle;padding-left:4px;">
-              <img src="https://prospect-on.com/icon-192x192.png?v=2" width="28" height="28" alt="On" style="display:block;border-radius:7px;" />
+            <td style="vertical-align:middle;padding-left:2px;">
+              <img src="https://prospect-on.com/icon-192x192.png?v=2" width="42" height="42" alt="On" style="display:block;border-radius:10px;" />
             </td>
           </tr>
         </table>

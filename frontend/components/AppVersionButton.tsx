@@ -45,7 +45,7 @@ export default function AppVersionButton({
         const url = new URL(window.location.href);
         url.searchParams.set("_v", String(Date.now()));
         window.location.replace(url.toString());
-      }, 450);
+      }, 1200);
     } catch {
       setUpdating(false);
       setStatusMsg(null);
