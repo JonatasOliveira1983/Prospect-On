@@ -201,7 +201,7 @@ function LoginContent() {
           >
             <ProspectLogo height={30} forceTheme="dark" />
             <span className="text-[11px] tracking-wide text-white/80 font-normal">
-              Inteligência em Licitações · PNCP
+              PNCP + Portal de Compras Públicas
             </span>
           </Link>
           <div className="w-20 hidden sm:flex justify-end">

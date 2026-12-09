@@ -1,7 +1,7 @@
 {
   "name": "Prospect-On",
   "short_name": "Prospect-On",
-  "description": "Plataforma Cloud de Licitações PNCP, Dossiês A4 e Prospecção Multi-Nicho",
+  "description": "Plataforma Cloud de Licitações (PNCP + Portal de Compras Públicas), Dossiês A4 e Prospecção",
   "start_url": "/captacao-oportunidades",
   "display": "standalone",
   "background_color": "#090B0F",

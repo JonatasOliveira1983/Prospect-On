@@ -82,7 +82,7 @@ function SidebarNavContent() {
     },
     {
       icon: Compass,
-      label: "Captação PNCP",
+      label: "Captação PNCP + Portal",
       href: "/captacao-oportunidades?tab=search",
       active: pathname === "/captacao-oportunidades" && currentTab === "search",
       locked: false,
@@ -163,7 +163,7 @@ function SidebarNavContent() {
         <Link href="/captacao-oportunidades?tab=search" className="inline-flex items-center">
           <ProspectLogo height={26} />
         </Link>
-        <p className="mt-2 text-xs text-ink-muted">Oráculo PNCP · v7.0</p>
+        <p className="mt-2 text-xs text-ink-muted">PNCP + Portal de Compras · v7.1</p>
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 space-y-6">

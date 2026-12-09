@@ -186,27 +186,27 @@ export default function VoucherCardBanner({
       <div
         style={{
           position: "absolute",
-          top: isStory ? 28 : 26,
-          right: 40,
+          top: isStory ? 26 : 24,
+          right: 36,
           zIndex: 25,
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-end",
-          gap: 3,
+          gap: 5,
         }}
       >
-        <ProspectLogo height={25} forceTheme={variant} />
+        <ProspectLogo height={isStory ? 38 : 34} forceTheme={variant} />
         <span
           style={{
-            fontSize: 9.5,
-            fontWeight: 700,
-            letterSpacing: "0.14em",
-            color: isDark ? "#FB923C" : "#EA580C",
+            fontSize: 11.5,
+            fontWeight: 800,
+            letterSpacing: "0.1em",
+            color: isDark ? "#F87171" : "#D00000",
             textTransform: "uppercase",
-            lineHeight: 1.1,
+            lineHeight: 1.15,
           }}
         >
-          INTELIGÊNCIA EM LICITAÇÕES · PNCP
+          PNCP + PORTAL DE COMPRAS
         </span>
       </div>
 
@@ -248,23 +248,23 @@ export default function VoucherCardBanner({
         {/* Tag Nominal da Empresa Convidada */}
         <div
           style={{
-            marginTop: isStory ? 20 : 12,
+            marginTop: isStory ? 22 : 14,
             display: "inline-flex",
             alignItems: "center",
-            gap: 8,
-            padding: "5px 14px",
+            gap: 10,
+            padding: "8px 18px",
             borderRadius: 999,
-            backgroundColor: isDark ? "rgba(255,255,255,0.09)" : "#F1F5F9",
+            backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "#F1F5F9",
             border: isDark
-              ? "1px solid rgba(255,255,255,0.16)"
-              : "1px solid rgba(15,23,42,0.12)",
-            maxWidth: isStory ? 620 : 510,
+              ? "1px solid rgba(255,255,255,0.22)"
+              : "1px solid rgba(15,23,42,0.16)",
+            maxWidth: isStory ? 640 : 540,
           }}
         >
           <span
             style={{
-              width: 7,
-              height: 7,
+              width: 10,
+              height: 10,
               borderRadius: "50%",
               backgroundColor: accentOrange,
               flexShrink: 0,
@@ -272,10 +272,10 @@ export default function VoucherCardBanner({
           />
           <span
             style={{
-              fontSize: 12,
-              fontWeight: 700,
-              letterSpacing: "0.06em",
-              color: isDark ? "#E2E8F0" : "#1E293B",
+              fontSize: isStory ? 20 : 18,
+              fontWeight: 800,
+              letterSpacing: "0.05em",
+              color: isDark ? "#F8FAFC" : "#0F172A",
               textTransform: "uppercase",
               lineHeight: 1.2,
               whiteSpace: "nowrap",
@@ -287,14 +287,14 @@ export default function VoucherCardBanner({
           </span>
         </div>
 
-        {/* Manchete Gigante Condensada (lineHeight >= 1.04 evita sobreposição no html2canvas) */}
+        {/* Manchete Gigante Condensada (lineHeight 1.16 + marginTop maior evita sobreposição no html2canvas) */}
         <div
           style={{
-            marginTop: isStory ? 22 : 12,
+            marginTop: isStory ? 22 : 14,
             fontFamily: "'Barlow Condensed', 'Inter', sans-serif",
             fontWeight: 900,
             fontSize: isStory ? 98 : 86,
-            lineHeight: 1.04,
+            lineHeight: 1.16,
             letterSpacing: "-0.015em",
             color: inkPrimary,
             textTransform: "uppercase",
@@ -306,7 +306,7 @@ export default function VoucherCardBanner({
         {/* Segunda Linha em Pílula Vibrante */}
         <div
           style={{
-            marginTop: isStory ? 12 : 8,
+            marginTop: isStory ? 22 : 18,
             display: "inline-block",
             padding: isStory ? "9px 24px" : "7px 20px",
             borderRadius: 13,
@@ -336,18 +336,18 @@ export default function VoucherCardBanner({
           </span>
         </div>
 
-        {/* Subtítulo limpo de linha única */}
+        {/* Subtítulo limpo */}
         <div
           style={{
-            marginTop: isStory ? 18 : 12,
-            fontSize: isStory ? 21 : 19,
+            marginTop: isStory ? 18 : 14,
+            fontSize: isStory ? 22 : 20,
             fontWeight: 700,
             lineHeight: 1.3,
             color: inkSecondary,
             letterSpacing: "-0.015em",
           }}
         >
-          Oráculo PNCP, Cofre da Laura e Sala de Disputa
+          Oráculo PNCP + Portal de Compras, Cofre da Laura e Kanban
         </div>
       </div>
 

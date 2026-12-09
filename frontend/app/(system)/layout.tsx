@@ -175,7 +175,7 @@ export default function SystemLayout({
                       className={drawerLinkClass}
                     >
                       <Compass size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Captação PNCP</span>
+                      <span>Captação PNCP + Portal</span>
                     </Link>
                     <Link
                       onClick={() => setDrawerOpen(false)}

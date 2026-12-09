@@ -4,7 +4,7 @@ export default function GlobalLoading() {
   return (
     <ProspectLoader
       label="Carregando Prospect-On"
-      sublabel="Inteligência em Licitações · PNCP"
+      sublabel="PNCP + Portal de Compras Públicas"
     />
   );
 }

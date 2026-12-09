@@ -265,7 +265,7 @@ export default function LandingPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 border border-hairline text-xs font-medium text-ink-secondary">
               <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-              <span>Plataforma Cloud PNCP · Lei nº 14.133/2021</span>
+              <span>Plataforma Cloud PNCP + Portal de Compras Públicas · Lei nº 14.133/2021</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.08]">
@@ -273,7 +273,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-base text-ink-secondary leading-relaxed max-w-xl">
-              Pesquise oportunidades reais no PNCP conversando por texto ou voz, cruze as
+              Pesquise oportunidades reais no PNCP e no Portal de Compras Públicas conversando por texto ou voz, cruze as
               certidões e CNAEs da sua empresa no Cofre da Laura, gere dossiês A4 com citação
               de página e controle seu Kanban e Stop-Loss em um só lugar.
             </p>
@@ -297,7 +297,7 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-3 gap-4 pt-4 border-t border-hairline max-w-lg">
               <div>
-                <p className="text-lg font-semibold text-ink tabular-nums">100% PNCP</p>
+                <p className="text-lg font-semibold text-ink tabular-nums">PNCP + Portal</p>
                 <p className="text-xs text-ink-muted">Fontes oficiais</p>
               </div>
               <div>
@@ -315,8 +315,8 @@ export default function LandingPage() {
           <div className="lg:col-span-6">
             <div className="rounded-xl overflow-hidden border border-hairline-strong bg-elevated/95 dark:bg-[#15171C]/95 shadow-2xl transition-transform duration-300 lg:hover:-translate-y-1">
               <div className="px-4 h-10 border-b border-hairline bg-surface/80 flex items-center justify-between gap-2 text-xs text-ink-muted">
-                <span className="font-medium text-ink truncate">Oráculo PNCP · Fluxo MCP ao vivo</span>
-                <span className="font-mono text-[11px] shrink-0">PNCP + Cofre + Kanban</span>
+                <span className="font-medium text-ink truncate">Oráculo PNCP + Portal de Compras · Ao vivo</span>
+                <span className="font-mono text-[11px] shrink-0">PNCP + Portal + Cofre</span>
               </div>
               <div className="aspect-video w-full overflow-hidden bg-[#FAF7F2]">
                 <img
@@ -350,11 +350,11 @@ export default function LandingPage() {
               <Compass size={18} strokeWidth={1.5} />
             </div>
             <h3 className="text-2xl font-semibold text-ink tracking-tight">
-              Oráculo PNCP (Argos) com busca conversacional e voz
+              Oráculo PNCP + Portal de Compras Públicas (Argos) com voz
             </h3>
             <p className="text-sm text-ink-secondary leading-relaxed">
               Diga o objeto, estado e período em português natural. O Argos consulta as APIs
-              oficiais do PNCP, já calcula quantos dias úteis restam para esclarecimento ou
+              oficiais do PNCP e do Portal de Compras Públicas, calcula os prazos de esclarecimento ou
               impugnação (Art. 164) e entrega links diretos do edital e anexos.
             </p>
             <ul className="space-y-2 text-xs text-ink-secondary">

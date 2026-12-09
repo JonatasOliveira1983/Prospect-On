@@ -733,6 +733,83 @@ async def search_pncp_cloud(
     preferred_count = 0
     fallback_count = 0
 
+    async def _fetch_portal_compras_publicas(
+        client: httpx.AsyncClient, scope_uf: str
+    ) -> List[Dict[str, Any]]:
+        """Consulta a API pública do Portal de Compras Públicas como fonte complementar ao PNCP."""
+        pcp_results: List[Dict[str, Any]] = []
+        base_pcp_url = "https://compras.api.portaldecompraspublicas.com.br/v2/licitacao/processos"
+        max_pages = 3 if scope_uf != "BRASIL" else 2
+        for pg in range(1, max_pages + 1):
+            params: Dict[str, Any] = {"pagina": pg}
+            if search_term:
+                params["objeto"] = search_term
+            if effective_open_only:
+                params["situacao"] = "1"
+            try:
+                resp = await client.get(base_pcp_url, params=params, timeout=8.0)
+                if resp.status_code != 200:
+                    break
+                data = resp.json() or {}
+                raw_list = data.get("result") or []
+                if not raw_list:
+                    break
+                for it in raw_list:
+                    uc = it.get("unidadeCompradora") or {}
+                    it_uf = str(uc.get("uf") or "").strip().upper()
+                    if scope_uf != "BRASIL" and it_uf != scope_uf:
+                        continue
+                    municipio = str(uc.get("cidade") or "")
+                    desc = str(it.get("resumo") or it.get("identificacao") or "")
+                    pub_raw = it.get("dataHoraPublicacao") or ""
+                    close_raw = (
+                        it.get("dataHoraInicioLances")
+                        or it.get("dataHoraFinalPropostas")
+                        or it.get("dataHoraInicioPropostas")
+                        or ""
+                    )
+                    rel_score = _passes_filters(desc, municipio, pub_raw, close_raw, 0.0)
+                    if rel_score is None:
+                        continue
+                    cod_lic = it.get("codigoLicitacao") or ""
+                    url_ref = str(it.get("urlReferencia") or "")
+                    link_pcp = (
+                        f"https://www.portaldecompraspublicas.com.br/processos{url_ref}"
+                        if url_ref.startswith("/")
+                        else url_ref
+                    )
+                    tipo = it.get("tipoLicitacao") or {}
+                    st_desc = ((it.get("status") or {}).get("descricao") or "Publicado").strip()
+                    pcp_results.append(
+                        {
+                            "_rel_score": rel_score,
+                            "pncp_id": f"PCP-{cod_lic}",
+                            "cnpj": "",
+                            "ano": "",
+                            "seq": str(cod_lic),
+                            "orgao": it.get("razaoSocial") or uc.get("nomeUnidadeCompradora") or "Órgão Público",
+                            "unidade": it.get("nomeUnidade") or uc.get("nomeUnidadeCompradora") or "",
+                            "uf": it_uf or ("" if scope_uf == "BRASIL" else scope_uf),
+                            "city": municipio,
+                            "objeto": desc,
+                            "modality": tipo.get("modalidadeLicitacao") or tipo.get("tipoLicitacao") or "Licitação Eletrônica",
+                            "edital_number": it.get("numero") or str(cod_lic),
+                            "process_number": it.get("identificacao") or "",
+                            "estimated_value": 0.0,
+                            "publish_date": _format_br_datetime(pub_raw),
+                            "session_date": _format_br_datetime(close_raw),
+                            "situacao": f"{st_desc} · Portal de Compras Públicas",
+                            "link_sistema_origem": link_pcp,
+                            "source_portal": "Portal de Compras Públicas",
+                        }
+                    )
+                if not data.get("nextPage"):
+                    break
+            except Exception as exc:
+                logger.warning(f"Portal de Compras Públicas API fallback ({scope_uf} p.{pg}): {exc}")
+                break
+        return pcp_results
+
     async with httpx.AsyncClient(follow_redirects=True) as client:
         if prefer_uf_clean and fallback_national:
             pref_items, pref_total = await _fetch_and_filter_scope(client, prefer_uf_clean)
@@ -757,7 +834,25 @@ async def search_pncp_cloud(
                 fallback_count = max(0, min(len(normalized_raw), target_limit) - preferred_count)
         else:
             effective_scope = prefer_uf_clean or uf_clean
-            normalized_raw, total_registros = await _fetch_and_filter_scope(client, effective_scope)
+            pcp_scope_task = _fetch_portal_compras_publicas(client, effective_scope)
+            pncp_task = _fetch_and_filter_scope(client, effective_scope)
+            (normalized_raw, total_registros), pcp_items = await asyncio.gather(pncp_task, pcp_scope_task)
+            if pcp_items:
+                seen_ids = {x["pncp_id"] for x in normalized_raw}
+                seen_fp = {
+                    _opportunity_dedup_key(x.get("cnpj", ""), x.get("orgao", ""), x.get("objeto", ""), x.get("session_date", ""))
+                    for x in normalized_raw
+                }
+                added_pcp = 0
+                for pi in pcp_items:
+                    pfp = _opportunity_dedup_key(pi.get("cnpj", ""), pi.get("orgao", ""), pi.get("objeto", ""), pi.get("session_date", ""))
+                    if pi["pncp_id"] not in seen_ids and (not pfp or pfp not in seen_fp):
+                        normalized_raw.append(pi)
+                        seen_ids.add(pi["pncp_id"])
+                        if pfp:
+                            seen_fp.add(pfp)
+                        added_pcp += 1
+                total_registros += added_pcp
 
         if normalized_raw and (search_term or "").strip():
             pref_id_set = (
