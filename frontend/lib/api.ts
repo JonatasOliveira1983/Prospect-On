@@ -520,7 +520,11 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Base Legal Verificada (Planalto + ctresb/leis) & Reforma Tributária (LC 214/2025)
+  // Base Legal Verificada (Planalto + ctresb/leis) & Reforma Tributária (LC 214/2025) & Panorama Nacional
+  biddingNationalHeatmap: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/bidding/national-heatmap${force ? '?force=true' : ''}`, { cache: 'no-store' }),
+  biddingRadarSources: () =>
+    fetch(`${BACKEND}/api/bidding/radar-sources`, { cache: 'no-store' }),
   getLegalNorms: () =>
     fetch(`${BACKEND}/api/legal/norms`, { cache: 'no-store' }),
   searchLegalArticles: (q: string = '', norm: string = '', limit: number = 12) => {

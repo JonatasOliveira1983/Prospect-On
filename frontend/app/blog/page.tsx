@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Search } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import { ReformaMcpSpotlightBanner } from "../../components/DashboardBanners";
+import MonitoredEcosystemBanner from "../../components/MonitoredEcosystemBanner";
 import {
   BlogHorizontalBanner,
   BlogVerticalBanner,
@@ -266,8 +267,8 @@ export default function BlogIndexPage() {
           </aside>
         </div>
 
-        {/* Banner Horizontal no Rodapé */}
-        <BlogHorizontalBanner />
+        {/* Vitrine Vetorial de Abrangência Nacional no Rodapé */}
+        <MonitoredEcosystemBanner />
       </main>
     </div>
   );

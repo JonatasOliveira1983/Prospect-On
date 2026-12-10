@@ -3195,6 +3195,12 @@ async def get_bidding_radar_sources_endpoint():
     return {"total": len(sources), "sources": sources}
 
 
+@app.get("/api/bidding/national-heatmap")
+async def get_bidding_national_heatmap_endpoint(force: bool = False):
+    from src.services.multi_portal_radar import fetch_national_pncp_heatmap
+    return await fetch_national_pncp_heatmap(force=force)
+
+
 @app.get("/api/legal/norms")
 async def get_legal_norms_endpoint():
     from src.services.legal_knowledge_service import list_norms

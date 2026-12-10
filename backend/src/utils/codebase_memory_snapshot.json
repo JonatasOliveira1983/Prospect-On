@@ -1,185 +1,542 @@
 {
-  "generated_at": "2026-12-10T20:54:08.314259+00:00",
-  "source": "Codebase Memory Graph · Prospect-On v8",
+  "generated_at": "2026-12-10T22:57:22.504779+00:00",
+  "source": "AST Auto-Discovery · Codebase Memory Graph (Prospect-On v8)",
   "totals": {
-    "nodes": 12,
-    "edges": 15,
-    "api_routes": 135,
-    "frontend_files": 86,
-    "backend_files": 18,
+    "nodes": 39,
+    "edges": 78,
+    "api_routes": 143,
+    "frontend_files": 88,
+    "backend_files": 48,
     "rust_files": 3,
-    "total_lines": 37679
+    "total_lines": 52687
   },
   "nodes": [
     {
-      "id": "fe-painel",
-      "label": "Centro de Comando (/painel)",
+      "id": "fe-command",
+      "label": "Centro de Comando & Radar UI",
       "layer": "frontend",
       "path": "frontend/app/(system)/painel/page.tsx",
-      "summary": "Painel executivo com Oráculo PNCP, KPIs financeiros, Mapa IBGE oficial animado, Donut Kanban e Esquadrão de Agentes.",
+      "summary": "Painel Executivo, Mapa IBGE 27 UFs Ao Vivo, Captação Multi-Portais, Kanban e Cofre Laura.",
       "symbols": [
-        "PainelDesktopPage",
-        "BrazilRadarMap",
-        "KanbanDonutChart",
-        "swrCache"
+        "painel",
+        "captacao-oportunidades",
+        "boletins",
+        "mercado"
       ],
-      "files": 59,
-      "lines": 17543
+      "files": 88,
+      "lines": 28618
     },
     {
-      "id": "fe-workspace",
-      "label": "Captação & Kanban Workspace",
+      "id": "fe-legal-tax",
+      "label": "Dr. Li, Vade Mecum & Stop-Loss UI",
       "layer": "frontend",
-      "path": "frontend/components/CloudBiddingWorkspace.tsx",
-      "summary": "Busca PNCP + Portal de Compras, Planilha/Kanban, Empresas Participantes, Cofre Laura e Dossiê A4.",
+      "path": "frontend/app/(system)/dr-li/page.tsx",
+      "summary": "Vade Mecum (944 arts.), Gerador de Reequilíbrio Art. 124 e Calculadora CBS/IBS Stop-Loss.",
       "symbols": [
-        "CloudBiddingWorkspace",
-        "OracleChatBar",
-        "CloudDossierA4Modal",
-        "EditalToolsModal"
+        "dr-li",
+        "sala-disputa"
       ],
-      "files": 27,
-      "lines": 9539
+      "files": 88,
+      "lines": 28618
     },
     {
-      "id": "fe-admin",
-      "label": "Painel Master Admin (/admin)",
+      "id": "fe-admin-public",
+      "label": "Admin, Landing & Blog (11 rotas)",
       "layer": "frontend",
       "path": "frontend/app/(system)/admin/page.tsx",
-      "summary": "Gestão de usuários, vouchers, funil Resend, telemetria de infra e grafo de memória arquitetural.",
+      "summary": "Painel Master Admin, Grafo Auto-Descoberto, Vouchers, Landing Page e Blog Editorial.",
       "symbols": [
-        "AdminControlPanelPage",
-        "InfraCapacityPanel",
-        "AdminMemoryGraphPanel"
+        "admin",
+        "minha-conta",
+        "planos",
+        "blog"
       ],
-      "files": 3,
-      "lines": 2400
+      "files": 88,
+      "lines": 28618
     },
     {
       "id": "rust-gw",
-      "label": "Rust Axum Gateway",
+      "label": "Rust Axum Gateway (3 arq.)",
       "layer": "gateway",
       "path": "backend-rust/src/main.rs",
-      "summary": "Gateway de alta performance em Rust (Axum) para proxy, LGPD, auth e cache em RAM (pronto para Docker/Render).",
+      "summary": "Gateway nativo em Rust (Axum/Tokio) para proxy, LGPD, rate-limit e cache.",
       "symbols": [
-        "main",
-        "lgpd_export",
-        "lgpd_delete",
-        "proxy_handler"
+        "health_handler",
+        "login_handler",
+        "register_handler",
+        "resolve_authenticated_user_id",
+        "lgpd_export_handler",
+        "lgpd_delete_handler",
+        "proxy_to_python",
+        "main"
       ],
       "files": 3,
-      "lines": 784
+      "lines": 787
     },
     {
       "id": "be-api",
-      "label": "FastAPI Core (135 rotas)",
+      "label": "FastAPI Core (143 rotas)",
       "layer": "api",
       "path": "backend/api.py",
-      "summary": "API principal FastAPI com cache TTL em RAM, SSE streaming do Oráculo e endpoints de licitações, cofre e admin.",
+      "summary": "Orquestrador HTTP/SSE com cache TTL em RAM, endpoints de licitação, base legal, reforma tributária e admin.",
       "symbols": [
-        "get_admin_overview_endpoint",
-        "bidding_chat_stream",
-        "bidding_dossier",
-        "lgpd_export"
+        "GET /api/legal/norms",
+        "GET /api/legal/search",
+        "GET /api/legal/article/{norm_id}/{article_num}",
+        "GET /api/tax/rtc/reference",
+        "POST /api/tax/rtc/simulate",
+        "POST /api/dr-li/reequilibrio"
       ],
       "files": 1,
-      "lines": 3150
+      "lines": 3380
     },
     {
-      "id": "ag-argos",
-      "label": "Agente Argos · Radar PNCP",
+      "id": "mod-legal_knowledge_service",
+      "label": "Base Legal & Vade Mecum",
       "layer": "agents",
-      "path": "backend/src/services/pncp_service.py",
-      "summary": "Motor de busca multi-portal (PNCP + Portal de Compras Públicas) com filtros de precisão e deduplicação.",
+      "path": "backend/src/services/legal_knowledge_service.py",
+      "summary": "Base Legal Curada e Verificada (Planalto Oficial + ctresb/leis em Markdown). Indexa por artigo a Lei nº 14.133/2021, LC nº 123/2006, LC nº 214/2025 e Lei nº 12.846/2013,",
       "symbols": [
-        "search_pncp",
-        "fetch_portal_compras",
-        "deduplicate_opportunities"
-      ],
-      "files": 0,
-      "lines": 0
-    },
-    {
-      "id": "ag-drli",
-      "label": "Agente Dr. Li · Edital & Jurídico",
-      "layer": "agents",
-      "path": "backend/src/services/cloud_bidding_service.py",
-      "summary": "Leitura balanceada multi-PDF (Edital + TR), detecção blindada de Art. 24 sigiloso, Dossiê A4 e petições.",
-      "symbols": [
-        "generate_dossier",
-        "_build_balanced_dossier_context",
-        "_extract_cover_price_and_date",
-        "ask_edital"
+        "sync_curated_corpus",
+        "list_norms",
+        "get_article",
+        "search_articles",
+        "get_relevant_legal_context"
       ],
       "files": 1,
-      "lines": 1600
+      "lines": 316
     },
     {
-      "id": "ag-laura",
-      "label": "Agente Laura · Cofre & Certidões",
+      "id": "mod-multi_portal_radar",
+      "label": "Radar Nacional Multi-Portais",
       "layer": "agents",
-      "path": "backend/src/utils/database.py",
-      "summary": "Auditoria multi-empresa (CNAE, atestados, validade de CND/FGTS/CNDT) ativada quando há empresa vinculada.",
+      "path": "backend/src/services/multi_portal_radar.py",
+      "summary": "Radar Nacional Multi-Portais — Onda 1 + Onda 2 (Prospect-On). Fontes públicas oficiais integradas e rotuladas:",
       "symbols": [
-        "get_user_companies",
-        "get_user_documents",
-        "audit_company_compliance"
+        "detect_origin_portal_badge",
+        "get_radar_sources_catalog",
+        "fetch_national_pncp_heatmap",
+        "fetch_multi_portal_opportunities"
       ],
-      "files": 17,
-      "lines": 6663
+      "files": 1,
+      "lines": 436
     },
     {
-      "id": "ag-atlas",
+      "id": "mod-rtc_tax_service",
+      "label": "Calculadora Reforma Trib. (LC 214)",
+      "layer": "agents",
+      "path": "backend/src/services/rtc_tax_service.py",
+      "summary": "Motor da Calculadora da Reforma Tributária do Consumo (LC nº 214/2025 — CBS, IBS e Imposto Seletivo). Baseado nas regras oficiais de transição 2026-2033 e classificações tributárias (CST / cClassTrib)",
+      "symbols": [
+        "get_rtc_reference_catalog",
+        "simulate_rtc_bidding"
+      ],
+      "files": 1,
+      "lines": 335
+    },
+    {
+      "id": "mod-agentic_bidding_chat",
+      "label": "Agentic Bidding Chat",
+      "layer": "agents",
+      "path": "backend/src/engine/agentic_bidding_chat.py",
+      "summary": "Oráculo PNCP Agêntico (Streaming SSE + OpenViking + Laya + Cofre Multi-Empresa + MCP) ======================================================================================",
+      "symbols": [
+        "enrich_search_items_with_triage",
+        "stream_agentic_bidding_chat"
+      ],
+      "files": 1,
+      "lines": 1106
+    },
+    {
+      "id": "mod-asaas_service",
+      "label": "Billing Asaas",
+      "layer": "agents",
+      "path": "backend/src/engine/asaas_service.py",
+      "summary": "Serviço de Integração Asaas v3 (Checkout, Assinaturas Recorrentes, Pix QR Code e Webhook) Planos oficiais Prospect-On (Cenário A):",
+      "symbols": [
+        "get_plans_catalog",
+        "create_asaas_subscription_checkout",
+        "get_asaas_payment_status"
+      ],
+      "files": 1,
+      "lines": 216
+    },
+    {
+      "id": "mod-base_forte_dossie_engine",
+      "label": "Base Forte Dossie Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/base_forte_dossie_engine.py",
+      "summary": "ProspectOne — Dossiê Executivo de Habilitação & Inteligência Competitiva: BASE FORTE Gera o Documento Oficial A4 de Qualificação Jurídica, Financeira e Operacional da Empresa.",
+      "symbols": [
+        "generate_base_forte_dossie_pdf"
+      ],
+      "files": 1,
+      "lines": 274
+    },
+    {
+      "id": "mod-bid_strategy_engine",
+      "label": "Motor Stop-Loss & Lances",
+      "layer": "agents",
+      "path": "backend/src/engine/bid_strategy_engine.py",
+      "summary": "Bid Strategy Engine (Onda 3) — Motor de Regras para Assistente e Robô de Lances. Garante proteção de Stop-Loss baseada na margem mínima configurada pelo usuário.",
+      "symbols": [
+        "calculate_bid_plan"
+      ],
+      "files": 1,
+      "lines": 65
+    },
+    {
+      "id": "mod-bidding_documents_engine",
+      "label": "Bidding Documents Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/bidding_documents_engine.py",
+      "summary": "ProspectOne — Official Bidding Documents & Pregoeiro Annexes Engine (Multi-Domain) ==================================================================================",
+      "symbols": [
+        "is_telecom_domain",
+        "sanitize_telecom_text",
+        "get_official_bidding_packet",
+        "audit_and_enforce_domain_isolation"
+      ],
+      "files": 1,
+      "lines": 457
+    },
+    {
+      "id": "mod-bidding_live_monitor",
+      "label": "Bidding Live Monitor",
+      "layer": "agents",
+      "path": "backend/src/engine/bidding_live_monitor.py",
+      "summary": "Bidding Live Monitor (Onda 3) — Monitoramento leve de sessões e alertas de chat do pregão. Compatível com Render Free (sem Playwright em produção); recebe eventos públicos ou via Conector Chrome.",
+      "symbols": [
+        "start_monitor_session",
+        "push_monitor_event",
+        "get_monitor_state"
+      ],
+      "files": 1,
+      "lines": 81
+    },
+    {
+      "id": "mod-cloud_bidding_service",
+      "label": "Motor PNCP + Dr. Li + Dossiê",
+      "layer": "agents",
+      "path": "backend/src/engine/cloud_bidding_service.py",
+      "summary": "Cloud Bidding Service — Busca em Tempo Real no PNCP (Brasil Todo) + Links Oficiais + Extração em Memória (Obscura Cloud) + Auditoria Laya + Dossiê Hermes.",
+      "symbols": [
+        "fetch_pncp_attachments",
+        "search_pncp_cloud",
+        "run_laya_niche_audit",
+        "generate_cloud_dossier",
+        "ask_edital_in_memory",
+        "parse_and_execute_bidding_chat"
+      ],
+      "files": 1,
+      "lines": 2560
+    },
+    {
+      "id": "mod-condo_enricher",
+      "label": "Condo Enricher",
+      "layer": "agents",
+      "path": "backend/src/engine/condo_enricher.py",
+      "summary": "CondoEnricher — Serviço de Enriquecimento Cadastral, Idade Predial (Ciclo de 5 Anos) e Fachadas.",
+      "symbols": [
+        "CondoEnricherService"
+      ],
+      "files": 1,
+      "lines": 385
+    },
+    {
+      "id": "mod-edital_pdf_engine",
+      "label": "Edital Pdf Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/edital_pdf_engine.py",
+      "summary": "ProspectOne — Official Edital & Pregoeiro Complete Dossier Generator =====================================================================",
+      "symbols": [
+        "EditalPregoeiroPDF",
+        "generate_full_edital_pdf"
+      ],
+      "files": 1,
+      "lines": 393
+    },
+    {
+      "id": "mod-email_funnel_service",
+      "label": "Funil Resend E-mails",
+      "layer": "agents",
+      "path": "backend/src/engine/email_funnel_service.py",
+      "summary": "Serviço de Funil de E-mails Transacionais e Nutrição via Resend (prospect-on.com). Pipeline oficial em 5 etapas (D0, D+1, D+3, D+5, D+7) sem emojis, com HTML responsivo.",
+      "symbols": [
+        "get_funnel_steps",
+        "render_funnel_html",
+        "send_funnel_email"
+      ],
+      "files": 1,
+      "lines": 238
+    },
+    {
+      "id": "mod-laya_auditor",
+      "label": "Laya Auditor",
+      "layer": "agents",
+      "path": "backend/src/engine/laya_auditor.py",
+      "summary": "ProspectOne — Laya Sovereign Auditor Engine (NandhaKishorM/laya System 1 Decision Engine) ==========================================================================================",
+      "symbols": [
+        "LayaAuditorEngine"
+      ],
+      "files": 1,
+      "lines": 370
+    },
+    {
+      "id": "mod-laya_router",
+      "label": "Laya Router",
+      "layer": "agents",
+      "path": "backend/src/engine/laya_router.py",
+      "summary": "ProspectOne — Laya Intent Router Service (System 1: Classificação de Intenção em CPU) ====================================================================================",
+      "symbols": [
+        "LayaIntentRouter"
+      ],
+      "files": 1,
+      "lines": 105
+    },
+    {
+      "id": "mod-legal_petitions_engine",
+      "label": "Legal Petitions Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/legal_petitions_engine.py",
+      "summary": "Hermes Jurídico (equivalente Dr. Licita) — Geração de Petições Administrativas para Licitações Públicas (Lei nº 14.133/2021) baseadas nos dados oficiais do edital.",
+      "symbols": [
+        "generate_legal_petition"
+      ],
+      "files": 1,
+      "lines": 139
+    },
+    {
+      "id": "mod-manual_tatico_pintura_engine",
+      "label": "Manual Tatico Pintura Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/manual_tatico_pintura_engine.py",
+      "summary": "ProspectOne — Manual Tático Executivo de Pintura Predial (9 Páginas A4) Compêndio de Armas Estratégicas, Teses Jurídicas e Minutas Práticas para Licitações de Pintura.",
+      "symbols": [
+        "generate_manual_tatico_pintura_pdf"
+      ],
+      "files": 1,
+      "lines": 1018
+    },
+    {
+      "id": "mod-market_intelligence_service",
       "label": "Agente Atlas · Preços & Sigiloso",
       "layer": "agents",
-      "path": "backend/src/services/market_intelligence_service.py",
-      "summary": "Pesquisa automática de contratos reais do órgão + benchmark PNCP para editais com Orçamento Sigiloso (Art. 24).",
+      "path": "backend/src/engine/market_intelligence_service.py",
+      "summary": "Market Intelligence Service (Onda 2 — Atlas) — Predição de Preços, Análise de Concorrentes, Contratos/Atas a Vencer e Consulta CATMAT/CATSER usando a API rápida do PNCP (/api/search/)",
       "symbols": [
-        "fetch_sigiloso_market_benchmark",
-        "query_org_contract_history"
+        "compute_price_statistics",
+        "compute_price_benchmark",
+        "compute_sigiloso_market_intelligence",
+        "analyze_competitors_and_contracts",
+        "search_catmat_catser"
       ],
       "files": 1,
-      "lines": 450
+      "lines": 490
+    },
+    {
+      "id": "mod-obscura_client",
+      "label": "Obscura Client",
+      "layer": "agents",
+      "path": "backend/src/engine/obscura_client.py",
+      "summary": "Obscura Client — Motor Oficial de Automação, Scraping Stealth e CDP em Rust.",
+      "symbols": [
+        "ObscuraClient"
+      ],
+      "files": 1,
+      "lines": 137
+    },
+    {
+      "id": "mod-openviking_engine",
+      "label": "OpenViking Context Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/openviking_engine.py",
+      "summary": "OpenViking Context Engine — Virtual Hierarchical Context Database & Memory Framework for ProspectOne. Inspired by ByteDance Volcengine OpenViking filesystem paradigm (viking://).",
+      "symbols": [
+        "OpenVikingEngine"
+      ],
+      "files": 1,
+      "lines": 309
+    },
+    {
+      "id": "mod-opportunity_pdf_engine",
+      "label": "Opportunity Pdf Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/opportunity_pdf_engine.py",
+      "summary": "ProspectOne — Opportunity PDF Engine (Formato Executivo A4 / Norma ABNT / SHA-256) Gera o Dossiê Técnico de Oportunidade e Inteligência Competitiva em exatamente 9 páginas A4.",
+      "symbols": [
+        "generate_opportunity_a4_pdf"
+      ],
+      "files": 1,
+      "lines": 1441
+    },
+    {
+      "id": "mod-pdf_engine",
+      "label": "Pdf Engine",
+      "layer": "agents",
+      "path": "backend/src/engine/pdf_engine.py",
+      "summary": "ProspectOne — Executive & Technical Dossier PDF Engine ======================================================",
+      "symbols": [
+        "ProspectOneDossierPDF",
+        "generate_condo_executive_dossier_pdf"
+      ],
+      "files": 1,
+      "lines": 314
+    },
+    {
+      "id": "mod-pricing",
+      "label": "Pricing",
+      "layer": "agents",
+      "path": "backend/src/engine/pricing.py",
+      "summary": "Módulo auto-descoberto em backend/src/engine/pricing.py (63 linhas).",
+      "symbols": [
+        "PricingEngine"
+      ],
+      "files": 1,
+      "lines": 63
+    },
+    {
+      "id": "mod-rag_service",
+      "label": "Rag Service",
+      "layer": "agents",
+      "path": "backend/src/engine/rag_service.py",
+      "summary": "ProspectOne — RAG Service Local (Retrieval-Augmented Generation & Fine-Tuning de Engenharia) =============================================================================================",
+      "symbols": [
+        "normalize_text",
+        "tokenize",
+        "RAGChunk",
+        "RAGService"
+      ],
+      "files": 1,
+      "lines": 201
+    },
+    {
+      "id": "mod-real_demands_collector",
+      "label": "Real Demands Collector",
+      "layer": "agents",
+      "path": "backend/src/engine/real_demands_collector.py",
+      "summary": "RealDemandsCollector — Coletor Oficial de Obras e Licitações Reais via Obscura.",
+      "symbols": [
+        "RealDemandsCollector"
+      ],
+      "files": 1,
+      "lines": 397
+    },
+    {
+      "id": "mod-roi",
+      "label": "Roi",
+      "layer": "agents",
+      "path": "backend/src/engine/roi.py",
+      "summary": "Módulo auto-descoberto em backend/src/engine/roi.py (41 linhas).",
+      "symbols": [
+        "ROIEngine"
+      ],
+      "files": 1,
+      "lines": 41
+    },
+    {
+      "id": "mod-scoring",
+      "label": "Scoring",
+      "layer": "agents",
+      "path": "backend/src/engine/scoring.py",
+      "summary": "Módulo auto-descoberto em backend/src/engine/scoring.py (67 linhas).",
+      "symbols": [
+        "LeadScorer"
+      ],
+      "files": 1,
+      "lines": 67
+    },
+    {
+      "id": "mod-smart_enrichment",
+      "label": "Smart Enrichment",
+      "layer": "agents",
+      "path": "backend/src/engine/smart_enrichment.py",
+      "summary": "Módulo auto-descoberto em backend/src/engine/smart_enrichment.py (420 linhas).",
+      "symbols": [
+        "SmartEnrichment"
+      ],
+      "files": 1,
+      "lines": 420
+    },
+    {
+      "id": "mod-viking_rag",
+      "label": "Viking RAG Vetorial",
+      "layer": "agents",
+      "path": "backend/src/engine/viking_rag.py",
+      "summary": "Viking RAG — Retrieval-Augmented Generation for Condominium Facade Contracts & Engineering Norms. Combines hierarchical filesystem traversal (viking://) with hybrid semantic matching.",
+      "symbols": [
+        "VikingRAGService",
+        "json_or_str"
+      ],
+      "files": 1,
+      "lines": 145
+    },
+    {
+      "id": "mod-viking_mcp_server",
+      "label": "Servidor MCP (Hermes / Tools)",
+      "layer": "agents",
+      "path": "backend/src/mcp/viking_mcp_server.py",
+      "summary": "ProspectOne — Model Context Protocol (MCP) Standard Server ===========================================================",
+      "symbols": [
+        "VikingMCPServer"
+      ],
+      "files": 1,
+      "lines": 529
     },
     {
       "id": "db-turso",
-      "label": "Turso Cloud (LibSQL Pipeline)",
+      "label": "Turso Cloud (LibSQL Keep-Alive)",
       "layer": "database",
       "path": "backend/src/utils/turso_client.py",
-      "summary": "Banco principal em nuvem com pool HTTP Keep-Alive compartilhado e execute_batch em 1 único round-trip.",
+      "summary": "Persistência em nuvem com pool HTTP Keep-Alive compartilhado e execute_batch em 1 round-trip.",
       "symbols": [
         "TursoConnection",
         "execute_batch",
-        "TursoRow",
-        "_get_shared_http_client"
+        "Database"
       ],
-      "files": 2,
-      "lines": 3700
+      "files": 17,
+      "lines": 6854
     },
     {
-      "id": "ext-pncp",
-      "label": "Portais Oficiais (PNCP / IBGE / Compras)",
+      "id": "ext-gov-portals",
+      "label": "Portais Oficiais (PNCP / Compras.gov / DOU / QD)",
       "layer": "external",
-      "path": "https://pncp.gov.br",
-      "summary": "APIs públicas oficiais para editais, PDFs originais, contratos históricos e malha geográfica IBGE.",
+      "path": "https://dadosabertos.compras.gov.br",
+      "summary": "Domínios detectados automaticamente no código: dadosabertos.compras.gov.br, in.gov.br, pncp.gov.br, portaldecompraspublicas.com.br, queridodiario.ok.org.br.",
       "symbols": [
+        "dadosabertos.compras.gov.br",
+        "in.gov.br",
         "pncp.gov.br",
         "portaldecompraspublicas.com.br",
-        "servicodados.ibge.gov.br"
+        "queridodiario.ok.org.br"
       ],
       "files": 0,
       "lines": 0
     },
     {
-      "id": "ext-ai",
-      "label": "DeepSeek / Resend / Asaas",
+      "id": "ext-legal-ibge",
+      "label": "Base Legal & Geografia (Planalto / ctresb / IBGE)",
       "layer": "external",
-      "path": "https://api.deepseek.com",
-      "summary": "Provedores de raciocínio jurídico (DeepSeek), disparo transacional de e-mails (Resend) e cobrança (Asaas).",
+      "path": "https://planalto.gov.br",
+      "summary": "Domínios detectados automaticamente no código: planalto.gov.br, raw.githubusercontent.com.",
       "symbols": [
-        "DeepSeek-Chat",
-        "Resend-Email",
-        "Asaas-Billing"
+        "planalto.gov.br",
+        "raw.githubusercontent.com"
+      ],
+      "files": 0,
+      "lines": 0
+    },
+    {
+      "id": "ext-ai-saas",
+      "label": "IA, E-mail & Billing (DeepSeek / Resend / Asaas)",
+      "layer": "external",
+      "path": "https://api.asaas.com",
+      "summary": "Domínios detectados automaticamente no código: api.asaas.com, api.deepseek.com, api.resend.com, asaas.com.",
+      "symbols": [
+        "api.asaas.com",
+        "api.deepseek.com",
+        "api.resend.com",
+        "asaas.com"
       ],
       "files": 0,
       "lines": 0
@@ -187,276 +544,654 @@
   ],
   "edges": [
     {
-      "from": "fe-painel",
-      "to": "be-api",
-      "type": "HTTP_CALLS",
-      "label": "Painel KPIs + SWR"
+      "from": "be-api",
+      "to": "db-turso",
+      "type": "READS_WRITES",
+      "label": "Batch SQL"
     },
     {
-      "from": "fe-workspace",
-      "to": "be-api",
-      "type": "HTTP_CALLS",
-      "label": "SSE Oráculo + Dossiê A4"
+      "from": "be-api",
+      "to": "mod-agentic_bidding_chat",
+      "type": "CALLS",
+      "label": "agentic_bidding_chat"
     },
     {
-      "from": "fe-admin",
-      "to": "be-api",
-      "type": "HTTP_CALLS",
-      "label": "Admin Overview + Memória"
+      "from": "be-api",
+      "to": "mod-asaas_service",
+      "type": "CALLS",
+      "label": "asaas_service"
     },
     {
-      "from": "fe-painel",
+      "from": "be-api",
+      "to": "mod-base_forte_dossie_engine",
+      "type": "CALLS",
+      "label": "base_forte_dossie_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-bid_strategy_engine",
+      "type": "CALLS",
+      "label": "bid_strategy_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-bidding_documents_engine",
+      "type": "CALLS",
+      "label": "bidding_documents_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-bidding_live_monitor",
+      "type": "CALLS",
+      "label": "bidding_live_monitor"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-condo_enricher",
+      "type": "CALLS",
+      "label": "condo_enricher"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-edital_pdf_engine",
+      "type": "CALLS",
+      "label": "edital_pdf_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-email_funnel_service",
+      "type": "CALLS",
+      "label": "email_funnel_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-laya_auditor",
+      "type": "CALLS",
+      "label": "laya_auditor"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-laya_router",
+      "type": "CALLS",
+      "label": "laya_router"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-legal_knowledge_service",
+      "type": "CALLS",
+      "label": "legal_knowledge_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-legal_petitions_engine",
+      "type": "CALLS",
+      "label": "legal_petitions_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-manual_tatico_pintura_engine",
+      "type": "CALLS",
+      "label": "manual_tatico_pintura_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-market_intelligence_service",
+      "type": "CALLS",
+      "label": "market_intelligence_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-multi_portal_radar",
+      "type": "CALLS",
+      "label": "multi_portal_radar"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-obscura_client",
+      "type": "CALLS",
+      "label": "obscura_client"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-openviking_engine",
+      "type": "CALLS",
+      "label": "openviking_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-opportunity_pdf_engine",
+      "type": "CALLS",
+      "label": "opportunity_pdf_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-pdf_engine",
+      "type": "CALLS",
+      "label": "pdf_engine"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-rag_service",
+      "type": "CALLS",
+      "label": "rag_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-real_demands_collector",
+      "type": "CALLS",
+      "label": "real_demands_collector"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-rtc_tax_service",
+      "type": "CALLS",
+      "label": "rtc_tax_service"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-smart_enrichment",
+      "type": "CALLS",
+      "label": "smart_enrichment"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-viking_mcp_server",
+      "type": "CALLS",
+      "label": "viking_mcp_server"
+    },
+    {
+      "from": "be-api",
+      "to": "mod-viking_rag",
+      "type": "CALLS",
+      "label": "viking_rag"
+    },
+    {
+      "from": "fe-admin-public",
+      "to": "be-api",
+      "type": "HTTP_CALLS",
+      "label": "REST / SSE + SWR"
+    },
+    {
+      "from": "fe-admin-public",
       "to": "rust-gw",
       "type": "HTTP_CALLS",
-      "label": "Gateway Proxy (Docker)"
+      "label": "Gateway Proxy"
+    },
+    {
+      "from": "fe-command",
+      "to": "be-api",
+      "type": "HTTP_CALLS",
+      "label": "REST / SSE + SWR"
+    },
+    {
+      "from": "fe-command",
+      "to": "rust-gw",
+      "type": "HTTP_CALLS",
+      "label": "Gateway Proxy"
+    },
+    {
+      "from": "fe-legal-tax",
+      "to": "be-api",
+      "type": "HTTP_CALLS",
+      "label": "REST / SSE + SWR"
+    },
+    {
+      "from": "fe-legal-tax",
+      "to": "rust-gw",
+      "type": "HTTP_CALLS",
+      "label": "Gateway Proxy"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-bid_strategy_engine",
+      "type": "CALLS",
+      "label": "bid_strategy_engine"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-laya_router",
+      "type": "CALLS",
+      "label": "laya_router"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-openviking_engine",
+      "type": "CALLS",
+      "label": "openviking_engine"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-viking_rag",
+      "type": "CALLS",
+      "label": "viking_rag"
+    },
+    {
+      "from": "mod-asaas_service",
+      "to": "ext-ai-saas",
+      "type": "HTTP_CALLS",
+      "label": "api.asaas.com"
+    },
+    {
+      "from": "mod-asaas_service",
+      "to": "ext-ai-saas",
+      "type": "HTTP_CALLS",
+      "label": "asaas.com"
+    },
+    {
+      "from": "mod-cloud_bidding_service",
+      "to": "ext-ai-saas",
+      "type": "HTTP_CALLS",
+      "label": "api.deepseek.com"
+    },
+    {
+      "from": "mod-cloud_bidding_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "pncp.gov.br"
+    },
+    {
+      "from": "mod-cloud_bidding_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "portaldecompraspublicas.com.br"
+    },
+    {
+      "from": "mod-cloud_bidding_service",
+      "to": "mod-market_intelligence_service",
+      "type": "CALLS",
+      "label": "market_intelligence_service"
+    },
+    {
+      "from": "mod-cloud_bidding_service",
+      "to": "mod-multi_portal_radar",
+      "type": "CALLS",
+      "label": "multi_portal_radar"
+    },
+    {
+      "from": "mod-condo_enricher",
+      "to": "db-turso",
+      "type": "READS_WRITES",
+      "label": "SQL"
+    },
+    {
+      "from": "mod-edital_pdf_engine",
+      "to": "mod-bidding_documents_engine",
+      "type": "CALLS",
+      "label": "bidding_documents_engine"
+    },
+    {
+      "from": "mod-email_funnel_service",
+      "to": "ext-ai-saas",
+      "type": "HTTP_CALLS",
+      "label": "api.resend.com"
+    },
+    {
+      "from": "mod-legal_knowledge_service",
+      "to": "ext-legal-ibge",
+      "type": "HTTP_CALLS",
+      "label": "planalto.gov.br"
+    },
+    {
+      "from": "mod-legal_knowledge_service",
+      "to": "ext-legal-ibge",
+      "type": "HTTP_CALLS",
+      "label": "raw.githubusercontent.com"
+    },
+    {
+      "from": "mod-legal_petitions_engine",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "mod-market_intelligence_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "dadosabertos.compras.gov.br"
+    },
+    {
+      "from": "mod-market_intelligence_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "pncp.gov.br"
+    },
+    {
+      "from": "mod-market_intelligence_service",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "mod-multi_portal_radar",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "dadosabertos.compras.gov.br"
+    },
+    {
+      "from": "mod-multi_portal_radar",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "in.gov.br"
+    },
+    {
+      "from": "mod-multi_portal_radar",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "pncp.gov.br"
+    },
+    {
+      "from": "mod-multi_portal_radar",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "queridodiario.ok.org.br"
+    },
+    {
+      "from": "mod-openviking_engine",
+      "to": "mod-condo_enricher",
+      "type": "CALLS",
+      "label": "condo_enricher"
+    },
+    {
+      "from": "mod-real_demands_collector",
+      "to": "db-turso",
+      "type": "READS_WRITES",
+      "label": "SQL"
+    },
+    {
+      "from": "mod-real_demands_collector",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "pncp.gov.br"
+    },
+    {
+      "from": "mod-real_demands_collector",
+      "to": "mod-obscura_client",
+      "type": "CALLS",
+      "label": "obscura_client"
+    },
+    {
+      "from": "mod-smart_enrichment",
+      "to": "mod-roi",
+      "type": "CALLS",
+      "label": "roi"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "db-turso",
+      "type": "READS_WRITES",
+      "label": "SQL"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-bid_strategy_engine",
+      "type": "CALLS",
+      "label": "bid_strategy_engine"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-laya_router",
+      "type": "CALLS",
+      "label": "laya_router"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-legal_knowledge_service",
+      "type": "CALLS",
+      "label": "legal_knowledge_service"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-market_intelligence_service",
+      "type": "CALLS",
+      "label": "market_intelligence_service"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-openviking_engine",
+      "type": "CALLS",
+      "label": "openviking_engine"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-pdf_engine",
+      "type": "CALLS",
+      "label": "pdf_engine"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-rag_service",
+      "type": "CALLS",
+      "label": "rag_service"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-rtc_tax_service",
+      "type": "CALLS",
+      "label": "rtc_tax_service"
+    },
+    {
+      "from": "mod-viking_mcp_server",
+      "to": "mod-viking_rag",
+      "type": "CALLS",
+      "label": "viking_rag"
+    },
+    {
+      "from": "mod-viking_rag",
+      "to": "mod-condo_enricher",
+      "type": "CALLS",
+      "label": "condo_enricher"
+    },
+    {
+      "from": "mod-viking_rag",
+      "to": "mod-openviking_engine",
+      "type": "CALLS",
+      "label": "openviking_engine"
     },
     {
       "from": "rust-gw",
       "to": "be-api",
       "type": "HTTP_CALLS",
-      "label": "Upstream FastAPI"
-    },
-    {
-      "from": "be-api",
-      "to": "ag-argos",
-      "type": "CALLS",
-      "label": "Busca PNCP"
-    },
-    {
-      "from": "be-api",
-      "to": "ag-drli",
-      "type": "CALLS",
-      "label": "Dossiê & Chat Edital"
-    },
-    {
-      "from": "be-api",
-      "to": "ag-laura",
-      "type": "CALLS",
-      "label": "Cofre & Certidões"
-    },
-    {
-      "from": "ag-drli",
-      "to": "ag-atlas",
-      "type": "CALLS",
-      "label": "Ref. Orç. Sigiloso"
-    },
-    {
-      "from": "be-api",
-      "to": "db-turso",
-      "type": "READS_WRITES",
-      "label": "Keep-Alive Batch SQL"
-    },
-    {
-      "from": "ag-laura",
-      "to": "db-turso",
-      "type": "READS_WRITES",
-      "label": "Empresas & Docs"
-    },
-    {
-      "from": "ag-argos",
-      "to": "ext-pncp",
-      "type": "HTTP_CALLS",
-      "label": "Editais Oficiais"
-    },
-    {
-      "from": "ag-atlas",
-      "to": "ext-pncp",
-      "type": "HTTP_CALLS",
-      "label": "Contratos Históricos"
-    },
-    {
-      "from": "ag-drli",
-      "to": "ext-ai",
-      "type": "USES_AI",
-      "label": "Análise Jurídica"
-    },
-    {
-      "from": "be-api",
-      "to": "ext-ai",
-      "type": "HTTP_CALLS",
-      "label": "Resend + Asaas"
+      "label": "Upstream API"
     }
   ],
   "sample_routes": [
     {
-      "method": "GET",
-      "path": "/"
+      "method": "POST",
+      "path": "/api/bidding/monitor/start"
     },
     {
       "method": "POST",
-      "path": "/api/analyze-lead"
-    },
-    {
-      "method": "POST",
-      "path": "/api/auth/login"
+      "path": "/api/bidding/monitor/event"
     },
     {
       "method": "GET",
-      "path": "/api/users/profile"
+      "path": "/api/bidding/monitor/events"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/dispute/simulate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bidding/saved"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bidding/chat/history"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bidding/chat/history"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/chat"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/chat/stream"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/saved/batch"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bidding/saved/delete-batch"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bidding/saved"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bidding/saved/{pncp_id:path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/overview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/infra-telemetry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/architecture-memory"
     },
     {
       "method": "PUT",
-      "path": "/api/users/profile"
-    },
-    {
-      "method": "GET",
-      "path": "/api/admin/users"
-    },
-    {
-      "method": "POST",
-      "path": "/api/admin/users"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/admin/users/{user_id}"
-    },
-    {
-      "method": "GET",
-      "path": "/api/admin/users/{user_id}/leads-quentes"
-    },
-    {
-      "method": "GET",
-      "path": "/api/leads"
-    },
-    {
-      "method": "GET",
-      "path": "/api/leads-quentes"
-    },
-    {
-      "method": "GET",
-      "path": "/api/leads/by-slug/{slug}"
-    },
-    {
-      "method": "POST",
-      "path": "/api/leads/{lead_id}/interaction"
-    },
-    {
-      "method": "POST",
-      "path": "/api/leads/{lead_id}/favorite"
-    },
-    {
-      "method": "POST",
-      "path": "/api/leads/import"
-    },
-    {
-      "method": "POST",
-      "path": "/api/leads/clear"
-    },
-    {
-      "method": "POST",
-      "path": "/api/scan/start"
-    },
-    {
-      "method": "POST",
-      "path": "/api/sniper/start"
-    },
-    {
-      "method": "POST",
-      "path": "/api/leads/{lead_id}/crm"
-    },
-    {
-      "method": "POST",
-      "path": "/api/scan/extension"
-    },
-    {
-      "method": "GET",
-      "path": "/api/configuracoes"
-    },
-    {
-      "method": "POST",
-      "path": "/api/configuracoes"
-    },
-    {
-      "method": "GET",
-      "path": "/api/health"
-    },
-    {
-      "method": "GET",
-      "path": "/api/system/health"
-    },
-    {
-      "method": "GET",
-      "path": "/api/usage"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/{filename}"
-    },
-    {
-      "method": "GET",
-      "path": "/api/images/{filename}"
-    },
-    {
-      "method": "GET",
-      "path": "/api/scan-pillars"
-    },
-    {
-      "method": "GET",
-      "path": "/api/search-history"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/search-history/{entry_id}"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/leads/{lead_id}"
-    },
-    {
-      "method": "GET",
-      "path": "/api/contacts/search"
-    },
-    {
-      "method": "GET",
-      "path": "/api/apify/stats"
-    },
-    {
-      "method": "POST",
-      "path": "/api/apify/import"
+      "path": "/api/admin/users/{target_user_id}/password"
     },
     {
       "method": "PUT",
-      "path": "/api/leads/{lead_id}/crm-notes"
+      "path": "/api/admin/users/{target_user_id}/access"
     },
     {
       "method": "GET",
-      "path": "/api/leads/{lead_id}/messages"
+      "path": "/api/admin/users/{target_user_id}/activity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/vouchers"
     },
     {
       "method": "POST",
-      "path": "/api/leads/{lead_id}/messages"
+      "path": "/api/admin/vouchers"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/vouchers/{code}/toggle"
     },
     {
       "method": "DELETE",
-      "path": "/api/leads/{lead_id}/messages/{message_id}"
+      "path": "/api/admin/vouchers/{code}"
     },
     {
       "method": "GET",
-      "path": "/api/messages/unread"
-    },
-    {
-      "method": "GET",
-      "path": "/api/admin/pending-responses"
-    },
-    {
-      "method": "GET",
-      "path": "/api/documents"
+      "path": "/api/billing/plans"
     },
     {
       "method": "POST",
-      "path": "/api/documents/upload"
+      "path": "/api/billing/checkout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/billing/payment-status/{payment_id}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/billing/webhook/asaas"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/email-funnel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/email-funnel/send-test"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/email-funnel/run-step"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blog/posts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blog/posts/{slug}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/blog/posts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/blog/generate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/user/lgpd-export"
     },
     {
       "method": "DELETE",
-      "path": "/api/documents/{filename}"
+      "path": "/api/user/lgpd-delete"
     },
     {
       "method": "GET",
-      "path": "/api/private-demands"
+      "path": "/api/bidding/radar-sources"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bidding/national-heatmap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/legal/norms"
+    },
+    {
+      "method": "GET",
+      "path": "/api/legal/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/legal/article/{norm_id}/{article_num}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tax/rtc/reference"
     },
     {
       "method": "POST",
-      "path": "/api/private-demands/scan"
+      "path": "/api/tax/rtc/simulate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dr-li/reequilibrio"
     }
   ]
 }

@@ -24,6 +24,7 @@ import ProspectLogo from "../components/ProspectLogo";
 import { useTheme } from "../components/ThemeProvider";
 import LgpdBanner from "../components/LgpdBanner";
 import { ReformaMcpSpotlightBanner } from "../components/DashboardBanners";
+import MonitoredEcosystemBanner from "../components/MonitoredEcosystemBanner";
 
 const TESTIMONIALS = [
   {
@@ -450,6 +451,7 @@ export default function LandingPage() {
             </p>
           </div>
         </div>
+        <MonitoredEcosystemBanner />
       </section>
 
       {/* DEPOIMENTOS EM CARROSSEL */}

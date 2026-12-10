@@ -31,6 +31,7 @@ import {
   PainelPromoCarousel,
   ReformaMcpSpotlightBanner,
 } from "../../../components/DashboardBanners";
+import MonitoredEcosystemBanner from "../../../components/MonitoredEcosystemBanner";
 import BrazilRadarMap, {
   BrazilRegionFilter,
 } from "../../../components/BrazilRadarMap";
@@ -191,6 +192,11 @@ export default function PainelDesktopPage() {
 
   const [oraclePrompt, setOraclePrompt] = useState("");
   const [regionFilter, setRegionFilter] = useState<BrazilRegionFilter>("ALL");
+  const [mapMode, setMapMode] = useState<"nacional" | "funil">("nacional");
+  const [nationalHeatmap, setNationalHeatmap] = useState<{
+    total_open_brazil: number;
+    counts_by_uf: Record<string, number>;
+  } | null>(null);
   const [hoveredUf, setHoveredUf] = useState<string | null>(null);
   const [rightCardTab, setRightCardTab] = useState<"evolucao" | "novidades">("evolucao");
 
@@ -222,6 +228,23 @@ export default function PainelDesktopPage() {
       if (cached.docs) setDocs(cached.docs);
       if (cached.companies) setCompanies(cached.companies);
     }
+
+    const cachedHeatmap = swrGet<{
+      total_open_brazil: number;
+      counts_by_uf: Record<string, number>;
+    }>("pncp_national_heatmap", 1800_000);
+    if (cachedHeatmap) setNationalHeatmap(cachedHeatmap);
+
+    api
+      .biddingNationalHeatmap()
+      .then((r) => (r.ok ? r.json() : null))
+      .then((hm) => {
+        if (hm && hm.counts_by_uf) {
+          setNationalHeatmap(hm);
+          swrSet("pncp_national_heatmap", hm);
+        }
+      })
+      .catch(() => {});
 
     Promise.allSettled([
       api.getTrialEvolution().then((r) => (r.ok ? r.json() : null)),
@@ -737,16 +760,51 @@ export default function PainelDesktopPage() {
         <div className="lg:col-span-7 rounded-2xl border border-hairline bg-elevated p-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink flex-wrap">
                 <MapPin size={15} className="text-brand-ink" />
                 <span>Radar Geográfico PNCP</span>
+                {mapMode === "nacional" && nationalHeatmap?.total_open_brazil ? (
+                  <span className="px-2 py-0.5 rounded-full bg-brand/12 text-brand-ink text-[10px] font-bold tabular-nums">
+                    {nationalHeatmap.total_open_brazil.toLocaleString("pt-BR")} abertas hoje no Brasil
+                  </span>
+                ) : null}
               </div>
               <p className="text-[11px] text-ink-muted mt-0.5">
-                Distribuição real das suas oportunidades por UF. Clique no estado para captar.
+                {mapMode === "nacional"
+                  ? "Editais recebendo propostas agora nos 27 estados (PNCP ao vivo). Clique na UF para captar."
+                  : "Distribuição das oportunidades salvas no seu funil. Clique na UF para captar."}
               </p>
             </div>
 
-            {/* Filtros rápidos de Região */}
+            {/* Alternador Panorama Nacional Ao Vivo vs Meu Funil */}
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface border border-hairline text-[11px]">
+              <button
+                type="button"
+                onClick={() => setMapMode("nacional")}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                  mapMode === "nacional"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Panorama Nacional
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapMode("funil")}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                  mapMode === "funil"
+                    ? "bg-brand text-white shadow-sm"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Meu Funil ({savedItems.length})
+              </button>
+            </div>
+          </div>
+
+          {/* Filtros rápidos de Região */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface border border-hairline">
               {REGION_OPTIONS.map((reg) => (
                 <button
@@ -767,7 +825,11 @@ export default function PainelDesktopPage() {
 
           <div className="flex-1 flex items-center justify-center min-h-[300px]">
             <BrazilRadarMap
-              countsByUf={metrics.countsByUf}
+              countsByUf={
+                mapMode === "nacional" && nationalHeatmap?.counts_by_uf
+                  ? nationalHeatmap.counts_by_uf
+                  : metrics.countsByUf
+              }
               activeHighlightUf={hoveredUf}
               regionFilter={regionFilter}
               onHoverUf={setHoveredUf}
@@ -777,7 +839,12 @@ export default function PainelDesktopPage() {
           {/* Ranking horizontal compacto dos estados em destaque */}
           <div className="pt-3 border-t border-hairline flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 flex-wrap">
-              {(metrics.topUfs.length > 0
+              {(mapMode === "nacional" && nationalHeatmap?.counts_by_uf
+                ? Object.entries(nationalHeatmap.counts_by_uf)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 6)
+                    .map(([uf, count]) => ({ uf, label: UF_NAMES[uf] || uf, count }))
+                : metrics.topUfs.length > 0
                 ? metrics.topUfs
                 : [
                     { uf: "SP", label: "São Paulo", count: 0 },
@@ -1165,8 +1232,9 @@ export default function PainelDesktopPage() {
         </div>
       </section>
 
-      {/* 5. BANNER INFORMATIVO SUITE 2026: Reforma Tributária, Vade Mecum, Reequilíbrio & MCP */}
+      {/* 5. BANNER INFORMATIVO SUITE 2026 + VITRINE VETORIAL DO ECOSSISTEMA MONITORADO */}
       <ReformaMcpSpotlightBanner variant="panel" />
+      <MonitoredEcosystemBanner compact />
     </div>
   );
 }

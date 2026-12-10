@@ -586,25 +586,31 @@ async def search_pncp_cloud(
         pub_raw = it.get("data_publicacao_pncp") or it.get("createdAt") or ""
         close_raw = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta") or it.get("data_inicio_vigencia") or ""
         mod_code = str(it.get("modalidade_licitacao_id") or "")
+        orgao_nm = it.get("orgao_nome") or "Órgão Público"
+        obj_txt = it.get("description") or it.get("title") or ""
+        lnk_orig = str(it.get("link_sistema_origem") or it.get("linkSistemaOrigem") or "")
+        from src.services.multi_portal_radar import detect_origin_portal_badge
+        origin_badge = detect_origin_portal_badge(lnk_orig, orgao_nm, obj_txt, "PNCP Oficial")
         return {
             "_rel_score": rel_score,
             "pncp_id": it.get("numero_controle_pncp") or it.get("id") or f"{cnpj}-{ano}-{seq}",
             "cnpj": cnpj,
             "ano": ano,
             "seq": seq,
-            "orgao": it.get("orgao_nome") or "Órgão Público",
+            "orgao": orgao_nm,
             "unidade": it.get("unidade_nome") or "",
             "uf": (it.get("uf") or ("" if scope_uf == "BRASIL" else scope_uf)).upper(),
             "city": it.get("municipio_nome") or "",
-            "objeto": it.get("description") or it.get("title") or "",
+            "objeto": obj_txt,
             "modality": it.get("modalidade_licitacao_nome") or MODALITY_LABELS.get(mod_code, "Licitação Pública"),
             "edital_number": f"{it.get('numero') or seq}/{ano}",
             "process_number": "",
             "estimated_value": float(it.get("valor_global") or 0),
             "publish_date": _format_br_datetime(pub_raw),
             "session_date": _format_br_datetime(close_raw),
-            "situacao": it.get("situacao_nome") or "Divulgada no PNCP",
-            "link_sistema_origem": "",
+            "situacao": it.get("situacao_nome") or f"Divulgada · {origin_badge}",
+            "link_sistema_origem": lnk_orig,
+            "source_portal": origin_badge,
         }
 
     async def _fetch_and_filter_scope(client: httpx.AsyncClient, scope_uf: str) -> tuple[List[Dict[str, Any]], int]:

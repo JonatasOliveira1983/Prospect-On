@@ -101,33 +101,43 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
   const nodes = data?.graph?.nodes || [];
   const edges = data?.graph?.edges || [];
 
-  // Posicionamento determinístico limpo em camadas (viewBox 0 0 920 430)
-  const positionedNodes = useMemo(() => {
+  // Posicionamento determinístico limpo em camadas com altura elástica conforme total de módulos auto-descobertos
+  const { positionedNodes, svgHeight } = useMemo(() => {
     const byLayer: Record<string, ArchNode[]> = {};
     for (const n of nodes) {
       if (!byLayer[n.layer]) byLayer[n.layer] = [];
       byLayer[n.layer].push(n);
     }
 
+    const rightNodes = [...(byLayer.database || []), ...(byLayer.external || [])];
+    const maxColCount = Math.max(
+      1,
+      (byLayer.frontend || []).length,
+      (byLayer.gateway || []).length,
+      (byLayer.api || []).length,
+      (byLayer.agents || []).length,
+      rightNodes.length
+    );
+    const dynamicH = Math.max(420, maxColCount * 58 + 50);
+    const usableH = dynamicH - 60;
+
     const pos: Record<string, { x: number; y: number; node: ArchNode }> = {};
     const layerOrder: ArchNode["layer"][] = ["frontend", "gateway", "api", "agents"];
     for (const layer of layerOrder) {
       const list = byLayer[layer] || [];
       const x = LAYER_META[layer].colX;
-      const stepY = 360 / Math.max(1, list.length);
+      const stepY = usableH / Math.max(1, list.length);
       list.forEach((node, idx) => {
-        pos[node.id] = { x, y: 45 + stepY * idx + stepY / 2, node };
+        pos[node.id] = { x, y: 30 + stepY * idx + stepY / 2, node };
       });
     }
 
-    // Coluna direita combina database (topo) e external (base)
-    const rightNodes = [...(byLayer.database || []), ...(byLayer.external || [])];
-    const stepRight = 360 / Math.max(1, rightNodes.length);
+    const stepRight = usableH / Math.max(1, rightNodes.length);
     rightNodes.forEach((node, idx) => {
-      pos[node.id] = { x: 805, y: 45 + stepRight * idx + stepRight / 2, node };
+      pos[node.id] = { x: 805, y: 30 + stepRight * idx + stepRight / 2, node };
     });
 
-    return pos;
+    return { positionedNodes: pos, svgHeight: dynamicH };
   }, [nodes]);
 
   const filteredNodeIds = useMemo(() => {
@@ -312,10 +322,10 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
 
           <div className="w-full overflow-x-auto rounded-xl border border-hairline bg-surface/60 p-2">
             <svg
-              viewBox="0 0 920 420"
+              viewBox={`0 0 920 ${svgHeight}`}
               className="w-full min-w-[680px] h-auto select-none"
               role="img"
-              aria-label="Grafo arquitetural do Prospect-On"
+              aria-label="Grafo arquitetural auto-descoberto do Prospect-On"
             >
               <defs>
                 <marker
