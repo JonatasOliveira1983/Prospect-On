@@ -12,12 +12,28 @@ import {
 
 const HERO_BANNERS = [
   {
-    badge: "Dr. Li · Lei nº 14.133/2021",
-    title: "Pergunte ao Edital e gere Impugnações em minutos",
-    desc: "Leia editais de 100+ páginas com citação exata da folha e gere minutas jurídicas fundamentadas.",
-    cta: "Abrir Dr. Li",
-    href: "/dr-li",
+    badge: "NOVO · Reforma Tributária (LC 214/2025)",
+    title: "Calcule CBS/IBS e trave seu Stop-Loss antes de dar lance",
+    desc: "Simule a transição 2026–2033 por UF do órgão comprador e gere Requerimento de Reequilíbrio (Art. 124) em PDF A4.",
+    cta: "Abrir Calculadora CBS/IBS",
+    href: "/sala-disputa",
+    gradient: "from-[#1A0D0A] via-[#2B1410] to-[#0F1B33]",
+  },
+  {
+    badge: "Dr. Li · Base Legal Verificada (944 artigos)",
+    title: "Vade Mecum Licitatório + Reequilíbrio Art. 124 em segundos",
+    desc: "Pesquise Lei 14.133, LC 123 (ME/EPP) e LC 214 direto da fonte oficial ou gere petições sem alucinação jurídica.",
+    cta: "Abrir Dr. Li Jurídico",
+    href: "/dr-li?tab=vademecum",
     gradient: "from-[#0B1A33] via-[#122645] to-[#2B1216]",
+  },
+  {
+    badge: "Integração MCP · Agentes Autônomos (Hermes)",
+    title: "Conecte seus agentes via MCP para consultar leis e gerar PDFs A4",
+    desc: "O servidor MCP do Prospect-On permite que agentes externos busquem editais, simulem CBS/IBS e emitam PDFs oficiais.",
+    cta: "Ver Memória & MCP",
+    href: "/dr-li?tab=reequilibrio",
+    gradient: "from-[#0F172A] via-[#18223A] to-[#24122B]",
   },
   {
     badge: "Cofre Multi-Empresa · Laura",
@@ -26,14 +42,6 @@ const HERO_BANNERS = [
     cta: "Gerenciar Cofre",
     href: "/captacao-oportunidades?tab=vault",
     gradient: "from-[#0F172A] via-[#1E293B] to-[#0E3A2F]",
-  },
-  {
-    badge: "Planos a partir de R$ 147/mês",
-    title: "Desbloqueie Sala de Disputa Stop-Loss e Boletim Diário",
-    desc: "Proteja sua margem mínima durante os lances e receba avisos automáticos do seu segmento.",
-    cta: "Ver planos",
-    href: "/planos",
-    gradient: "from-[#1A1025] via-[#271418] to-[#3B1212]",
   },
 ];
 
@@ -157,5 +165,59 @@ export function PainelNewsStrip() {
         })}
       </div>
     </section>
+  );
+}
+
+export function ReformaMcpSpotlightBanner({
+  variant = "panel",
+}: {
+  variant?: "panel" | "blog";
+}) {
+  const isBlog = variant === "blog";
+  return (
+    <div className="rounded-2xl border border-brand/25 bg-gradient-to-r from-[#121622] via-[#1C1418] to-[#0F1B2E] text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
+      <div
+        className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full opacity-25 blur-3xl"
+        style={{ background: "radial-gradient(circle, #E04400 0%, transparent 70%)" }}
+      />
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-amber-300 uppercase tracking-wider">
+            <ShieldCheck size={12} />
+            <span>Novidade 2026 · LC nº 214/2025 + Base Legal Oficial + MCP</span>
+          </div>
+          <h3 className="text-base sm:text-lg font-semibold leading-snug">
+            {isBlog
+              ? "Não dê lance no escuro na Reforma Tributária: simule CBS/IBS e gere Reequilíbrio Art. 124 em PDF A4"
+              : "Suite 2026 liberada: Calculadora CBS/IBS, Vade Mecum (944 arts.), Reequilíbrio Art. 124 & MCP"}
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Metodologia oficial da Receita Federal (LC 214/2025), 944 artigos verificados do Planalto (Lei 14.133, LC 123, LC 214) e servidor MCP pronto para agentes autônomos (Hermes) gerarem PDFs A4.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href={isBlog ? "/boas-vindas" : "/sala-disputa"}
+            className="h-9 px-3.5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>{isBlog ? "Testar 15 dias grátis" : "Calculadora CBS/IBS"}</span>
+            <ArrowRight size={13} />
+          </Link>
+          <Link
+            href="/dr-li?tab=vademecum"
+            className="h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Vade Mecum (944 arts.)</span>
+          </Link>
+          <Link
+            href="/dr-li?tab=reequilibrio"
+            className="h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Reequilíbrio PDF A4</span>
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

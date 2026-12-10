@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Search } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
+import { ReformaMcpSpotlightBanner } from "../../components/DashboardBanners";
 import {
   BlogHorizontalBanner,
   BlogVerticalBanner,
@@ -112,6 +113,9 @@ export default function BlogIndexPage() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+        {/* Banner Informativo Suite 2026: Reforma Tributária, Vade Mecum & MCP */}
+        <ReformaMcpSpotlightBanner variant="blog" />
+
         {/* Cabeçalho + Busca */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-hairline pb-6">
           <div className="space-y-2 max-w-2xl">

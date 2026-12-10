@@ -216,6 +216,57 @@ class VikingMCPServer:
                     },
                     "required": ["user_id", "opportunity"]
                 }
+            },
+            {
+                "name": "legal_vademecum_search",
+                "description": "Busca artigos oficiais verificados na Base Legal Curada (Lei 14.133/2021, LC 123/2006, LC 214/2025 e Lei 12.846/2013).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Número do artigo ou tema jurídico (ex: 'Art. 124', 'sigiloso', 'empate ficto')."},
+                        "norm_id": {"type": "string", "description": "Opcional: LEI_14133_2021, LC_123_2006, LC_214_2025 ou LEI_12846_2013."},
+                        "limit": {"type": "integer", "default": 5}
+                    },
+                    "required": ["query"]
+                }
+            },
+            {
+                "name": "rtc_tax_simulate",
+                "description": "Simula a carga tributária da Reforma Tributária (CBS/IBS/IS — LC 214/2025) e calcula o Stop-Loss (preço mínimo de lance) para licitações.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "valor_operacao": {"type": "number"},
+                        "uf_destino": {"type": "string", "default": "SP"},
+                        "ano": {"type": "integer", "default": 2027},
+                        "regime_atual": {"type": "string", "default": "LUCRO_PRESUMIDO"},
+                        "tipo_operacao": {"type": "string", "default": "SERVICO"},
+                        "classificacao_rtc": {"type": "string", "default": "PADRAO"},
+                        "creditos_insumos_pct": {"type": "number", "default": 15.0},
+                        "margem_desejada_pct": {"type": "number", "default": 15.0}
+                    },
+                    "required": ["valor_operacao"]
+                }
+            },
+            {
+                "name": "generate_reequilibrio_pdf",
+                "description": "Gera um PDF A4 oficial de Requerimento de Reequilíbrio Econômico-Financeiro (Arts. 124 e 134 Lei 14.133 + Memória de Cálculo CBS/IBS LC 214/2025) pronto para protocolo.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "orgao_contratante": {"type": "string"},
+                        "numero_contrato": {"type": "string"},
+                        "objeto_contrato": {"type": "string"},
+                        "valor_contrato": {"type": "number"},
+                        "empresa_nome": {"type": "string", "default": ""},
+                        "empresa_cnpj": {"type": "string", "default": ""},
+                        "uf_destino": {"type": "string", "default": "SP"},
+                        "ano_impacto": {"type": "integer", "default": 2027},
+                        "regime_atual": {"type": "string", "default": "LUCRO_PRESUMIDO"},
+                        "classificacao_rtc": {"type": "string", "default": "PADRAO"}
+                    },
+                    "required": ["orgao_contratante", "numero_contrato", "objeto_contrato", "valor_contrato"]
+                }
             }
         ]
 
@@ -362,5 +413,116 @@ class VikingMCPServer:
                 min_margin_pct=float((active_comp or {}).get("min_margin") or profile.get("min_margin") or 15.0),
             )
             return {"success": True, "audit": audit, "saved": saved, "bid_plan": plan}
+
+        elif name == "legal_vademecum_search":
+            from src.services.legal_knowledge_service import search_articles
+            items = search_articles(
+                query=str(arguments.get("query") or ""),
+                norm_id=str(arguments.get("norm_id") or ""),
+                limit=int(arguments.get("limit") or 5),
+            )
+            return {"success": True, "total": len(items), "items": items}
+
+        elif name == "rtc_tax_simulate":
+            from src.services.rtc_tax_service import simulate_rtc_bidding
+            sim = simulate_rtc_bidding(
+                valor_operacao=float(arguments.get("valor_operacao") or 0),
+                uf_destino=str(arguments.get("uf_destino") or "SP"),
+                ano=int(arguments.get("ano") or 2027),
+                regime_atual=str(arguments.get("regime_atual") or "LUCRO_PRESUMIDO"),
+                tipo_operacao=str(arguments.get("tipo_operacao") or "SERVICO"),
+                classificacao_rtc=str(arguments.get("classificacao_rtc") or "PADRAO"),
+                creditos_insumos_pct=float(arguments.get("creditos_insumos_pct") or 15.0),
+                margem_desejada_pct=float(arguments.get("margem_desejada_pct") or 15.0),
+            )
+            return {"success": True, "simulation": sim}
+
+        elif name == "generate_reequilibrio_pdf":
+            from datetime import datetime
+            from pathlib import Path
+            import re
+            from fpdf import FPDF
+            from src.services.rtc_tax_service import simulate_rtc_bidding
+            from src.services.legal_knowledge_service import get_article
+
+            orgao = str(arguments.get("orgao_contratante") or "Órgão Público").strip()
+            contrato = str(arguments.get("numero_contrato") or "S/N").strip()
+            objeto = str(arguments.get("objeto_contrato") or "Serviços/Fornecimento").strip()
+            valor = float(arguments.get("valor_contrato") or 0)
+            empresa = str(arguments.get("empresa_nome") or "[RAZÃO SOCIAL]").strip()
+            cnpj = str(arguments.get("empresa_cnpj") or "[CNPJ]").strip()
+            uf = str(arguments.get("uf_destino") or "SP").strip().upper()
+            ano = int(arguments.get("ano_impacto") or 2027)
+            regime = str(arguments.get("regime_atual") or "LUCRO_PRESUMIDO").strip().upper()
+            cls_rtc = str(arguments.get("classificacao_rtc") or "PADRAO").strip().upper()
+
+            sim = simulate_rtc_bidding(
+                valor_operacao=valor,
+                uf_destino=uf,
+                ano=ano,
+                regime_atual=regime,
+                classificacao_rtc=cls_rtc,
+            )
+            art124 = get_article("LEI_14133_2021", "124")
+            art134 = get_article("LEI_14133_2021", "134")
+            comp = sim["comparison"]
+            brk = sim["breakdown"]
+            novo_val = round(valor + max(0.0, comp["delta_tax_value"]), 2)
+            pct_aj = round((max(0.0, comp["delta_tax_value"]) / valor) * 100.0, 2) if valor > 0 else 0.0
+
+            def _brl(v: float) -> str:
+                return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+            def _latin1(s: str) -> str:
+                return (s or "").encode("latin-1", "replace").decode("latin-1")
+
+            reports_dir = Path(__file__).resolve().parents[3] / "reports"
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            safe_num = re.sub(r"[^A-Za-z0-9_-]+", "_", contrato)[:24]
+            filename = f"Reequilibrio_Art124_{safe_num}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+            pdf_path = reports_dir / filename
+
+            pdf = FPDF(orientation="P", unit="mm", format="A4")
+            pdf.set_auto_page_break(auto=True, margin=18)
+            pdf.add_page()
+            pdf.set_font("Helvetica", "B", 13)
+            pdf.cell(0, 8, _latin1("PROSPECT-ON · DR. LI & ATLAS — REQUERIMENTO DE REEQUILÍBRIO"), ln=True)
+            pdf.set_font("Helvetica", "", 9)
+            pdf.set_text_color(90, 90, 90)
+            pdf.cell(0, 5, _latin1(f"Lei nº 14.133/2021 (Arts. 124 e 134) · LC nº 214/2025 (Reforma Tributária) · Emitido em {datetime.now().strftime('%d/%m/%Y')}"), ln=True)
+            pdf.ln(4)
+
+            pdf.set_text_color(20, 20, 20)
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.multi_cell(0, 5.5, _latin1(f"AO(À) GESTOR(A) DE CONTRATOS — {orgao.upper()}\nRef.: Contrato nº {contrato} | Objeto: {objeto}"))
+            pdf.ln(3)
+
+            body_lines = [
+                f"{empresa} (CNPJ: {cnpj}) requer o reequilíbrio econômico-financeiro do contrato em epígrafe, com fundamento nos arts. 124, II, 'd', e 134 da Lei nº 14.133/2021 e na Lei Complementar nº 214/2025 (CBS/IBS), exercício de {ano}.",
+                f"MEMÓRIA DE CÁLCULO OFICIAL (LC 214/2025 · UF {uf}): Valor vigente: {_brl(valor)} | Carga anterior ({regime}): {comp['legacy_effective_rate_pct']:.2f}% ({_brl(comp['legacy_tax_value'])}) | Carga pós-Reforma ({ano}): {comp['rtc_effective_rate_pct']:.2f}% ({_brl(comp['rtc_tax_value'])}) | CBS: {brk['cbs_rate_pct']:.2f}% | IBS UF: {brk['ibs_uf_rate_pct']:.2f}% | IBS Mun: {brk['ibs_mun_rate_pct']:.2f}% | Delta: {comp['delta_rate_pp']:+.2f} p.p. ({_brl(comp['delta_tax_value'])}).",
+                f"NOVO VALOR CONTRATUAL PROPOSTO: {_brl(novo_val)} (reajuste de +{pct_aj:.2f}%).",
+            ]
+            if art124:
+                body_lines.append(f"FUNDAMENTO LITERAL — {art124['label']}: {art124['text'][:450]}")
+            if art134:
+                body_lines.append(f"FUNDAMENTO LITERAL — {art134['label']}: {art134['text'][:400]}")
+
+            pdf.set_font("Helvetica", "", 10)
+            for p in body_lines:
+                pdf.multi_cell(0, 5.5, _latin1(p))
+                pdf.ln(2.5)
+
+            pdf.output(str(pdf_path))
+            return {
+                "success": True,
+                "filename": filename,
+                "download_url": f"/api/reports/{filename}",
+                "file_size": pdf_path.stat().st_size,
+                "summary": {
+                    "valor_atual": valor,
+                    "novo_valor_proposto": novo_val,
+                    "pct_ajuste": pct_aj,
+                },
+            }
 
         return {"success": False, "error": f"Ferramenta MCP '{name}' não reconhecida"}

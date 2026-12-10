@@ -23,6 +23,7 @@ import {
 import ProspectLogo from "../components/ProspectLogo";
 import { useTheme } from "../components/ThemeProvider";
 import LgpdBanner from "../components/LgpdBanner";
+import { ReformaMcpSpotlightBanner } from "../components/DashboardBanners";
 
 const TESTIMONIALS = [
   {
@@ -420,6 +421,34 @@ export default function LandingPage() {
             </p>
           </div>
 
+        </div>
+      </section>
+
+      {/* SUITE 2026: REFORMA TRIBUTÁRIA (LC 214/2025), VADE MECUM OFICIAL & MCP */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8 space-y-6">
+        <ReformaMcpSpotlightBanner variant="blog" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+            <p className="text-[11px] font-semibold text-brand-ink">LC nº 214/2025 · Receita Federal</p>
+            <h3 className="text-sm font-semibold text-ink">Calculadora CBS/IBS &amp; Stop-Loss</h3>
+            <p className="text-ink-secondary leading-relaxed">
+              Simule a transição tributária 2026–2033 por UF do órgão comprador e trave o preço mínimo de lance sem corroer sua margem.
+            </p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+            <p className="text-[11px] font-semibold text-brand-ink">Planalto Oficial + ctresb/leis</p>
+            <h3 className="text-sm font-semibold text-ink">Vade Mecum (944 arts.) &amp; Reequilíbrio Art. 124</h3>
+            <p className="text-ink-secondary leading-relaxed">
+              Dr. Li consulta literalmente a Lei 14.133, LC 123 e LC 214 e gera Requerimento de Reequilíbrio Econômico-Financeiro em PDF A4.
+            </p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+            <p className="text-[11px] font-semibold text-brand-ink">Protocolo MCP · Agentes Autônomos</p>
+            <h3 className="text-sm font-semibold text-ink">Integração MCP para Hermes &amp; IAs</h3>
+            <p className="text-ink-secondary leading-relaxed">
+              Conecte agentes externos via MCP para pesquisar editais, consultar artigos oficiais, simular CBS/IBS e gerar PDFs A4 automaticamente.
+            </p>
+          </div>
         </div>
       </section>
 

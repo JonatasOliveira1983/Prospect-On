@@ -12,6 +12,7 @@ import {
   ListOrdered,
 } from "lucide-react";
 import ProspectLogo from "../../../components/ProspectLogo";
+import { ReformaMcpSpotlightBanner } from "../../../components/DashboardBanners";
 import {
   BlogHorizontalBanner,
   BlogVerticalBanner,
@@ -321,6 +322,7 @@ export default function BlogArticlePage() {
                   </div>
                 </section>
 
+                <ReformaMcpSpotlightBanner variant="blog" />
                 <BlogHorizontalBanner />
               </div>
 

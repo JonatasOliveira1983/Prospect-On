@@ -27,7 +27,10 @@ import {
   IconMercado,
   IconRadarPncp,
 } from "../../../components/ProspectIcons";
-import { PainelPromoCarousel } from "../../../components/DashboardBanners";
+import {
+  PainelPromoCarousel,
+  ReformaMcpSpotlightBanner,
+} from "../../../components/DashboardBanners";
 import BrazilRadarMap, {
   BrazilRegionFilter,
 } from "../../../components/BrazilRadarMap";
@@ -1161,6 +1164,9 @@ export default function PainelDesktopPage() {
           )}
         </div>
       </section>
+
+      {/* 5. BANNER INFORMATIVO SUITE 2026: Reforma Tributária, Vade Mecum, Reequilíbrio & MCP */}
+      <ReformaMcpSpotlightBanner variant="panel" />
     </div>
   );
 }
