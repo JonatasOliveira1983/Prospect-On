@@ -503,7 +503,7 @@ export default function PainelDesktopPage() {
                 {userName ? `Olá, ${userName}` : "Visão Executiva"}
               </h1>
               <p className="text-xs text-ink-muted mt-0.5">
-                Monitoramento PNCP, auditoria de habilitação e prazos em tempo real.
+                Monitoramento nacional em 16+ fontes, auditoria de habilitação e prazos em tempo real.
               </p>
             </div>
             <Link
@@ -592,9 +592,9 @@ export default function PainelDesktopPage() {
                 <span className="w-3 h-3 rounded-full bg-brand shadow-[0_0_12px_#E04400] animate-pulse" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-ink">Oráculo PNCP · Busca Inteligente</p>
+                <p className="text-xs font-semibold text-ink">Oráculo · Busca Nacional Inteligente</p>
                 <p className="text-[11px] text-ink-muted">
-                  Digite o segmento, cidade ou órgão e o Argos varre o PNCP ao vivo.
+                  Digite o segmento, cidade ou órgão e o Argos varre 16+ portais, bolsas e Diários Oficiais.
                 </p>
               </div>
             </div>
@@ -758,30 +758,47 @@ export default function PainelDesktopPage() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Esquerda (7 cols): Radar Geográfico Nacional */}
         <div className="lg:col-span-7 rounded-2xl border border-hairline bg-elevated p-5 flex flex-col justify-between gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink flex-wrap">
-                <MapPin size={15} className="text-brand-ink" />
-                <span>Radar Geográfico PNCP</span>
-                {mapMode === "nacional" && nationalHeatmap?.total_open_brazil ? (
-                  <span className="px-2 py-0.5 rounded-full bg-brand/12 text-brand-ink text-[10px] font-bold tabular-nums">
-                    {nationalHeatmap.total_open_brazil.toLocaleString("pt-BR")} abertas hoje no Brasil
-                  </span>
-                ) : null}
+          {/* Bloco Herói Editorial: Destaque limpo e imponente para a escala nacional ao vivo */}
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-3.5 border-b border-hairline">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-ink-secondary">
+                <MapPin size={14} className="text-brand-ink" />
+                <span>Radar Nacional de Licitações</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Ao Vivo
+                </span>
               </div>
-              <p className="text-[11px] text-ink-muted mt-0.5">
-                {mapMode === "nacional"
-                  ? "Editais recebendo propostas agora nos 27 estados (PNCP ao vivo). Clique na UF para captar."
-                  : "Distribuição das oportunidades salvas no seu funil. Clique na UF para captar."}
-              </p>
+
+              {mapMode === "nacional" ? (
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 pt-0.5">
+                  <span className="text-3xl sm:text-[32px] font-extrabold text-ink tracking-tight tabular-nums leading-none">
+                    {nationalHeatmap?.total_open_brazil
+                      ? nationalHeatmap.total_open_brazil.toLocaleString("pt-BR")
+                      : "—"}
+                  </span>
+                  <span className="text-xs font-medium text-ink-secondary">
+                    editais recebendo propostas agora nos 27 estados · 16+ fontes monitoradas
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 pt-0.5">
+                  <span className="text-3xl sm:text-[32px] font-extrabold text-ink tracking-tight tabular-nums leading-none">
+                    {savedItems.length}
+                  </span>
+                  <span className="text-xs font-medium text-ink-secondary">
+                    oportunidades salvas no seu funil operacional
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Alternador Panorama Nacional Ao Vivo vs Meu Funil */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface border border-hairline text-[11px]">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface border border-hairline text-[11px] shrink-0">
               <button
                 type="button"
                 onClick={() => setMapMode("nacional")}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   mapMode === "nacional"
                     ? "bg-brand text-white shadow-sm"
                     : "text-ink-secondary hover:text-ink"
@@ -792,7 +809,7 @@ export default function PainelDesktopPage() {
               <button
                 type="button"
                 onClick={() => setMapMode("funil")}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   mapMode === "funil"
                     ? "bg-brand text-white shadow-sm"
                     : "text-ink-secondary hover:text-ink"
@@ -1095,9 +1112,9 @@ export default function PainelDesktopPage() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <IconRadarPncp size={28} />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink">Argos · Radar PNCP</p>
+                  <p className="text-xs font-semibold text-ink">Argos · Radar Nacional</p>
                   <p className="text-[11px] text-ink-muted truncate">
-                    {evo?.metrics?.searches_count ?? 0} buscas realizadas no PNCP
+                    {evo?.metrics?.searches_count ?? 0} buscas em 16+ portais e Diários
                   </p>
                 </div>
               </div>

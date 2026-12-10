@@ -94,7 +94,7 @@ export default function EditalToolsModal({
         <div className="px-5 py-4 bg-surface border-b border-hairline flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-brand-ink uppercase tracking-wider">
-              Oráculo PNCP • Dr. Li (Gaveta 50/50 · Edital &amp; Jurídico)
+              Oráculo • Dr. Li (Gaveta 50/50 · Edital &amp; Jurídico)
             </p>
             <h3 className="text-sm font-semibold text-ink truncate">
               {opportunity?.orgao} — Edital {opportunity?.edital_number || "PNCP"}

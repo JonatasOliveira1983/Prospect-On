@@ -1,18 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
-  Activity,
   Brain,
   Cpu,
   Database,
-  Globe,
+  ExternalLink,
   Layers,
+  Maximize2,
+  Minimize2,
   RefreshCw,
+  RotateCcw,
   Search,
-  Server,
-  Sparkles,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 
 export interface ArchNode {
@@ -77,15 +79,53 @@ export interface ArchitectureMemoryPayload {
 
 const LAYER_META: Record<
   ArchNode["layer"],
-  { label: string; color: string; bg: string; colX: number }
+  { label: string; color: string; glow: string; bg: string }
 > = {
-  frontend: { label: "Frontend Next.js", color: "#3B82F6", bg: "rgba(59,130,246,0.12)", colX: 95 },
-  gateway: { label: "Rust Gateway", color: "#E04400", bg: "rgba(224,68,0,0.12)", colX: 265 },
-  api: { label: "FastAPI Core", color: "#8B5CF6", bg: "rgba(139,92,246,0.12)", colX: 435 },
-  agents: { label: "Agentes IA", color: "#F59E0B", bg: "rgba(245,158,11,0.12)", colX: 615 },
-  database: { label: "Banco Turso", color: "#10B981", bg: "rgba(16,185,129,0.12)", colX: 795 },
-  external: { label: "Portais & IA Ext.", color: "#64748B", bg: "rgba(100,116,139,0.14)", colX: 795 },
+  api: {
+    label: "FastAPI Core",
+    color: "#A855F7",
+    glow: "rgba(168,85,247,0.65)",
+    bg: "rgba(168,85,247,0.14)",
+  },
+  gateway: {
+    label: "Rust Gateway",
+    color: "#F97316",
+    glow: "rgba(249,115,22,0.7)",
+    bg: "rgba(249,115,22,0.14)",
+  },
+  agents: {
+    label: "Agentes & Motores",
+    color: "#F59E0B",
+    glow: "rgba(245,158,11,0.55)",
+    bg: "rgba(245,158,11,0.14)",
+  },
+  frontend: {
+    label: "Frontend UI",
+    color: "#38BDF8",
+    glow: "rgba(56,189,248,0.6)",
+    bg: "rgba(56,189,248,0.14)",
+  },
+  database: {
+    label: "Turso Cloud",
+    color: "#10B981",
+    glow: "rgba(16,185,129,0.65)",
+    bg: "rgba(16,185,129,0.14)",
+  },
+  external: {
+    label: "Portais & IA Ext.",
+    color: "#EC4899",
+    glow: "rgba(236,72,153,0.55)",
+    bg: "rgba(236,72,153,0.14)",
+  },
 };
+
+// Estrelas sutis de fundo determinísticas para o ambiente Galáxia
+const BG_STARS = Array.from({ length: 58 }, (_, i) => ({
+  x: ((i * 173 + 37) % 940) + 10,
+  y: ((i * 97 + 53) % 520) + 10,
+  r: (i % 3) * 0.45 + 0.55,
+  op: 0.14 + (i % 5) * 0.08,
+}));
 
 interface Props {
   data: ArchitectureMemoryPayload | null;
@@ -97,47 +137,88 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
   const [layerFilter, setLayerFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string>("be-api");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  // Controles de câmera (Zoom & Pan)
+  const [zoom, setZoom] = useState<number>(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
+    active: false,
+    sx: 0,
+    sy: 0,
+    px: 0,
+    py: 0,
+  });
 
   const nodes = data?.graph?.nodes || [];
   const edges = data?.graph?.edges || [];
 
-  // Posicionamento determinístico limpo em camadas com altura elástica conforme total de módulos auto-descobertos
-  const { positionedNodes, svgHeight } = useMemo(() => {
+  // Layout Galáxia Orbital: núcleo central + anéis concêntricos que escalam para 100+ nós sem esticar verticalmente
+  const positionedNodes = useMemo(() => {
+    const cx = 480;
+    const cy = 270;
     const byLayer: Record<string, ArchNode[]> = {};
     for (const n of nodes) {
       if (!byLayer[n.layer]) byLayer[n.layer] = [];
       byLayer[n.layer].push(n);
     }
 
-    const rightNodes = [...(byLayer.database || []), ...(byLayer.external || [])];
-    const maxColCount = Math.max(
-      1,
-      (byLayer.frontend || []).length,
-      (byLayer.gateway || []).length,
-      (byLayer.api || []).length,
-      (byLayer.agents || []).length,
-      rightNodes.length
-    );
-    const dynamicH = Math.max(420, maxColCount * 58 + 50);
-    const usableH = dynamicH - 60;
+    const pos: Record<string, { x: number; y: number; r: number; node: ArchNode }> = {};
 
-    const pos: Record<string, { x: number; y: number; node: ArchNode }> = {};
-    const layerOrder: ArchNode["layer"][] = ["frontend", "gateway", "api", "agents"];
-    for (const layer of layerOrder) {
-      const list = byLayer[layer] || [];
-      const x = LAYER_META[layer].colX;
-      const stepY = usableH / Math.max(1, list.length);
-      list.forEach((node, idx) => {
-        pos[node.id] = { x, y: 30 + stepY * idx + stepY / 2, node };
-      });
-    }
-
-    const stepRight = usableH / Math.max(1, rightNodes.length);
-    rightNodes.forEach((node, idx) => {
-      pos[node.id] = { x: 805, y: 30 + stepRight * idx + stepRight / 2, node };
+    // 1. Núcleo central: FastAPI Core + Rust Gateway
+    const coreNodes = [...(byLayer.api || []), ...(byLayer.gateway || [])];
+    coreNodes.forEach((node, idx) => {
+      const offset = coreNodes.length === 1 ? 0 : idx === 0 ? -42 : 42;
+      pos[node.id] = { x: cx + offset, y: cy, r: node.layer === "api" ? 18 : 14, node };
     });
 
-    return { positionedNodes: pos, svgHeight: dynamicH };
+    // 2. Anel orbital interno/médio: Agentes & Motores (distribuídos em 2 órbitas elípticas se > 12)
+    const agents = byLayer.agents || [];
+    const innerRingCount = Math.min(12, agents.length);
+    agents.forEach((node, idx) => {
+      const isInner = idx < innerRingCount;
+      const ringIdx = isInner ? idx : idx - innerRingCount;
+      const ringTotal = isInner ? innerRingCount : Math.max(1, agents.length - innerRingCount);
+      const rx = isInner ? 168 : 255;
+      const ry = isInner ? 115 : 178;
+      const angle = (ringIdx / ringTotal) * Math.PI * 2 - Math.PI / 2 + (isInner ? 0 : 0.25);
+      const radius = Math.min(11.5, Math.max(6.5, 6 + Math.log10(Math.max(10, node.lines)) * 1.4));
+      pos[node.id] = {
+        x: cx + Math.cos(angle) * rx,
+        y: cy + Math.sin(angle) * ry,
+        r: radius,
+        node,
+      };
+    });
+
+    // 3. Constelação Esquerda (arco externo): Frontend UI
+    const fe = byLayer.frontend || [];
+    fe.forEach((node, idx) => {
+      const spread = fe.length > 1 ? (idx / (fe.length - 1) - 0.5) * 1.25 : 0;
+      const angle = Math.PI + spread;
+      pos[node.id] = {
+        x: cx + Math.cos(angle) * 375,
+        y: cy + Math.sin(angle) * 205,
+        r: 12,
+        node,
+      };
+    });
+
+    // 4. Constelação Direita (arco externo): Turso Cloud + Portais Externos
+    const right = [...(byLayer.database || []), ...(byLayer.external || [])];
+    right.forEach((node, idx) => {
+      const spread = right.length > 1 ? (idx / (right.length - 1) - 0.5) * 1.35 : 0;
+      const angle = spread;
+      pos[node.id] = {
+        x: cx + Math.cos(angle) * 375,
+        y: cy + Math.sin(angle) * 205,
+        r: node.layer === "database" ? 13.5 : 11,
+        node,
+      };
+    });
+
+    return pos;
   }, [nodes]);
 
   const filteredNodeIds = useMemo(() => {
@@ -158,10 +239,22 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
     );
   }, [nodes, layerFilter, search]);
 
+  const activeFocusId = hoveredId || selectedId;
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedId) || nodes[0] || null,
     [nodes, selectedId]
   );
+
+  const neighborIds = useMemo(() => {
+    const set = new Set<string>();
+    if (!activeFocusId) return set;
+    set.add(activeFocusId);
+    for (const e of edges) {
+      if (e.from === activeFocusId) set.add(e.to);
+      if (e.to === activeFocusId) set.add(e.from);
+    }
+    return set;
+  }, [edges, activeFocusId]);
 
   const inboundEdges = useMemo(
     () => (selectedNode ? edges.filter((e) => e.to === selectedNode.id) : []),
@@ -172,10 +265,36 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
     [edges, selectedNode]
   );
 
+  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    setZoom((z) => Math.min(2.6, Math.max(0.55, Number((z * factor).toFixed(2)))));
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = (e.clientX - dragRef.current.sx) / zoom;
+    const dy = (e.clientY - dragRef.current.sy) / zoom;
+    setPan({ x: dragRef.current.px + dx, y: dragRef.current.py + dy });
+  };
+
+  const handleMouseUp = () => {
+    dragRef.current.active = false;
+  };
+
+  const resetCamera = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
   if (loading && !data) {
     return (
       <div className="rounded-2xl border border-hairline bg-elevated p-10 text-center text-sm text-ink-muted">
-        Carregando grafo do Codebase Memory e memórias operacionais...
+        Carregando Galáxia do Codebase Memory e memórias operacionais...
       </div>
     );
   }
@@ -184,7 +303,7 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
     return (
       <div className="rounded-2xl border border-hairline bg-elevated p-8 text-center space-y-3">
         <p className="text-sm text-ink-muted">
-          Não foi possível carregar os dados de Memória & Arquitetura.
+          Não foi possível carregar os dados de Memória &amp; Arquitetura.
         </p>
         <button
           type="button"
@@ -203,18 +322,18 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
 
   return (
     <div className="space-y-5">
-      {/* 1. Cabeçalho + Badges de Performance & Runtime */}
+      {/* 1. Cabeçalho + Badges de Runtime + Atalho CBM Lens Local */}
       <div className="rounded-2xl border border-hairline bg-elevated p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-ink">
             <Brain size={14} />
-            Codebase Memory Graph + Memória Operacional Viva
+            Codebase Memory Galaxy · AST Auto-Discovery
           </div>
           <h2 className="text-base font-semibold text-ink mt-0.5">
-            Mapa Estrutural e Memória do Prospect-On
+            Galáxia Arquitetural &amp; Memória Viva do Prospect-On
           </h2>
           <p className="text-xs text-ink-muted mt-0.5">
-            Visualize todos os módulos, rotas FastAPI, agentes IA, gateway Rust e memórias reais gravadas no Turso.
+            Arraste o espaço, dê zoom no scroll ou clique em qualquer estrela para inspecionar dependências em tempo real.
           </p>
         </div>
 
@@ -225,12 +344,19 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
           </span>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
             <Layers size={11} />
-            Batch Pipeline {runtime.turso_batch_pipeline ? "ON" : "OFF"}
+            Batch SQL {runtime.turso_batch_pipeline ? "ON" : "OFF"}
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-brand/12 text-brand-ink">
+          <a
+            href="http://localhost:9749"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-hairline bg-surface hover:border-brand/40 text-ink-secondary hover:text-brand-ink transition-colors"
+            title="Abre o binário local 3D do DeusData/codebase-memory-mcp se estiver rodando na porta 9749"
+          >
             <Cpu size={11} />
-            Rust Gateway {runtime.rust_gateway_ready ? "Pronto (Docker)" : "Ausente"}
-          </span>
+            <span>CBM Lens 3D Local</span>
+            <ExternalLink size={10} />
+          </a>
           <button
             type="button"
             onClick={onRefresh}
@@ -243,14 +369,14 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
         </div>
       </div>
 
-      {/* 2. Métricas estruturais do Codebase Memory */}
+      {/* 2. Métricas estruturais */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="rounded-xl border border-hairline bg-elevated p-3.5">
-          <p className="text-[11px] text-ink-muted">Módulos / Nós</p>
+          <p className="text-[11px] text-ink-muted">Estrelas (Módulos)</p>
           <p className="text-2xl font-bold text-ink tabular-nums mt-1">{totals.nodes}</p>
         </div>
         <div className="rounded-xl border border-hairline bg-elevated p-3.5">
-          <p className="text-[11px] text-ink-muted">Conexões (Arestas)</p>
+          <p className="text-[11px] text-ink-muted">Órbitas (Conexões)</p>
           <p className="text-2xl font-bold text-ink tabular-nums mt-1">{totals.edges}</p>
         </div>
         <div className="rounded-xl border border-hairline bg-elevated p-3.5">
@@ -275,18 +401,25 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
         </div>
       </div>
 
-      {/* 3. Grafo Interativo + Inspetor Lateral */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        {/* Grafo SVG (8 cols) */}
-        <div className="xl:col-span-8 rounded-2xl border border-hairline bg-elevated p-4 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 3. Galáxia Interativa + Inspetor Lateral */}
+      <div
+        className={
+          fullscreen
+            ? "fixed inset-4 z-50 grid grid-cols-1 xl:grid-cols-12 gap-4 bg-canvas/95 backdrop-blur-md p-4 rounded-2xl border border-hairline shadow-2xl"
+            : "grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch"
+        }
+      >
+        {/* Canvas Galáxia (8 cols) */}
+        <div className="xl:col-span-8 rounded-2xl border border-white/10 bg-[#070B14] text-white p-4 flex flex-col gap-3 relative overflow-hidden">
+          {/* Toolbar superior da Galáxia */}
+          <div className="flex flex-wrap items-center justify-between gap-2 relative z-10">
             <div className="flex items-center gap-1 flex-wrap">
               {[
-                { id: "ALL", label: "Todas camadas" },
+                { id: "ALL", label: "Galáxia Completa" },
                 { id: "frontend", label: "Frontend" },
                 { id: "gateway", label: "Rust" },
                 { id: "api", label: "FastAPI" },
-                { id: "agents", label: "Agentes IA" },
+                { id: "agents", label: "Agentes" },
                 { id: "database", label: "Turso" },
                 { id: "external", label: "Externos" },
               ].map((f) => (
@@ -296,8 +429,8 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
                   onClick={() => setLayerFilter(f.id)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                     layerFilter === f.id
-                      ? "bg-brand text-white"
-                      : "bg-surface border border-hairline text-ink-secondary hover:text-ink"
+                      ? "bg-[#E04400] text-white"
+                      : "bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   {f.label}
@@ -305,136 +438,192 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
               ))}
             </div>
 
-            <div className="relative">
-              <Search
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar função, módulo..."
-                className="h-8 pl-8 pr-3 rounded-lg border border-hairline bg-surface text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand w-48"
-              />
+            <div className="flex items-center gap-1.5">
+              <div className="relative">
+                <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Localizar estrela..."
+                  className="h-8 pl-7 pr-2.5 rounded-lg border border-white/15 bg-white/5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#E04400] w-40"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(2.6, Number((z * 1.2).toFixed(2))))}
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 inline-flex items-center justify-center text-slate-200"
+                title="Aumentar zoom"
+              >
+                <ZoomIn size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.55, Number((z * 0.82).toFixed(2))))}
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 inline-flex items-center justify-center text-slate-200"
+                title="Diminuir zoom"
+              >
+                <ZoomOut size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={resetCamera}
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 inline-flex items-center justify-center text-slate-200"
+                title="Centralizar galáxia"
+              >
+                <RotateCcw size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullscreen((f) => !f)}
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 inline-flex items-center justify-center text-slate-200"
+                title={fullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              >
+                {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              </button>
             </div>
           </div>
 
-          <div className="w-full overflow-x-auto rounded-xl border border-hairline bg-surface/60 p-2">
+          {/* Viewport SVG da Galáxia */}
+          <div className="relative flex-1 rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_center,#111A30_0%,#070B14_75%)] overflow-hidden min-h-[460px]">
             <svg
-              viewBox={`0 0 920 ${svgHeight}`}
-              className="w-full min-w-[680px] h-auto select-none"
+              viewBox="0 0 960 540"
+              onWheel={handleWheel}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              className="w-full h-full min-h-[460px] cursor-grab active:cursor-grabbing select-none"
               role="img"
-              aria-label="Grafo arquitetural auto-descoberto do Prospect-On"
+              aria-label="Galáxia Arquitetural Interativa do Prospect-On"
             >
               <defs>
-                <marker
-                  id="po-arrow"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
-                </marker>
-                <marker
-                  id="po-arrow-active"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#E04400" />
-                </marker>
+                <filter id="po-star-glow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
               </defs>
 
-              {/* Arestas */}
-              {edges.map((edge, idx) => {
-                const a = positionedNodes[edge.from];
-                const b = positionedNodes[edge.to];
-                if (!a || !b) return null;
-                const isRelated =
-                  selectedNode &&
-                  (edge.from === selectedNode.id || edge.to === selectedNode.id);
-                const dimmed =
-                  !filteredNodeIds.has(edge.from) && !filteredNodeIds.has(edge.to);
-                const x1 = a.x + 68;
-                const y1 = a.y;
-                const x2 = b.x - 68;
-                const y2 = b.y;
-                const midX = (x1 + x2) / 2;
-                return (
-                  <path
-                    key={`${edge.from}-${edge.to}-${idx}`}
-                    d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
-                    fill="none"
-                    stroke={isRelated ? "#E04400" : "#94A3B8"}
-                    strokeWidth={isRelated ? 2.2 : 1.2}
-                    strokeOpacity={dimmed ? 0.15 : isRelated ? 0.95 : 0.45}
-                    markerEnd={isRelated ? "url(#po-arrow-active)" : "url(#po-arrow)"}
-                  />
-                );
-              })}
+              {/* Estrelas de fundo fixas */}
+              <g pointerEvents="none">
+                {BG_STARS.map((st, idx) => (
+                  <circle key={idx} cx={st.x} cy={st.y} r={st.r} fill="#CBD5E1" opacity={st.op} />
+                ))}
+              </g>
 
-              {/* Nós */}
-              {Object.values(positionedNodes).map(({ x, y, node }) => {
-                const meta = LAYER_META[node.layer];
-                const isSelected = selectedNode?.id === node.id;
-                const matches = filteredNodeIds.has(node.id);
-                return (
-                  <g
-                    key={node.id}
-                    transform={`translate(${x - 68}, ${y - 24})`}
-                    onClick={() => setSelectedId(node.id)}
-                    className="cursor-pointer"
-                    opacity={matches ? 1 : 0.25}
-                  >
-                    <rect
-                      width="136"
-                      height="48"
-                      rx="10"
-                      fill="var(--bg-elevated, #ffffff)"
-                      stroke={isSelected ? "#E04400" : meta.color}
-                      strokeWidth={isSelected ? 2.4 : 1.3}
+              {/* Câmera (Zoom + Pan centrados) */}
+              <g
+                transform={`translate(${480 + pan.x * zoom}, ${270 + pan.y * zoom}) scale(${zoom}) translate(-480, -270)`}
+              >
+                {/* Anéis orbitais sutis */}
+                <ellipse cx="480" cy="270" rx="168" ry="115" fill="none" stroke="#334155" strokeDasharray="3 6" strokeOpacity="0.45" />
+                <ellipse cx="480" cy="270" rx="255" ry="178" fill="none" stroke="#334155" strokeDasharray="3 6" strokeOpacity="0.35" />
+                <ellipse cx="480" cy="270" rx="375" ry="205" fill="none" stroke="#1E293B" strokeDasharray="2 8" strokeOpacity="0.55" />
+
+                {/* Arestas orbitais */}
+                {edges.map((edge, idx) => {
+                  const a = positionedNodes[edge.from];
+                  const b = positionedNodes[edge.to];
+                  if (!a || !b) return null;
+                  const isFocusEdge =
+                    activeFocusId && (edge.from === activeFocusId || edge.to === activeFocusId);
+                  const visible = filteredNodeIds.has(edge.from) && filteredNodeIds.has(edge.to);
+                  const mx = (a.x + b.x) / 2 + (a.y - b.y) * 0.08;
+                  const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.08;
+                  return (
+                    <path
+                      key={`${edge.from}-${edge.to}-${idx}`}
+                      d={`M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`}
+                      fill="none"
+                      stroke={isFocusEdge ? "#FF6B2B" : "#475569"}
+                      strokeWidth={isFocusEdge ? 1.8 : 0.85}
+                      strokeOpacity={!visible ? 0.05 : isFocusEdge ? 0.9 : 0.22}
                     />
-                    <rect
-                      x="0"
-                      y="0"
-                      width="5"
-                      height="48"
-                      rx="2.5"
-                      fill={meta.color}
-                    />
-                    <text
-                      x="13"
-                      y="19"
-                      fontSize="9.5"
-                      fontWeight="700"
-                      fill="var(--text-primary, #0f172a)"
+                  );
+                })}
+
+                {/* Estrelas (Nós) */}
+                {Object.values(positionedNodes).map(({ x, y, r, node }) => {
+                  const meta = LAYER_META[node.layer];
+                  const isSelected = selectedNode?.id === node.id;
+                  const isNeighbor = neighborIds.has(node.id);
+                  const matches = filteredNodeIds.has(node.id);
+                  const dimmed = !matches || (activeFocusId && !isNeighbor);
+                  const showLabel = isSelected || isNeighbor || node.layer !== "agents" || zoom >= 1.25;
+
+                  return (
+                    <g
+                      key={node.id}
+                      transform={`translate(${x}, ${y})`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(node.id);
+                      }}
+                      onMouseEnter={() => setHoveredId(node.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      className="cursor-pointer transition-opacity duration-200"
+                      opacity={dimmed ? 0.2 : 1}
                     >
-                      {node.label.length > 20 ? node.label.slice(0, 19) + "…" : node.label}
-                    </text>
-                    <text
-                      x="13"
-                      y="34"
-                      fontSize="8.5"
-                      fill="var(--text-muted, #64748b)"
-                    >
-                      {meta.label}
-                    </text>
-                  </g>
-                );
-              })}
+                      {/* Halo externo */}
+                      <circle
+                        r={isSelected ? r + 9 : r + 4}
+                        fill={meta.color}
+                        opacity={isSelected ? 0.28 : 0.14}
+                        filter={isSelected ? "url(#po-star-glow)" : undefined}
+                      />
+                      {/* Núcleo da estrela */}
+                      <circle
+                        r={isSelected ? r + 2 : r}
+                        fill={meta.color}
+                        stroke={isSelected ? "#FFFFFF" : "#0F172A"}
+                        strokeWidth={isSelected ? 2.2 : 1.2}
+                      />
+                      <circle r={Math.max(2, r * 0.35)} fill="#FFFFFF" opacity="0.85" />
+
+                      {showLabel && (
+                        <text
+                          y={r + 13}
+                          textAnchor="middle"
+                          fontSize={isSelected ? "10.5" : "8.8"}
+                          fontWeight={isSelected ? "700" : "600"}
+                          fill={isSelected ? "#FFFFFF" : "#CBD5E1"}
+                          style={{ textShadow: "0 1px 4px rgba(0,0,0,0.9)" }}
+                        >
+                          {node.label.length > 22 ? node.label.slice(0, 21) + "…" : node.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
             </svg>
+
+            {/* Legenda flutuante no rodapé da Galáxia */}
+            <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[10px] text-slate-300 pointer-events-none flex-wrap">
+              <div className="flex items-center gap-3 flex-wrap bg-black/45 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10">
+                {(Object.keys(LAYER_META) as ArchNode["layer"][]).map((k) => (
+                  <span key={k} className="inline-flex items-center gap-1.5">
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: LAYER_META[k].color }}
+                    />
+                    {LAYER_META[k].label}
+                  </span>
+                ))}
+              </div>
+              <span className="bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/10 font-mono">
+                Zoom {Math.round(zoom * 100)}%
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Inspetor do Nó Selecionado (4 cols) */}
-        <div className="xl:col-span-4 rounded-2xl border border-hairline bg-elevated p-5 flex flex-col justify-between gap-4">
+        {/* Inspetor da Estrela Selecionada (4 cols) */}
+        <div className="xl:col-span-4 rounded-2xl border border-hairline bg-elevated p-5 flex flex-col justify-between gap-4 overflow-y-auto max-h-[560px]">
           {selectedNode ? (
             <>
               <div className="space-y-3">
@@ -491,7 +680,7 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
                   {inboundEdges.length === 0 ? (
                     <p className="text-[11px] text-ink-muted">Ponto de entrada (UI / Cliente)</p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
                       {inboundEdges.map((e, i) => (
                         <button
                           key={i}
@@ -499,10 +688,12 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
                           onClick={() => setSelectedId(e.from)}
                           className="w-full text-left px-2.5 py-1.5 rounded-lg bg-surface hover:border-brand/40 border border-hairline flex items-center justify-between text-[11px]"
                         >
-                          <span className="font-medium text-ink">
+                          <span className="font-medium text-ink truncate pr-2">
                             {positionedNodes[e.from]?.node.label || e.from}
                           </span>
-                          <span className="text-ink-muted font-mono text-[10px]">{e.label}</span>
+                          <span className="text-ink-muted font-mono text-[10px] shrink-0">
+                            {e.label}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -516,7 +707,7 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
                   {outboundEdges.length === 0 ? (
                     <p className="text-[11px] text-ink-muted">Camada terminal (Banco / API Ext.)</p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
                       {outboundEdges.map((e, i) => (
                         <button
                           key={i}
@@ -524,10 +715,12 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
                           onClick={() => setSelectedId(e.to)}
                           className="w-full text-left px-2.5 py-1.5 rounded-lg bg-surface hover:border-brand/40 border border-hairline flex items-center justify-between text-[11px]"
                         >
-                          <span className="font-medium text-ink">
+                          <span className="font-medium text-ink truncate pr-2">
                             {positionedNodes[e.to]?.node.label || e.to}
                           </span>
-                          <span className="text-ink-muted font-mono text-[10px]">{e.label}</span>
+                          <span className="text-ink-muted font-mono text-[10px] shrink-0">
+                            {e.label}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -539,7 +732,7 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
         </div>
       </div>
 
-      {/* 4. Memória Operacional Viva (Turso) */}
+      {/* 4. Memória Operacional Viva (Turso Cloud) */}
       <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -554,7 +747,7 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs flex-wrap">
             <span className="px-2.5 py-1 rounded-lg bg-surface border border-hairline tabular-nums">
               Memórias: <strong>{counts.trial_memories}</strong>
             </span>

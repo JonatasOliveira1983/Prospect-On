@@ -93,7 +93,7 @@ function SidebarNavContent() {
     },
     {
       icon: Compass,
-      label: "Captação PNCP + Portal",
+      label: "Captação Nacional",
       href: "/captacao-oportunidades?tab=search",
       active: pathname === "/captacao-oportunidades" && currentTab === "search",
       locked: false,
@@ -196,7 +196,7 @@ function SidebarNavContent() {
         <Link href="/painel" className="inline-flex items-center">
           <ProspectLogo height={26} />
         </Link>
-        <p className="mt-2 text-xs text-ink-muted">PNCP + Portal de Compras · v8.0</p>
+        <p className="mt-2 text-xs text-ink-muted">16+ Fontes Oficiais · v8.0</p>
         {trialDaysLeft !== null && (
           <Link
             href="/planos"

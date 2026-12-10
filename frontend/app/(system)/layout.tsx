@@ -146,7 +146,7 @@ export default function SystemLayout({
 
   const pageTitle = (() => {
     if (pathname === "/painel") return "Painel Executivo";
-    if (pathname === "/captacao-oportunidades") return "Captação & Gestão PNCP";
+    if (pathname === "/captacao-oportunidades") return "Captação Nacional";
     if (pathname === "/dr-li") return "Dr. Li · Inteligência Jurídica";
     if (pathname === "/boletins") return "Boletim Diário";
     if (pathname === "/mercado") return "Mercado & CATMAT";
@@ -194,7 +194,7 @@ export default function SystemLayout({
                   <input
                     value={quickQuery}
                     onChange={(e) => setQuickQuery(e.target.value)}
-                    placeholder="Buscar licitação no PNCP (ex: marketing, pintura, TI)..."
+                    placeholder="Buscar em 16+ portais, bolsas e Diários Oficiais..."
                     className="w-full h-9 pl-9 pr-3 rounded-lg bg-canvas border border-hairline text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   />
                 </form>
@@ -314,7 +314,7 @@ export default function SystemLayout({
                       className={drawerLinkClass}
                     >
                       <Compass size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Captação PNCP + Portal</span>
+                      <span>Captação Nacional</span>
                     </Link>
                     <Link
                       onClick={() => setDrawerOpen(false)}
