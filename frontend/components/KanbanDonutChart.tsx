@@ -21,8 +21,8 @@ export default function KanbanDonutChart({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const total = segments.reduce((acc, s) => acc + s.value, 0);
 
-  const size = 210;
-  const strokeWidth = 30;
+  const size = 188;
+  const strokeWidth = 22;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 

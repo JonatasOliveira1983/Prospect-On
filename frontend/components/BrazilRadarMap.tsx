@@ -6,15 +6,26 @@ import { BRAZIL_IBGE_STATES, BrazilStateMeta } from "./brazilIbgePaths";
 
 const BRAZIL_STATES: BrazilStateMeta[] = BRAZIL_IBGE_STATES;
 
+export type BrazilRegionFilter = "ALL" | "SE" | "S" | "NE" | "NO_CO";
+
+const REGION_UFS: Record<Exclude<BrazilRegionFilter, "ALL">, string[]> = {
+  SE: ["SP", "RJ", "MG", "ES"],
+  S: ["PR", "SC", "RS"],
+  NE: ["BA", "PE", "CE", "MA", "PB", "RN", "AL", "SE", "PI"],
+  NO_CO: ["AM", "PA", "AC", "RO", "RR", "AP", "TO", "MT", "MS", "GO", "DF"],
+};
+
 interface BrazilRadarMapProps {
   countsByUf: Record<string, number>;
   activeHighlightUf?: string | null;
+  regionFilter?: BrazilRegionFilter;
   onHoverUf?: (uf: string | null) => void;
 }
 
 export default function BrazilRadarMap({
   countsByUf,
   activeHighlightUf,
+  regionFilter = "ALL",
   onHoverUf,
 }: BrazilRadarMapProps) {
   const router = useRouter();
@@ -25,14 +36,23 @@ export default function BrazilRadarMap({
     return Math.max(1, ...vals);
   }, [countsByUf]);
 
-  // Beacons animados: prioriza estados com oportunidades reais; se vazio, destaca polos nacionais discretos
+  const isInRegion = (uf: string) => {
+    if (regionFilter === "ALL") return true;
+    return REGION_UFS[regionFilter].includes(uf);
+  };
+
+  // Beacons animados: prioriza estados com oportunidades reais dentro da região filtrada
   const beaconStates = useMemo(() => {
-    const withData = BRAZIL_STATES.filter((s) => (countsByUf[s.uf] || 0) > 0)
+    const eligible = BRAZIL_STATES.filter((s) =>
+      regionFilter === "ALL" ? true : REGION_UFS[regionFilter].includes(s.uf)
+    );
+    const withData = eligible
+      .filter((s) => (countsByUf[s.uf] || 0) > 0)
       .sort((a, b) => (countsByUf[b.uf] || 0) - (countsByUf[a.uf] || 0))
       .slice(0, 5);
     if (withData.length > 0) return withData;
-    return BRAZIL_STATES.filter((s) => ["SP", "MG", "DF", "CE", "PR"].includes(s.uf));
-  }, [countsByUf]);
+    return eligible.filter((s) => ["SP", "MG", "DF", "CE", "PR", "RS", "BA", "AM"].includes(s.uf)).slice(0, 4);
+  }, [countsByUf, regionFilter]);
 
   const getStateFill = (uf: string, isHovered: boolean) => {
     if (isHovered) return "#E04400";
@@ -104,7 +124,7 @@ export default function BrazilRadarMap({
 
       <svg
         viewBox="0 0 600 600"
-        className="w-full max-w-[380px] h-auto drop-shadow-sm"
+        className="w-full max-w-[420px] h-auto drop-shadow-sm"
         role="img"
         aria-label="Mapa oficial do Brasil por estado (IBGE)"
       >
@@ -125,11 +145,13 @@ export default function BrazilRadarMap({
         <g>
           {BRAZIL_STATES.map((st) => {
             const isActive = currentHoveredUf === st.uf;
+            const inReg = isInRegion(st.uf);
             return (
               <path
                 key={st.uf}
                 d={st.d}
                 fill={getStateFill(st.uf, isActive)}
+                fillOpacity={inReg ? 1 : 0.28}
                 stroke="var(--bg-elevated, #ffffff)"
                 strokeWidth={isActive ? 2.2 : 1.3}
                 strokeLinejoin="round"
