@@ -18,6 +18,8 @@ from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 from src.utils.logger import logger
 
+PROSPECT_ON_SVG_LOGO = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 112" height="22" style="display:block;margin-bottom:3px;"><text x="6" y="84" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="74" letter-spacing="-2" fill="#0B1A33">Prospect-</text><g transform="translate(358, -5)"><path d="M52.5 46.5 A24 24 0 1 1 25.5 46.5" stroke="#E8450E" stroke-width="10.5" stroke-linecap="round" fill="none"/><line x1="39" y1="30" x2="39" y2="56" stroke="#E8450E" stroke-width="10.5" stroke-linecap="round"/><path d="M75 91 V50 H85.5 V56.2 C88.3 51.8 93.1 49.2 98.8 49.2 C108.5 49.2 114 55.6 114 66.5 V91 H103.2 V67.8 C103.2 61.2 100.1 58.2 94.9 58.2 C89.2 58.2 85.8 61.9 85.8 68.4 V91 H75 Z" fill="#0B1A33"/></g></svg>'''
+
 def _format_currency(val: Any) -> str:
     if val is None or val == "":
         return "R$ 0,00"
@@ -371,7 +373,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
             <!-- Top Header -->
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">DOSSIÊ TÉCNICO DE VIABILIDADE EXECUTIVA E LICITAÇÃO (FOLHA 1/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -536,7 +538,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
             <!-- Top Header Folha 2 -->
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">HABILITAÇÃO CLT/CREA, ESCOPO & QUANTITATIVOS (FOLHA 2/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -655,7 +657,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
             <!-- Top Header Folha 3 -->
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">ENGENHARIA FINANCEIRA, PLANO DE EXECUÇÃO & LAUDO (FOLHA 3/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -771,7 +773,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">RELAÇÃO DESCENTRALIZADA DE UNIDADES & ENDEREÇOS DE INTERVENÇÃO (FOLHA 4/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -815,7 +817,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">LOGÍSTICA OPERACIONAL, FLUXO DE OS & MATRIZ DE CONFORMIDADE (FOLHA 5/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -940,7 +942,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">ESTUDO FORENSE DE CUSTOS DIRETOS & COMPARATIVO ITEM A ITEM (FOLHA 6/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -1026,7 +1028,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">DRE GERENCIAL, ENGENHARIA TRIBUTÁRIA & CENÁRIOS DE LUCRO (FOLHA 7/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -1169,7 +1171,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">ESTRATÉGIAS CONTRATUAIS, GARANTIAS & POTENCIAL DE ADESÕES (FOLHA 8/9)</div>
                 </div>
                 <div style="text-align: right;">
@@ -1295,7 +1297,7 @@ def generate_opportunity_a4_pdf(lead: Dict[str, Any], opportunity: Dict[str, Any
         <div>
             <div class="header-border">
                 <div>
-                    <h1 class="header-title">PROSPECTONE INTELIGÊNCIA PREDIAL & LICITAÇÕES</h1>
+                    {PROSPECT_ON_SVG_LOGO}
                     <div class="header-sub">BLINDAGEM CONTRA RECURSOS, BENEFÍCIO ME/EPP & CHECKLIST (FOLHA 9/9)</div>
                 </div>
                 <div style="text-align: right;">

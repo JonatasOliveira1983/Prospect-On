@@ -16,6 +16,7 @@ import {
   Settings,
   Lock,
   Building2,
+  Sparkles,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import { useTheme } from "../../components/ThemeProvider";
@@ -65,6 +66,7 @@ function SidebarNavContent() {
 
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
+    localStorage.removeItem("authToken");
     router.push("/");
   };
 
@@ -119,6 +121,12 @@ function SidebarNavContent() {
 
   const accountItems = [
     {
+      icon: Sparkles,
+      label: "Planos e Upgrade",
+      href: "/planos",
+      active: pathname === "/planos",
+    },
+    {
       icon: User,
       label: "Minha conta",
       href: "/minha-conta",
@@ -157,6 +165,15 @@ function SidebarNavContent() {
   const actionButtonClass =
     "w-full flex items-center justify-between h-9 px-3 rounded-lg text-[13px] text-ink-secondary hover:text-ink hover:bg-elevated/60 font-normal border border-transparent transition-colors cursor-pointer";
 
+  const trialDaysLeft = (() => {
+    const tier = String(currentUser?.plan_tier || "").toUpperCase();
+    if (!["TRIAL_15D", "TRIAL_VOUCHER"].includes(tier) || !currentUser?.trial_expires_at) {
+      return null;
+    }
+    const diff = new Date(currentUser.trial_expires_at).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / 86400000));
+  })();
+
   return (
     <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline flex-col p-4 fixed left-0 top-0 z-50">
       <div className="px-2 pt-1 pb-4 border-b border-hairline">
@@ -164,6 +181,19 @@ function SidebarNavContent() {
           <ProspectLogo height={26} />
         </Link>
         <p className="mt-2 text-xs text-ink-muted">PNCP + Portal de Compras · v7.1</p>
+        {trialDaysLeft !== null && (
+          <Link
+            href="/planos"
+            className="mt-2.5 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-brand/10 border border-brand/25 text-[11px] font-medium text-brand-ink hover:bg-brand/15 transition-colors"
+          >
+            <span>
+              {trialDaysLeft > 0
+                ? `Teste grátis: ${trialDaysLeft} dia(s)`
+                : "Teste grátis expirado"}
+            </span>
+            <span className="underline">Planos</span>
+          </Link>
+        )}
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 space-y-6">
@@ -174,20 +204,21 @@ function SidebarNavContent() {
               const Icon = item.icon;
               if (item.locked) {
                 return (
-                  <div
+                  <Link
                     key={item.href}
-                    title="Módulo em refinamento — lançamento em breve"
-                    className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted/70 cursor-not-allowed select-none"
+                    href="/planos"
+                    title="Exclusivo de planos pagos — clique para conhecer"
+                    className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-elevated/60 transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-60" />
+                      <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-70" />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated border border-hairline text-[9px] font-semibold uppercase tracking-wide text-ink-muted shrink-0">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated border border-hairline text-[9px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300 shrink-0">
                       <Lock size={9} />
-                      Em breve
+                      Plano Pago
                     </span>
-                  </div>
+                  </Link>
                 );
               }
               return (

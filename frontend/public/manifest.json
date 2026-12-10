@@ -8,19 +8,19 @@
   "theme_color": "#090B0F",
   "icons": [
     {
-      "src": "/icon-192x192.png?v=2",
+      "src": "/icon-192x192.png?v=3",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon-512x512.png?v=2",
+      "src": "/icon-512x512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/logo-prospect-on.svg?v=2",
+      "src": "/logo-prospect-on.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml"
     }

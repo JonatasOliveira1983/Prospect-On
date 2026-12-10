@@ -147,8 +147,11 @@ function LoginContent() {
       }
 
       if (data.success && data.user) {
+        if (data.token) {
+          localStorage.setItem("authToken", data.token);
+        }
         localStorage.setItem("currentUser", JSON.stringify(data.user));
-        window.location.href = "/captacao-oportunidades";
+        window.location.href = "/painel";
       } else {
         throw new Error("Resposta inválida do servidor");
       }

@@ -256,15 +256,27 @@ async def analyze_lead(lead: LeadData):
         logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Erro no Motor 3.0: {str(e)}")
 
+def _verify_password(plain: str, stored: str) -> bool:
+    s = (stored or "").strip()
+    if s.startswith("$argon2"):
+        try:
+            from argon2 import PasswordHasher
+            PasswordHasher().verify(s, plain)
+            return True
+        except Exception:
+            return False
+    return plain == s
+
+
 @app.post("/api/auth/login")
 async def auth_login(data: UserLoginSchema):
     user = db.get_user_by_email(data.email.strip().lower())
-    if not user or user["password"] != data.password:
+    if not user or not _verify_password(data.password, user.get("password") or ""):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
     is_master_admin = (user.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com"
     if not is_master_admin and user.get("blocked"):
         raise HTTPException(status_code=403, detail="Acesso suspenso pelo administrador.")
-    if not is_master_admin and (user.get("plan_tier") or "") == "TRIAL_VOUCHER" and user.get("trial_expires_at"):
+    if not is_master_admin and (user.get("plan_tier") or "").upper() in ("TRIAL_VOUCHER", "TRIAL_15D") and user.get("trial_expires_at"):
         try:
             exp_dt = datetime.fromisoformat(user["trial_expires_at"])
             if datetime.now() > exp_dt:
@@ -289,6 +301,7 @@ async def auth_login(data: UserLoginSchema):
             "plan_tier": user.get("plan_tier", "FREE"),
             "trial_expires_at": user.get("trial_expires_at", ""),
             "voucher_code": user.get("voucher_code", ""),
+            "onboarding_tools": user.get("onboarding_tools", ""),
         }
     }
 
@@ -1622,6 +1635,16 @@ class UserRegisterSchema(BaseModel):
     phone: Optional[str] = ""
     document: Optional[str] = ""
     voucher_code: Optional[str] = ""
+    selected_tools: Optional[List[str]] = []
+    auto_trial_15d: Optional[bool] = True
+    lgpd_accepted: Optional[bool] = True
+
+
+class TrialMemoryCreateSchema(BaseModel):
+    memory_type: str = "MILESTONE"
+    title: str
+    summary: Optional[str] = ""
+    metadata: Optional[dict] = {}
 
 
 class UserPersonalizationSchema(BaseModel):
@@ -1710,9 +1733,31 @@ async def validate_voucher_public(code: str):
     }
 
 
+def _validate_strong_password(pwd: str) -> Optional[str]:
+    import re
+    p = (pwd or "").strip()
+    if len(p) < 8:
+        return "A senha deve ter pelo menos 8 caracteres."
+    if not re.search(r"[A-Z]", p):
+        return "A senha deve conter pelo menos 1 letra maiúscula."
+    if not re.search(r"[a-z]", p):
+        return "A senha deve conter pelo menos 1 letra minúscula."
+    if not re.search(r"[0-9]", p):
+        return "A senha deve conter pelo menos 1 número."
+    if not re.search(r"[^A-Za-z0-9]", p):
+        return "A senha deve conter pelo menos 1 caractere especial (ex.: !@#$%)."
+    return None
+
+
 @app.post("/api/auth/register")
 async def auth_register(data: UserRegisterSchema):
     try:
+        if data.lgpd_accepted is False:
+            raise ValueError("É necessário aceitar a Política de Privacidade e os Termos de Uso (LGPD).")
+        if not (data.password or "").strip().startswith("$argon2"):
+            pwd_err = _validate_strong_password(data.password)
+            if pwd_err:
+                raise ValueError(pwd_err)
         user = db.register_user_with_voucher(
             email=data.email,
             password=data.password,
@@ -1720,6 +1765,8 @@ async def auth_register(data: UserRegisterSchema):
             phone=data.phone or "",
             document=data.document or "",
             voucher_code=data.voucher_code or "",
+            selected_tools=data.selected_tools or [],
+            auto_trial_15d=bool(data.auto_trial_15d) if data.auto_trial_15d is not None else True,
         )
         return {
             "success": True,
@@ -1733,6 +1780,7 @@ async def auth_register(data: UserRegisterSchema):
                 "plan_tier": user.get("plan_tier", "FREE"),
                 "trial_expires_at": user.get("trial_expires_at", ""),
                 "voucher_code": user.get("voucher_code", ""),
+                "onboarding_tools": user.get("onboarding_tools", ""),
             },
         }
     except ValueError as e:
@@ -1740,6 +1788,41 @@ async def auth_register(data: UserRegisterSchema):
     except Exception as e:
         logger.error(f"Erro ao registrar usuário: {e}")
         raise HTTPException(status_code=500, detail="Erro ao criar conta")
+
+
+@app.get("/api/user/trial-evolution")
+async def get_user_trial_evolution(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    evo = db.get_trial_evolution(uid)
+    if not evo:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    return evo
+
+
+@app.post("/api/user/trial-memories")
+async def create_user_trial_memory(data: TrialMemoryCreateSchema, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    user = db.get_user_by_id(uid)
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    mem = db.add_trial_memory(
+        user_id=uid,
+        user_email=user.get("email", ""),
+        memory_type=data.memory_type,
+        title=data.title,
+        summary=data.summary or "",
+        metadata=data.metadata or {},
+    )
+    return {"success": True, "memory": mem}
+
+
+@app.get("/api/admin/users/{target_user_id}/trial-evolution")
+async def admin_get_user_trial_evolution(target_user_id: int, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    evo = db.get_trial_evolution(target_user_id)
+    if not evo:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    return evo
 
 
 @app.get("/api/user/personalization")
@@ -1999,6 +2082,14 @@ async def list_user_companies(x_user_id: str = Header(None)):
 async def upsert_user_company_endpoint(data: UserCompanySchema, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     comp = db.upsert_user_company(uid, data.model_dump())
+    db.add_trial_memory(
+        uid,
+        "",
+        "VAULT_COMPANY",
+        f"Empresa cadastrada no Cofre: {comp.get('company_name') or comp.get('cnpj') or 'CNPJ'}",
+        f"CNPJ {comp.get('cnpj') or 'não informado'} salvo no Cofre da Laura.",
+        {"company_id": comp.get("id"), "cnpj": comp.get("cnpj")},
+    )
     return {"success": True, "item": comp}
 
 
@@ -2347,6 +2438,14 @@ async def get_user_saved_opportunities(x_user_id: str = Header(None)):
 async def save_user_opportunity(data: BiddingSaveSchema, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     saved = db.save_opportunity(uid, data.model_dump())
+    db.add_trial_memory(
+        uid,
+        "",
+        "KANBAN_SAVE",
+        f"Oportunidade salva: {saved.get('title') or saved.get('pncp_id')}",
+        f"Estágio: {saved.get('pipeline_stage') or 'PLANILHA'} · Órgão: {saved.get('org_name') or 'PNCP'}",
+        {"pncp_id": saved.get("pncp_id"), "stage": saved.get("pipeline_stage")},
+    )
     return {"success": True, "item": saved}
 
 
@@ -2875,6 +2974,116 @@ async def run_admin_email_funnel_step(data: EmailFunnelBatchSchema, x_user_id: s
     return {"success": True, "sent_count": len(sent), "error_count": len(errors), "sent": sent, "errors": errors}
 
 
+from src.agents.blog_writer_agent import generate_editorial_article
+
+
+class BlogPostSchema(BaseModel):
+    id: Optional[str] = ""
+    slug: str
+    title: str
+    category: str = "EVERGREEN"
+    tag_label: Optional[str] = ""
+    summary: Optional[str] = ""
+    content_md: str
+    source_name: Optional[str] = "Dr. Li · Especialista IA Prospect-On"
+    source_url: Optional[str] = ""
+    reading_minutes: Optional[int] = 5
+
+
+class BlogGenerateSchema(BaseModel):
+    topic: str
+    category: Optional[str] = "EVERGREEN"
+    source_name: Optional[str] = ""
+    source_url: Optional[str] = ""
+    notes: Optional[str] = ""
+
+
+@app.get("/api/blog/posts")
+async def list_blog_posts(category: str = "", limit: int = 30):
+    return {"items": db.get_blog_posts(category=category, limit=limit)}
+
+
+@app.get("/api/blog/posts/{slug}")
+async def get_blog_post(slug: str):
+    post = db.get_blog_post_by_slug(slug)
+    if not post:
+        raise HTTPException(status_code=404, detail="Artigo não encontrado")
+    return post
+
+
+@app.post("/api/admin/blog/posts")
+async def admin_upsert_blog_post(data: BlogPostSchema, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    saved = db.upsert_blog_post(data.model_dump())
+    return {"success": True, "item": saved}
+
+
+@app.post("/api/admin/blog/generate")
+async def admin_generate_blog_post(data: BlogGenerateSchema, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    article = generate_editorial_article(
+        topic=data.topic,
+        category=data.category or "EVERGREEN",
+        source_url=data.source_url or "",
+        source_name=data.source_name or "",
+        notes=data.notes or "",
+    )
+    saved = db.upsert_blog_post(article)
+    return {"success": True, "item": saved, "generated": article}
+
+
+@app.get("/api/user/lgpd-export")
+async def user_lgpd_export(x_user_id: str = Header(None)):
+    """Exportação completa dos dados pessoais do titular (Art. 18 da LGPD — Lei 13.709/2018)."""
+    uid = _require_user_id(x_user_id)
+    user = dict(db.get_user_by_id(uid) or {})
+    user.pop("password", None)
+    return {
+        "lgpd_export": True,
+        "basis": "Art. 18 da Lei nº 13.709/2018 (LGPD)",
+        "exported_at": datetime.now().isoformat(),
+        "user": user,
+        "profile": db.get_user_profile_settings(uid) or {},
+        "companies": db.get_user_companies(uid),
+        "documents": [
+            {k: v for k, v in d.items() if k != "file_data"}
+            for d in db.get_user_documents(uid)
+        ],
+        "saved_opportunities": db.get_saved_opportunities(uid, limit=200),
+        "bidding_searches": db.get_bidding_searches(uid),
+    }
+
+
+@app.delete("/api/user/lgpd-delete")
+async def user_lgpd_delete(x_user_id: str = Header(None)):
+    """Anonimização da conta e exclusão de dados pessoais conforme Art. 18 da LGPD."""
+    uid = _require_user_id(x_user_id)
+    with db._get_connection() as conn:
+        for tbl in (
+            "trial_memories",
+            "user_documents",
+            "user_companies",
+            "saved_opportunities",
+            "bidding_searches",
+            "bidding_chat_messages",
+            "user_profiles",
+        ):
+            try:
+                db._run_query(conn, f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+            except Exception:
+                pass
+        db._run_query(
+            conn,
+            "UPDATE users SET name = 'Titular Removido (LGPD)', email = ?, password = '', phone = '', document = '', blocked = 1 WHERE id = ?",
+            (f"removed_{uid}@lgpd.local", uid),
+        )
+    return {
+        "success": True,
+        "message": "Dados pessoais removidos/anonimizados conforme Art. 18 da LGPD.",
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8002)
+    port = int(os.environ.get("PORT", "8002"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

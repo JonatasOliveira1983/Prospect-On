@@ -34,7 +34,7 @@ export default function VoucherCardBanner({
   const isStory = format === "story";
   const dims = VOUCHER_FORMAT_DIMENSIONS[format];
 
-  const numericDays = parseInt(String(daysValid), 10) || 7;
+  const numericDays = parseInt(String(daysValid), 10) || 15;
   const headlineMain =
     numericDays >= 365 ? "1 ANO GRÁTIS" : `${numericDays} DIAS GRÁTIS`;
 
@@ -45,7 +45,7 @@ export default function VoucherCardBanner({
       ? `${displayRecipient.slice(0, 23).trim()}…`
       : displayRecipient;
 
-  const displayCode = (voucherCode.trim() || "PROSPECT-7DIAS").toUpperCase();
+  const displayCode = (voucherCode.trim() || "PROSPECT-15DIAS").toUpperCase();
   const codeFontSizeBase =
     displayCode.length <= 12 ? 44 : displayCode.length <= 17 ? 34 : 28;
   const codeFontSize = isStory ? codeFontSizeBase + 2 : codeFontSizeBase;
@@ -233,7 +233,7 @@ export default function VoucherCardBanner({
               lineHeight: 1.2,
             }}
           >
-            CONVITE EXCLUSIVO
+            CONVITE PERSONALIZADO · PLANOS A PARTIR DE R$ 147/MÊS
           </span>
           <div
             style={{

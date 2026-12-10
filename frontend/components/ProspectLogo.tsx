@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import React from "react";
 
 interface ProspectLogoProps {
   className?: string;
@@ -9,19 +9,51 @@ interface ProspectLogoProps {
   forceTheme?: "light" | "dark";
 }
 
+function PowerOnGlyph({
+  powerColor,
+  nColor,
+}: {
+  powerColor: string;
+  nColor: string;
+}) {
+  return (
+    <>
+      {/* Símbolo O (Power) centralizado à esquerda */}
+      <path
+        d="M52.5 46.5 A24 24 0 1 1 25.5 46.5"
+        stroke={powerColor}
+        strokeWidth="10.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <line
+        x1="39"
+        y1="30"
+        x2="39"
+        y2="56"
+        stroke={powerColor}
+        strokeWidth="10.5"
+        strokeLinecap="round"
+      />
+      {/* Letra n geométrica separada com espaçamento nítido */}
+      <path
+        d="M75 91 V50 H85.5 V56.2 C88.3 51.8 93.1 49.2 98.8 49.2 C108.5 49.2 114 55.6 114 66.5 V91 H103.2 V67.8 C103.2 61.2 100.1 58.2 94.9 58.2 C89.2 58.2 85.8 61.9 85.8 68.4 V91 H75 Z"
+        fill={nColor}
+      />
+    </>
+  );
+}
+
 export default function ProspectLogo({
   className = "",
   height = 30,
   variant = "full",
   forceTheme,
 }: ProspectLogoProps) {
-  const uid = useId().replace(/:/g, "");
   const showLight = forceTheme !== "dark";
   const showDark = forceTheme !== "light";
   const lightClass = forceTheme === "light" ? "" : "dark:hidden";
   const darkClass = forceTheme === "dark" ? "" : "hidden dark:inline";
-  const maskIconId = `pon-icon-mask-${uid}`;
-  const maskFullId = `pon-full-mask-${uid}`;
 
   if (variant === "icon") {
     return (
@@ -34,86 +66,17 @@ export default function ProspectLogo({
         role="img"
         aria-label="Prospect-On"
       >
-        {/* Modo Claro: Quadrado arredondado vermelho (#D00000) com Power + círculo N branco */}
+        {/* Modo Claro: fundo limpo, O Power laranja-avermelhado (#E8450E) + n azul-marinho (#0B1A33) */}
         {showLight && (
           <g className={lightClass}>
-            <rect x="4" y="4" width="120" height="120" rx="14" fill="#D00000" />
-            <path
-              d="M40.5 41.5 A36 36 0 1 0 87.5 41.5"
-              stroke="#FFFFFF"
-              strokeWidth="14"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <line
-              x1="64"
-              y1="22"
-              x2="64"
-              y2="57"
-              stroke="#FFFFFF"
-              strokeWidth="14"
-              strokeLinecap="round"
-            />
-            <circle cx="102" cy="102" r="14.5" fill="#FFFFFF" />
-            <text
-              x="102"
-              y="108.5"
-              textAnchor="middle"
-              fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-              fontWeight="900"
-              fontSize="18.5"
-              fill="#D00000"
-            >
-              N
-            </text>
+            <PowerOnGlyph powerColor="#E8450E" nColor="#0B1A33" />
           </g>
         )}
 
-        {/* Modo Escuro: 100% branco monocromático com recorte nítido */}
+        {/* Modo Escuro: 100% branco monocromático */}
         {showDark && (
           <g className={darkClass}>
-            <defs>
-              <mask id={maskIconId}>
-                <rect x="4" y="4" width="120" height="120" rx="14" fill="#FFFFFF" />
-                <path
-                  d="M40.5 41.5 A36 36 0 1 0 87.5 41.5"
-                  stroke="#000000"
-                  strokeWidth="14"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <line
-                  x1="64"
-                  y1="22"
-                  x2="64"
-                  y2="57"
-                  stroke="#000000"
-                  strokeWidth="14"
-                  strokeLinecap="round"
-                />
-                <circle cx="102" cy="102" r="14.5" fill="#000000" />
-              </mask>
-            </defs>
-            <rect
-              x="4"
-              y="4"
-              width="120"
-              height="120"
-              rx="14"
-              fill="#FFFFFF"
-              mask={`url(#${maskIconId})`}
-            />
-            <text
-              x="102"
-              y="108.5"
-              textAnchor="middle"
-              fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-              fontWeight="900"
-              fontSize="18.5"
-              fill="#FFFFFF"
-            >
-              N
-            </text>
+            <PowerOnGlyph powerColor="#FFFFFF" nColor="#FFFFFF" />
           </g>
         )}
       </svg>
@@ -123,57 +86,29 @@ export default function ProspectLogo({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 600 144"
+      viewBox="0 0 520 112"
       fill="none"
       style={{ height, width: "auto" }}
       className={`shrink-0 select-none ${className}`}
       role="img"
       aria-label="Prospect-On"
     >
-      {/* Modo Claro: Prospect- em azul marinho (#041B52) + Ícone vermelho oficial (#D00000) */}
+      {/* Modo Claro & PDFs: Prospect- e n em azul-marinho (#0B1A33) + O Power em laranja-avermelhado (#E8450E) */}
       {showLight && (
         <g className={lightClass}>
           <text
-            x="8"
-            y="102"
-            fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-            fontWeight="900"
-            fontSize="86"
-            letterSpacing="-2.5"
-            fill="#041B52"
+            x="6"
+            y="84"
+            fontFamily="Inter, Poppins, 'Segoe UI', Arial, sans-serif"
+            fontWeight="800"
+            fontSize="74"
+            letterSpacing="-2"
+            fill="#0B1A33"
           >
             Prospect-
           </text>
-          <g transform="translate(454, 10)">
-            <rect x="0" y="0" width="124" height="124" rx="14" fill="#D00000" />
-            <path
-              d="M37 39 A36 36 0 1 0 87 39"
-              stroke="#FFFFFF"
-              strokeWidth="14"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <line
-              x1="62"
-              y1="19"
-              x2="62"
-              y2="55"
-              stroke="#FFFFFF"
-              strokeWidth="14"
-              strokeLinecap="round"
-            />
-            <circle cx="101" cy="101" r="14.5" fill="#FFFFFF" />
-            <text
-              x="101"
-              y="107.5"
-              textAnchor="middle"
-              fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-              fontWeight="900"
-              fontSize="18.5"
-              fill="#D00000"
-            >
-              N
-            </text>
+          <g transform="translate(358, -5)">
+            <PowerOnGlyph powerColor="#E8450E" nColor="#0B1A33" />
           </g>
         </g>
       )}
@@ -181,60 +116,19 @@ export default function ProspectLogo({
       {/* Modo Escuro: Logomarca 100% branca monocromática */}
       {showDark && (
         <g className={darkClass}>
-          <defs>
-            <mask id={maskFullId}>
-              <rect x="0" y="0" width="124" height="124" rx="14" fill="#FFFFFF" />
-              <path
-                d="M37 39 A36 36 0 1 0 87 39"
-                stroke="#000000"
-                strokeWidth="14"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <line
-                x1="62"
-                y1="19"
-                x2="62"
-                y2="55"
-                stroke="#000000"
-                strokeWidth="14"
-                strokeLinecap="round"
-              />
-              <circle cx="101" cy="101" r="14.5" fill="#000000" />
-            </mask>
-          </defs>
           <text
-            x="8"
-            y="102"
-            fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-            fontWeight="900"
-            fontSize="86"
-            letterSpacing="-2.5"
+            x="6"
+            y="84"
+            fontFamily="Inter, Poppins, 'Segoe UI', Arial, sans-serif"
+            fontWeight="800"
+            fontSize="74"
+            letterSpacing="-2"
             fill="#FFFFFF"
           >
             Prospect-
           </text>
-          <g transform="translate(454, 10)">
-            <rect
-              x="0"
-              y="0"
-              width="124"
-              height="124"
-              rx="14"
-              fill="#FFFFFF"
-              mask={`url(#${maskFullId})`}
-            />
-            <text
-              x="101"
-              y="107.5"
-              textAnchor="middle"
-              fontFamily="Arial Black, Inter, Helvetica, sans-serif"
-              fontWeight="900"
-              fontSize="18.5"
-              fill="#FFFFFF"
-            >
-              N
-            </text>
+          <g transform="translate(358, -5)">
+            <PowerOnGlyph powerColor="#FFFFFF" nColor="#FFFFFF" />
           </g>
         </g>
       )}

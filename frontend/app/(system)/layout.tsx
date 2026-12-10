@@ -1,6 +1,5 @@
 "use client";
 
-import Sidebar from "../components/Sidebar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,9 +19,15 @@ import {
   Settings,
   Lock,
   Building2,
+  LayoutDashboard,
+  Scale,
+  Sparkles,
+  Sun,
+  Moon,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import ProspectLoader from "../../components/ProspectLoader";
+import { useTheme } from "../../components/ThemeProvider";
 
 export default function SystemLayout({
   children,
@@ -31,6 +36,7 @@ export default function SystemLayout({
 }>) {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme, toggleTheme, mounted } = useTheme();
   const [authorized, setAuthorized] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -112,24 +118,134 @@ export default function SystemLayout({
 
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
+    localStorage.removeItem("authToken");
     router.push("/");
   };
+
+  const trialDaysLeft = (() => {
+    const tier = String(currentUser?.plan_tier || "").toUpperCase();
+    if (!["TRIAL_15D", "TRIAL_VOUCHER"].includes(tier) || !currentUser?.trial_expires_at) {
+      return null;
+    }
+    const diff = new Date(currentUser.trial_expires_at).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / 86400000));
+  })();
 
   const drawerLinkClass =
     "flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] text-ink-secondary hover:text-ink hover:bg-surface font-normal transition-colors";
 
+  const topNavClass = (active: boolean) =>
+    `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
+      active
+        ? "bg-brand/10 text-brand-ink font-semibold"
+        : "text-ink-secondary hover:text-ink hover:bg-elevated/70"
+    }`;
+
   return (
     <div className="bg-canvas text-ink min-h-screen">
-      <div className={`flex flex-col ${viewMode === "desktop" ? "lg:flex-row" : ""}`}>
-        {viewMode === "desktop" && <Sidebar />}
+      <div className="flex flex-col">
         <main
           className={`flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-colors duration-150 ${
             viewMode === "desktop"
-              ? "lg:ml-64"
+              ? "w-full"
               : "w-full max-w-[480px] mx-auto border-x border-hairline bg-canvas"
           }`}
         >
-          {/* Top Header (Mobile + Modo Aplicativo) — limpo sem botões App / Claro-Escuro */}
+          {/* Barra Superior Desktop-First (libera 100% da largura do monitor) */}
+          {viewMode === "desktop" && (
+            <header className="hidden lg:flex sticky top-0 z-40 w-full h-14 px-6 bg-surface/95 backdrop-blur-md border-b border-hairline items-center justify-between gap-4">
+              <div className="flex items-center gap-6 min-w-0">
+                <Link href="/painel" className="inline-flex items-center shrink-0">
+                  <ProspectLogo height={26} />
+                </Link>
+                <nav className="flex items-center gap-1">
+                  <Link href="/painel" className={topNavClass(pathname === "/painel")}>
+                    <LayoutDashboard size={14} />
+                    <span>Painel</span>
+                  </Link>
+                  <Link
+                    href="/captacao-oportunidades?tab=search"
+                    className={topNavClass(pathname === "/captacao-oportunidades")}
+                  >
+                    <Compass size={14} />
+                    <span>Captação PNCP</span>
+                  </Link>
+                  <Link
+                    href="/captacao-oportunidades?tab=vault"
+                    className={topNavClass(false)}
+                  >
+                    <Building2 size={14} />
+                    <span>Cofre Laura</span>
+                  </Link>
+                  <Link
+                    href="/captacao-oportunidades?tab=saved"
+                    className={topNavClass(false)}
+                  >
+                    <FileSpreadsheet size={14} />
+                    <span>Planilha &amp; Kanban</span>
+                  </Link>
+                  <Link href="/dr-li" className={topNavClass(pathname === "/dr-li")}>
+                    <Scale size={14} />
+                    <span>Dr. Li</span>
+                  </Link>
+                </nav>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                {trialDaysLeft !== null && (
+                  <Link
+                    href="/planos"
+                    className="h-8 px-3 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Sparkles size={13} />
+                    <span>
+                      {trialDaysLeft > 0 ? `Trial: ${trialDaysLeft}d` : "Trial expirado"}
+                    </span>
+                  </Link>
+                )}
+                <Link
+                  href="/planos"
+                  className="h-8 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>Assinar Prospect-On</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label="Alternar tema"
+                  className="w-8 h-8 rounded-lg border border-hairline bg-elevated hover:bg-canvas text-ink-secondary hover:text-ink inline-flex items-center justify-center cursor-pointer"
+                >
+                  {mounted && theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+                </button>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="h-8 px-2.5 rounded-lg border border-hairline bg-elevated hover:bg-canvas text-xs font-medium text-ink inline-flex items-center gap-1"
+                  >
+                    <ShieldCheck size={14} className="text-brand-ink" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+                <Link
+                  href="/minha-conta"
+                  className="h-8 px-2.5 rounded-lg border border-hairline bg-elevated hover:bg-canvas text-xs font-medium text-ink inline-flex items-center gap-1.5"
+                >
+                  <User size={14} />
+                  <span className="max-w-[110px] truncate">{currentUser?.name || "Conta"}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sair"
+                  className="w-8 h-8 rounded-lg border border-hairline bg-elevated hover:bg-red-500/10 text-ink-muted hover:text-red-500 inline-flex items-center justify-center cursor-pointer"
+                >
+                  <LogOut size={14} />
+                </button>
+              </div>
+            </header>
+          )}
+
+          {/* Top Header (Mobile + Modo Aplicativo) */}
           <header
             className={`${
               viewMode === "app" ? "flex" : "lg:hidden flex"
@@ -192,7 +308,7 @@ export default function SystemLayout({
                       <span>Planilha e Kanban</span>
                     </Link>
 
-                    {/* Módulos em refinamento — lançamento em breve */}
+                    {/* Módulos exclusivos de plano pago */}
                     {[
                       { icon: Bell, label: "Boletim diário" },
                       { icon: TrendingUp, label: "Mercado e Catmat" },
@@ -200,24 +316,34 @@ export default function SystemLayout({
                     ].map((mod) => {
                       const ModIcon = mod.icon;
                       return (
-                        <div
+                        <Link
                           key={mod.label}
-                          title="Módulo em refinamento — lançamento em breve"
-                          className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted/70 cursor-not-allowed select-none"
+                          onClick={() => setDrawerOpen(false)}
+                          href="/planos"
+                          title="Exclusivo de planos pagos — clique para conhecer"
+                          className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-elevated/60 transition-colors"
                         >
                           <span className="inline-flex items-center gap-2.5 min-w-0">
-                            <ModIcon size={16} strokeWidth={1.5} className="shrink-0 opacity-60" />
+                            <ModIcon size={16} strokeWidth={1.5} className="shrink-0 opacity-70" />
                             <span className="truncate">{mod.label}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-hairline text-[9px] font-semibold uppercase tracking-wide text-ink-muted shrink-0">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-hairline text-[9px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300 shrink-0">
                             <Lock size={9} />
-                            Em breve
+                            Plano Pago
                           </span>
-                        </div>
+                        </Link>
                       );
                     })}
 
                     <div className="pt-2 mt-2 border-t border-hairline space-y-1">
+                      <Link
+                        onClick={() => setDrawerOpen(false)}
+                        href="/planos"
+                        className={drawerLinkClass}
+                      >
+                        <TrendingUp size={16} strokeWidth={1.5} className="text-brand-ink" />
+                        <span>Planos e Upgrade</span>
+                      </Link>
                       <Link
                         onClick={() => setDrawerOpen(false)}
                         href="/minha-conta"

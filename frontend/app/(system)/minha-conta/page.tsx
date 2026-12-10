@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Upload,
 } from "lucide-react";
-import { BACKEND } from "../../../lib/api";
+import { BACKEND, api } from "../../../lib/api";
 
 const ADMIN_EMAIL = "jonatasprojetos2013@gmail.com";
 
@@ -30,6 +30,7 @@ export default function MinhaContaPage() {
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [evolution, setEvolution] = useState<any>(null);
 
   useEffect(() => {
     const userJson = localStorage.getItem("currentUser");
@@ -48,6 +49,13 @@ export default function MinhaContaPage() {
       setPhone(user.phone || "");
       setDocument(user.document || "");
     }
+    api
+      .getTrialEvolution()
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setEvolution(d);
+      })
+      .catch(() => {});
   }, []);
 
   const handleAvatarFile = (file?: File) => {
@@ -420,6 +428,152 @@ export default function MinhaContaPage() {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      {/* Memórias e Evolução Diária (Dias Retroativos no Turso) */}
+      {evolution && (
+        <div className="bg-surface border border-hairline rounded-xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-ink">
+                Memórias da Conta &amp; Evolução Diária (Dias Retroativos)
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Plano atual: <strong className="text-ink">{evolution.plan_tier}</strong>
+                {evolution.days_total > 0
+                  ? ` · Dia ${evolution.days_elapsed} de ${evolution.days_total} · Restam ${evolution.days_remaining} dia(s)`
+                  : ""}
+              </p>
+            </div>
+            <Link
+              href="/planos"
+              className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center"
+            >
+              Ver planos e upgrade
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-canvas border border-hairline">
+              <span className="text-ink-muted block">Buscas PNCP</span>
+              <strong className="text-base text-ink">{evolution?.metrics?.searches_count ?? 0}</strong>
+            </div>
+            <div className="p-3 rounded-lg bg-canvas border border-hairline">
+              <span className="text-ink-muted block">Empresas no Cofre</span>
+              <strong className="text-base text-ink">{evolution?.metrics?.companies_count ?? 0}</strong>
+            </div>
+            <div className="p-3 rounded-lg bg-canvas border border-hairline">
+              <span className="text-ink-muted block">Documentos</span>
+              <strong className="text-base text-ink">{evolution?.metrics?.documents_count ?? 0}</strong>
+            </div>
+            <div className="p-3 rounded-lg bg-canvas border border-hairline">
+              <span className="text-ink-muted block">Oportunidades Salvas</span>
+              <strong className="text-base text-ink">{evolution?.metrics?.saved_opportunities ?? 0}</strong>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            {(evolution.retroactive_days || []).map((day: any) => (
+              <div
+                key={day.date}
+                className="p-3.5 rounded-lg border border-hairline bg-canvas/70 space-y-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">
+                    Dia {day.day_number} · {day.relative_label}
+                  </span>
+                  <span className="text-[11px] font-mono text-ink-muted">{day.date}</span>
+                </div>
+                {day.events.length === 0 ? (
+                  <p className="text-[11px] text-ink-muted">Nenhuma ação registrada neste dia.</p>
+                ) : (
+                  <ul className="space-y-1 text-[11px] text-ink-secondary">
+                    {day.events.map((ev: any, idx: number) => (
+                      <li key={idx}>
+                        • <strong className="text-ink">{ev.title}</strong>
+                        {ev.summary ? ` — ${ev.summary}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Privacidade & Direitos LGPD (Lei nº 13.709/2018) */}
+      <div className="bg-surface border border-hairline rounded-xl p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck size={20} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-ink">
+              Privacidade e Seus Dados (LGPD — Art. 18)
+            </h2>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Você tem direito à portabilidade e à eliminação dos seus dados pessoais e documentos armazenados no Prospect-On a qualquer momento.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await api.lgpdExport();
+                if (!res.ok) {
+                  setErrorMsg("Faça login novamente para exportar seus dados com segurança.");
+                  return;
+                }
+                const data = await res.json();
+                const blob = new Blob([JSON.stringify(data, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = window.document.createElement("a");
+                a.href = url;
+                a.download = `prospect-on-dados-lgpd-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setSuccessMsg("Exportação LGPD gerada com sucesso.");
+              } catch {
+                setErrorMsg("Erro ao exportar dados LGPD.");
+              }
+            }}
+            className="h-9 px-4 rounded-lg border border-hairline-strong bg-elevated hover:bg-canvas text-xs font-medium text-ink cursor-pointer"
+          >
+            Exportar meus dados (JSON)
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  "Tem certeza que deseja excluir/anonimizar sua conta e remover seus documentos conforme a LGPD? Esta ação não pode ser desfeita."
+                )
+              ) {
+                return;
+              }
+              try {
+                const res = await api.lgpdDelete();
+                if (!res.ok) {
+                  setErrorMsg("Faça login novamente para confirmar a exclusão.");
+                  return;
+                }
+                localStorage.removeItem("currentUser");
+                localStorage.removeItem("authToken");
+                window.location.href = "/";
+              } catch {
+                setErrorMsg("Erro ao processar exclusão LGPD.");
+              }
+            }}
+            className="h-9 px-4 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-600 dark:text-red-400 cursor-pointer"
+          >
+            Excluir minha conta (LGPD)
+          </button>
         </div>
       </div>
     </div>

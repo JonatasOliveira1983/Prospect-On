@@ -127,6 +127,7 @@ class Database:
                 ("login_count", "INTEGER DEFAULT 0"),
                 ("password_changed_at", "TEXT DEFAULT ''"),
                 ("blocked", "INTEGER DEFAULT 0"),
+                ("onboarding_tools", "TEXT DEFAULT ''"),
             ]:
                 try:
                     self._run_query(conn, f"ALTER TABLE users ADD COLUMN {col} {col_type}")
@@ -160,6 +161,40 @@ class Database:
                     user_email TEXT DEFAULT '',
                     event_type TEXT NOT NULL,
                     details TEXT DEFAULT '',
+                    created_at TEXT
+                )
+            """)
+
+            # 0.4 Memórias e Evolução Diária por Cliente (Turso / SQLite / Postgres)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS trial_memories (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    user_email TEXT DEFAULT '',
+                    memory_type TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    summary TEXT DEFAULT '',
+                    metadata_json TEXT DEFAULT '{}',
+                    day_number INTEGER DEFAULT 1,
+                    created_at TEXT
+                )
+            """)
+
+            # 0.5 Blog Editorial Prospect-On (Evergreen + Fontes Oficiais Gov.br / TCU / AGU)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS blog_posts (
+                    id TEXT PRIMARY KEY,
+                    slug TEXT UNIQUE NOT NULL,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    tag_label TEXT DEFAULT '',
+                    summary TEXT DEFAULT '',
+                    content_md TEXT NOT NULL,
+                    source_name TEXT DEFAULT '',
+                    source_url TEXT DEFAULT '',
+                    reading_minutes INTEGER DEFAULT 5,
+                    published INTEGER DEFAULT 1,
+                    published_at TEXT,
                     created_at TEXT
                 )
             """)
@@ -1817,6 +1852,8 @@ class Database:
         phone: str = "",
         document: str = "",
         voucher_code: str = "",
+        selected_tools: Optional[list] = None,
+        auto_trial_15d: bool = False,
     ) -> dict:
         email_clean = email.strip().lower()
         existing = self.get_user_by_email(email_clean)
@@ -1836,6 +1873,13 @@ class Database:
             days_valid = int(v["days_valid"] or 7)
             plan_tier = "TRIAL_VOUCHER"
             trial_expires_at = (datetime.now() + timedelta(days=days_valid)).isoformat()
+        elif auto_trial_15d:
+            days_valid = 15
+            plan_tier = "TRIAL_15D"
+            trial_expires_at = (datetime.now() + timedelta(days=15)).isoformat()
+
+        tools_list = [str(t).strip() for t in (selected_tools or []) if str(t).strip()]
+        tools_str = ",".join(tools_list)
 
         now_str = datetime.now().isoformat()
         with self._get_connection() as conn:
@@ -1844,8 +1888,9 @@ class Database:
                 """
                 INSERT INTO users (
                     email, password, name, role, phone, document,
-                    voucher_code, plan_tier, trial_expires_at, last_login_at, login_count, blocked, created_at
-                ) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, 1, 0, ?)
+                    voucher_code, plan_tier, trial_expires_at, onboarding_tools,
+                    last_login_at, login_count, blocked, created_at
+                ) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)
                 """,
                 (
                     email_clean,
@@ -1856,6 +1901,7 @@ class Database:
                     clean_voucher,
                     plan_tier,
                     trial_expires_at,
+                    tools_str,
                     now_str,
                     now_str,
                 ),
@@ -1877,9 +1923,248 @@ class Database:
                     "VOUCHER_REDEEMED",
                     f"Voucher {clean_voucher} ativado ({days_valid} dias gratuitos)",
                 )
+                self.add_trial_memory(
+                    user["id"],
+                    email_clean,
+                    "TRIAL_STARTED",
+                    f"Trial iniciado via voucher ({days_valid} dias)",
+                    f"Código {clean_voucher} ativado para a empresa {name.strip()}.",
+                    {"voucher_code": clean_voucher, "days": days_valid, "tools": tools_list},
+                )
+            elif auto_trial_15d:
+                self.log_user_activity(
+                    user["id"],
+                    email_clean,
+                    "TRIAL_15D_STARTED",
+                    f"Trial gratuito de 15 dias iniciado (ferramentas: {tools_str or 'padrão'})",
+                )
+                self.add_trial_memory(
+                    user["id"],
+                    email_clean,
+                    "ONBOARDING_STARTED",
+                    "Teste gratuito de 15 dias ativado",
+                    f"Conta criada no onboarding guiado. Ferramentas selecionadas: {', '.join(tools_list) if tools_list else 'Captação PNCP, Cofre da Laura, Kanban'}.",
+                    {"days": 15, "tools": tools_list, "document": document.strip()},
+                )
             else:
                 self.log_user_activity(user["id"], email_clean, "REGISTER", "Cadastro gratuito realizado")
         return user
+
+    def _compute_trial_day_number(self, created_at_str: str) -> int:
+        """Calcula em qual dia de jornada (1..N) o cliente está desde a criação da conta."""
+        if not created_at_str:
+            return 1
+        try:
+            start_dt = datetime.fromisoformat(created_at_str[:19]).date()
+            delta = (datetime.now().date() - start_dt).days + 1
+            return max(1, delta)
+        except Exception:
+            return 1
+
+    def add_trial_memory(
+        self,
+        user_id: int,
+        user_email: str,
+        memory_type: str,
+        title: str,
+        summary: str = "",
+        metadata: Optional[dict] = None,
+    ) -> dict:
+        """Registra uma memória de evolução do cliente gratuito/trial no Turso."""
+        import json
+        import uuid
+
+        user = self.get_user_by_id(int(user_id))
+        day_num = self._compute_trial_day_number((user or {}).get("created_at") or "")
+        mem_id = f"mem_{uuid.uuid4().hex[:12]}"
+        now_str = datetime.now().isoformat()
+        meta_str = json.dumps(metadata or {}, ensure_ascii=False)
+        email_clean = (user_email or (user or {}).get("email") or "").strip().lower()
+
+        try:
+            with self._get_connection() as conn:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO trial_memories (
+                        id, user_id, user_email, memory_type, title, summary, metadata_json, day_number, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (mem_id, int(user_id), email_clean, memory_type, title, summary, meta_str, day_num, now_str),
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"DB: Erro ao registrar memória do cliente {user_id}: {e}")
+
+        return {
+            "id": mem_id,
+            "user_id": int(user_id),
+            "memory_type": memory_type,
+            "title": title,
+            "summary": summary,
+            "day_number": day_num,
+            "created_at": now_str,
+        }
+
+    def get_trial_memories(self, user_id: int, limit: int = 100) -> list:
+        """Lista as memórias registradas do cliente ordenadas da mais recente para a mais antiga."""
+        import json
+
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    f"""
+                    SELECT id, user_id, user_email, memory_type, title, summary, metadata_json, day_number, created_at
+                    FROM trial_memories
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT {int(limit)}
+                    """,
+                    (int(user_id),),
+                )
+                rows = cur.fetchall()
+            items = []
+            for r in rows:
+                try:
+                    meta = json.loads(r[6] or "{}")
+                except Exception:
+                    meta = {}
+                items.append({
+                    "id": r[0],
+                    "user_id": r[1],
+                    "user_email": r[2] or "",
+                    "memory_type": r[3] or "",
+                    "title": r[4] or "",
+                    "summary": r[5] or "",
+                    "metadata": meta,
+                    "day_number": int(r[7] or 1),
+                    "created_at": r[8] or "",
+                })
+            return items
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar memórias do cliente {user_id}: {e}")
+            return []
+
+    def get_trial_evolution(self, user_id: int) -> dict:
+        """Consolida o status do trial (dias restantes/decorridos), memórias e linha do tempo retroativa."""
+        user = self.get_user_by_id(int(user_id))
+        if not user:
+            return {}
+
+        created_str = user.get("created_at") or datetime.now().isoformat()
+        expires_str = user.get("trial_expires_at") or ""
+        plan_tier = (user.get("plan_tier") or "FREE").upper()
+
+        try:
+            start_date = datetime.fromisoformat(created_str[:19]).date()
+        except Exception:
+            start_date = datetime.now().date()
+
+        today = datetime.now().date()
+        days_elapsed = max(1, (today - start_date).days + 1)
+        days_total = 15 if plan_tier == "TRIAL_15D" else (7 if plan_tier == "TRIAL_VOUCHER" else 0)
+        days_remaining = 0
+        is_expired = False
+
+        if expires_str:
+            try:
+                exp_dt = datetime.fromisoformat(expires_str[:19])
+                delta_sec = (exp_dt - datetime.now()).total_seconds()
+                if delta_sec <= 0:
+                    days_remaining = 0
+                    is_expired = True
+                else:
+                    days_remaining = max(1, int((delta_sec + 86399) // 86400))
+                if days_total == 0:
+                    days_total = max(days_elapsed + days_remaining - 1, 1)
+            except Exception:
+                pass
+
+        memories = self.get_trial_memories(int(user_id), limit=120)
+        logs = self.get_user_activity_logs(user_id=int(user_id), limit=120)
+
+        # Agrupa eventos por data para visão retroativa (de hoje até o dia 1)
+        events_by_date: dict = {}
+        for m in memories:
+            d_key = (m.get("created_at") or "")[:10]
+            if d_key:
+                events_by_date.setdefault(d_key, []).append({
+                    "kind": "memory",
+                    "type": m["memory_type"],
+                    "title": m["title"],
+                    "summary": m["summary"],
+                    "created_at": m["created_at"],
+                })
+        for lg in logs:
+            d_key = (lg.get("created_at") or "")[:10]
+            if d_key:
+                events_by_date.setdefault(d_key, []).append({
+                    "kind": "activity",
+                    "type": lg["event_type"],
+                    "title": lg["event_type"].replace("_", " ").title(),
+                    "summary": lg["details"],
+                    "created_at": lg["created_at"],
+                })
+
+        retroactive_days = []
+        span = min(max(days_elapsed, 1), 30)
+        for offset in range(span):
+            day_dt = today - timedelta(days=offset)
+            d_iso = day_dt.isoformat()
+            day_num = max(1, (day_dt - start_date).days + 1)
+            if offset == 0:
+                rel_label = "Hoje"
+            elif offset == 1:
+                rel_label = "Ontem"
+            else:
+                rel_label = f"Há {offset} dias"
+            retroactive_days.append({
+                "date": d_iso,
+                "day_number": day_num,
+                "relative_label": rel_label,
+                "events": events_by_date.get(d_iso, []),
+            })
+
+        bidding_metrics = self.get_user_bidding_metrics(int(user_id))
+        companies = self.get_user_companies(int(user_id))
+        docs = self.get_user_documents(int(user_id))
+        searches_count = 0
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    "SELECT COUNT(*) FROM bidding_searches WHERE user_id = ?",
+                    (int(user_id),),
+                )
+                row = cur.fetchone()
+                searches_count = int(row[0] or 0) if row else 0
+        except Exception:
+            pass
+
+        tools_raw = user.get("onboarding_tools") or ""
+        selected_tools = [t for t in tools_raw.split(",") if t.strip()]
+
+        return {
+            "user_id": int(user_id),
+            "plan_tier": plan_tier,
+            "trial_expires_at": expires_str,
+            "created_at": created_str,
+            "days_total": days_total,
+            "days_elapsed": days_elapsed,
+            "days_remaining": days_remaining,
+            "is_expired": is_expired,
+            "selected_tools": selected_tools,
+            "memories": memories,
+            "retroactive_days": retroactive_days,
+            "metrics": {
+                "searches_count": searches_count,
+                "companies_count": len(companies),
+                "documents_count": len(docs),
+                "saved_opportunities": bidding_metrics.get("total_saved", 0),
+                "kanban_count": bidding_metrics.get("total_kanban", 0),
+            },
+        }
 
     def admin_update_user_access(
         self,
@@ -2992,6 +3277,299 @@ class Database:
             "vouchers": self.get_vouchers(),
             "recent_activity": self.get_user_activity_logs(limit=40),
         }
+
+    def ensure_blog_seed(self):
+        """Popula os 6 artigos iniciais intercalados (Evergreen + Fontes Oficiais) se o blog estiver vazio."""
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(conn, "SELECT COUNT(*) FROM blog_posts")
+                row = cur.fetchone()
+                if row and int(row[0] or 0) > 0:
+                    return
+        except Exception:
+            return
+
+        now = datetime.now()
+        initial_posts = [
+            {
+                "id": "post_evergreen_dispensa_14133",
+                "slug": "dispensa-eletronica-lei-14133-passo-a-passo",
+                "title": "Dispensa Eletrônica na Lei nº 14.133/2021: como funciona e como participar",
+                "category": "EVERGREEN",
+                "tag_label": "Guia Prático · Lei 14.133",
+                "summary": "Entenda os limites de valor, os prazos reduzidos e o checklist de documentos para disputar dispensas eletrônicas no PNCP sem erros.",
+                "content_md": """A **Dispensa Eletrônica** prevista no art. 75 da **Lei nº 14.133/2021** tornou-se uma das portas de entrada mais rápidas para micro e pequenas empresas venderem ao poder público.
+
+### 1. Quando ocorre a Dispensa Eletrônica?
+Em contratações de menor valor (obras e serviços de engenharia ou serviços e compras comuns dentro dos tetos atualizados anualmente por decreto federal) ou em hipóteses específicas de emergência e contratação direta.
+
+### 2. Por que ela atrai tantos licitantes?
+- **Fluxo mais ágil:** o aviso fica aberto por prazo mínimo de 3 dias úteis antes da etapa de lances.
+- **Menor barreira inicial:** muitos órgãos simplificam exigências de habilitação, mantendo foco na regularidade fiscal (CND Federal, FGTS, CNDT) e compatibilidade do CNAE.
+- **Disputa transparente no PNCP e Compras.gov.br:** todo o aviso, termo de referência e resultado ficam públicos.
+
+### 3. Como o Prospect-On acelera sua participação
+1. No **Oráculo PNCP (Argos)**, filtre apenas dispensas abertas no seu estado e segmento.
+2. No **Cofre da Laura**, confira se suas certidões estão válidas antes de enviar proposta.
+3. No **Dr. Li**, pergunte ao termo de referência quais são os requisitos de entrega, garantia e atestado técnico.""",
+                "source_name": "Editorial Prospect-On · Lei nº 14.133/2021",
+                "source_url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm",
+                "reading_minutes": 5,
+                "published_at": (now - timedelta(days=1)).isoformat(),
+            },
+            {
+                "id": "post_oficial_pncp_avisos",
+                "slug": "pncp-como-acompanhar-avisos-e-editais-oficiais",
+                "title": "PNCP: como acompanhar avisos, editais e retificações oficiais sem perder prazos",
+                "category": "OFICIAL_GOV",
+                "tag_label": "Fonte Oficial · PNCP / Gov.br",
+                "summary": "Análise prática da centralização obrigatória no Portal Nacional de Contratações Públicas e como monitorar alterações de edital.",
+                "content_md": """O **Portal Nacional de Contratações Públicas (PNCP)** centraliza avisos de contratação direta, editais de pregão, concorrências e atas de registro de preços de órgãos federais, estaduais e municipais.
+
+### O que observar nos dados oficiais do PNCP
+- **Data de abertura e encerramento de propostas:** muitos editais sofrem retificações dias após a publicação inicial.
+- **Link direto do processo e arquivos anexos:** termo de referência, estudo técnico preliminar (ETP) e planilhas orçamentárias são publicados na íntegra.
+- **Modalidade e amparo legal:** diferenciar Pregão Eletrônico, Concorrência e Dispensa evita erros na contagem de prazos.
+
+### Boas práticas para não perder oportunidades
+Em vez de consultar portais manualmente todos os dias, configure seus termos e CNAEs no **Oráculo PNCP** do Prospect-On e salve os processos prioritários no **Funil Kanban** para acompanhar cada etapa.""",
+                "source_name": "Portal Nacional de Contratações Públicas (PNCP)",
+                "source_url": "https://pncp.gov.br/",
+                "reading_minutes": 4,
+                "published_at": (now - timedelta(days=2)).isoformat(),
+            },
+            {
+                "id": "post_evergreen_art164_impugnacao",
+                "slug": "prazo-impugnacao-esclarecimento-art-164-lei-14133",
+                "title": "Prazo de Impugnação e Esclarecimento (Art. 164): como contar os 3 dias úteis",
+                "category": "EVERGREEN",
+                "tag_label": "Guia Jurídico · Art. 164",
+                "summary": "Saiba quando questionar exigências restritivas no edital e como a contagem correta dos 3 dias úteis evita a perda do direito.",
+                "content_md": """O **art. 164 da Lei nº 14.133/2021** garante a qualquer pessoa o direito de impugnar edital de licitação por irregularidade ou solicitar esclarecimentos sobre seus termos.
+
+### Regra de prazo na prática
+O pedido deve ser protocolado **até 3 (três) dias úteis antes da data de abertura do certame**. A contagem exclui o dia da sessão e considera apenas dias úteis de expediente do órgão.
+
+### Quando vale a pena impugnar ou pedir esclarecimento?
+- Exigência de marca específica sem justificativa técnica;
+- Atestado de capacidade técnica desproporcional ao objeto;
+- Dúvida sobre local de execução, quantitativos ou prazo de pagamento.
+
+### Como o Prospect-On ajuda
+Ao consultar uma licitação no **Oráculo PNCP**, o sistema calcula automaticamente o alerta de prazo do **Art. 164**, evitando que sua empresa perca a janela legal de questionamento.""",
+                "source_name": "Editorial Prospect-On · Lei nº 14.133/2021",
+                "source_url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm",
+                "reading_minutes": 5,
+                "published_at": (now - timedelta(days=4)).isoformat(),
+            },
+            {
+                "id": "post_oficial_tcu_agu_atestados",
+                "slug": "tcu-e-agu-entendimentos-atestados-e-diligencias",
+                "title": "TCU e AGU: o que observar sobre atestados técnicos e diligências na habilitação",
+                "category": "OFICIAL_GOV",
+                "tag_label": "Fonte Oficial · TCU / AGU",
+                "summary": "Síntese prática sobre o limite da diligência (art. 64 da Lei 14.133) e a comprovação de aptidão técnica sem formalismo excessivo.",
+                "content_md": """A jurisprudência do **Tribunal de Contas da União (TCU)** e as orientações da **Advocacia-Geral da União (AGU)** reforçam que a habilitação busca comprovar a capacidade real da empresa, evitando inabilitações por formalismo exagerado.
+
+### Pontos de atenção para o licitante
+1. **Vedação a documento novo vs. esclarecimento (art. 64):** documentos que apenas esclarecem ou atestam condição pré-existente à abertura da sessão podem ser objeto de diligência pelo agente de contratação.
+2. **Atestado compatível, não idêntico:** a exigência de experiência anterior deve guardar pertinência e compatibilidade em características, quantidades e prazos com o objeto licitado.
+3. **Organização prévia vence disputas:** manter seus atestados e acervos em PDF já extraídos no **Cofre da Laura** permite confrontar item a item antes do envio da proposta.""",
+                "source_name": "TCU / AGU · Fontes Públicas Oficiais",
+                "source_url": "https://portal.tcu.gov.br/",
+                "reading_minutes": 6,
+                "published_at": (now - timedelta(days=6)).isoformat(),
+            },
+            {
+                "id": "post_evergreen_checklist_certidoes",
+                "slug": "checklist-certidoes-habilitacao-licitacoes",
+                "title": "Checklist de Certidões para Habilitação: CND Federal, FGTS, CNDT e Balanço",
+                "category": "EVERGREEN",
+                "tag_label": "Guia de Habilitação",
+                "summary": "Evite desclassificação após vencer os lances: veja a lista completa de documentos fiscais, trabalhistas e econômicos exigidos.",
+                "content_md": """Vencer a etapa de lances e ser inabilitado por uma certidão vencida é um dos erros mais caros em licitações públicas.
+
+### Documentos essenciais que devem estar sempre em dia
+- **CNPJ e Contrato Social consolidado** (ou requerimento de empresário);
+- **CND Federal / Dívida Ativa da União**;
+- **CRF do FGTS** (Caixa Econômica Federal);
+- **CNDT** (Certidão Negativa de Débitos Trabalhistas);
+- **Certidões Estadual e Municipal** da sede da empresa;
+- **Balanço Patrimonial** e demonstrações contábeis (quando exigido no edital).
+
+### Dica prática
+Suba todos esses PDFs uma única vez no **Cofre da Laura** no Prospect-On: a plataforma lê o conteúdo real e avisa quando alguma certidão está próxima do vencimento.""",
+                "source_name": "Editorial Prospect-On · Habilitação",
+                "source_url": "https://www.gov.br/compras/pt-br",
+                "reading_minutes": 4,
+                "published_at": (now - timedelta(days=8)).isoformat(),
+            },
+            {
+                "id": "post_oficial_compras_me_epp",
+                "slug": "compras-gov-beneficios-me-epp-lei-14133",
+                "title": "Compras.gov.br e benefícios para ME/EPP: empate ficto e cota reservada",
+                "category": "OFICIAL_GOV",
+                "tag_label": "Fonte Oficial · Compras.gov.br",
+                "summary": "Como micro e pequenas empresas podem usar o art. 4º da Lei 14.133 e a LC 123/2006 para ganhar vantagem competitiva legal.",
+                "content_md": """O portal **Compras.gov.br** operacionaliza os benefícios previstos na **Lei Complementar nº 123/2006**, mantidos pelo **art. 4º da Lei nº 14.133/2021** para Microempresas (ME) e Empresas de Pequeno Porte (EPP).
+
+### Principais vantagens em disputas oficiais
+- **Empate ficto:** se a melhor proposta for de grande empresa e a ME/EPP estiver até 5% acima (no pregão), ela pode cobrir o lance vencedor.
+- **Regularidade fiscal tardia:** havendo restrição fiscal na habilitação, a ME/EPP tem prazo legal para regularizar a certidão após ser declarada vencedora.
+- **Licitações exclusivas até R$ 80 mil:** itens e processos exclusivos ampliam muito a taxa de vitória de empresas locais e regionais.""",
+                "source_name": "Portal de Compras do Governo Federal",
+                "source_url": "https://www.gov.br/compras/pt-br",
+                "reading_minutes": 5,
+                "published_at": (now - timedelta(days=10)).isoformat(),
+            },
+        ]
+
+        now_str = now.isoformat()
+        with self._get_connection() as conn:
+            for p in initial_posts:
+                self._run_query(
+                    conn,
+                    """
+                    INSERT INTO blog_posts (
+                        id, slug, title, category, tag_label, summary, content_md,
+                        source_name, source_url, reading_minutes, published, published_at, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                    """,
+                    (
+                        p["id"],
+                        p["slug"],
+                        p["title"],
+                        p["category"],
+                        p["tag_label"],
+                        p["summary"],
+                        p["content_md"],
+                        p["source_name"],
+                        p["source_url"],
+                        p["reading_minutes"],
+                        p["published_at"],
+                        now_str,
+                    ),
+                )
+            conn.commit()
+
+    def get_blog_posts(self, category: str = "", limit: int = 30) -> list:
+        self.ensure_blog_seed()
+        try:
+            with self._get_connection() as conn:
+                if category:
+                    cur = self._run_query(
+                        conn,
+                        f"""
+                        SELECT id, slug, title, category, tag_label, summary, content_md,
+                               source_name, source_url, reading_minutes, published_at
+                        FROM blog_posts
+                        WHERE published = 1 AND UPPER(category) = ?
+                        ORDER BY published_at DESC
+                        LIMIT {int(limit)}
+                        """,
+                        (category.strip().upper(),),
+                    )
+                else:
+                    cur = self._run_query(
+                        conn,
+                        f"""
+                        SELECT id, slug, title, category, tag_label, summary, content_md,
+                               source_name, source_url, reading_minutes, published_at
+                        FROM blog_posts
+                        WHERE published = 1
+                        ORDER BY published_at DESC
+                        LIMIT {int(limit)}
+                        """,
+                    )
+                rows = cur.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "slug": r[1],
+                    "title": r[2],
+                    "category": r[3],
+                    "tag_label": r[4] or "",
+                    "summary": r[5] or "",
+                    "content_md": r[6] or "",
+                    "source_name": r[7] or "",
+                    "source_url": r[8] or "",
+                    "reading_minutes": int(r[9] or 5),
+                    "published_at": r[10] or "",
+                }
+                for r in rows
+            ]
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar blog_posts: {e}")
+            return []
+
+    def get_blog_post_by_slug(self, slug: str) -> Optional[dict]:
+        self.ensure_blog_seed()
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT id, slug, title, category, tag_label, summary, content_md,
+                           source_name, source_url, reading_minutes, published_at
+                    FROM blog_posts
+                    WHERE slug = ? AND published = 1
+                    LIMIT 1
+                    """,
+                    (slug.strip(),),
+                )
+                r = cur.fetchone()
+            if not r:
+                return None
+            return {
+                "id": r[0],
+                "slug": r[1],
+                "title": r[2],
+                "category": r[3],
+                "tag_label": r[4] or "",
+                "summary": r[5] or "",
+                "content_md": r[6] or "",
+                "source_name": r[7] or "",
+                "source_url": r[8] or "",
+                "reading_minutes": int(r[9] or 5),
+                "published_at": r[10] or "",
+            }
+        except Exception as e:
+            logger.error(f"DB: Erro ao buscar post {slug}: {e}")
+            return None
+
+    def upsert_blog_post(self, post: dict) -> dict:
+        import uuid
+        post_id = str(post.get("id") or f"post_{uuid.uuid4().hex[:10]}")
+        slug = str(post.get("slug") or "").strip().lower()
+        now_str = datetime.now().isoformat()
+        pub_at = post.get("published_at") or now_str
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                INSERT OR REPLACE INTO blog_posts (
+                    id, slug, title, category, tag_label, summary, content_md,
+                    source_name, source_url, reading_minutes, published, published_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """,
+                (
+                    post_id,
+                    slug,
+                    post.get("title", ""),
+                    (post.get("category") or "EVERGREEN").upper(),
+                    post.get("tag_label", ""),
+                    post.get("summary", ""),
+                    post.get("content_md", ""),
+                    post.get("source_name", "Editorial Prospect-On"),
+                    post.get("source_url", ""),
+                    int(post.get("reading_minutes") or 5),
+                    pub_at,
+                    now_str,
+                ),
+            )
+            conn.commit()
+        return self.get_blog_post_by_slug(slug) or {"id": post_id, "slug": slug}
+
 
 if __name__ == "__main__":
     db = Database()

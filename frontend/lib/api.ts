@@ -27,20 +27,25 @@ function resolveBackendUrl(): string {
 export const BACKEND = resolveBackendUrl();
 
 function getUserIdHeader(): { [key: string]: string } {
+  const headers: { [key: string]: string } = {};
   if (typeof window !== "undefined") {
+    const token = localStorage.getItem("authToken");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
     const userJson = localStorage.getItem("currentUser");
     if (userJson) {
       try {
         const user = JSON.parse(userJson);
         if (user && user.id) {
-          return { "X-User-Id": user.id.toString() };
+          headers["X-User-Id"] = user.id.toString();
         }
       } catch (e) {
         console.error("Erro ao ler currentUser para header", e);
       }
     }
   }
-  return {};
+  return headers;
 }
 
 export const api = {
@@ -117,11 +122,42 @@ export const api = {
     }),
   adminUsers: () =>
     fetch(`${BACKEND}/api/admin/users`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
-  register: (body: { email: string; password: string; name: string; phone?: string; document?: string }) =>
+  register: (body: {
+    email: string;
+    password: string;
+    name: string;
+    phone?: string;
+    document?: string;
+    voucher_code?: string;
+    selected_tools?: string[];
+    auto_trial_15d?: boolean;
+    lgpd_accepted?: boolean;
+  }) =>
     fetch(`${BACKEND}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+    }),
+  getTrialEvolution: () =>
+    fetch(`${BACKEND}/api/user/trial-evolution`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  addTrialMemory: (body: { memory_type?: string; title: string; summary?: string; metadata?: Record<string, unknown> }) =>
+    fetch(`${BACKEND}/api/user/trial-memories`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  lgpdExport: () =>
+    fetch(`${BACKEND}/api/user/lgpd-export`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  lgpdDelete: () =>
+    fetch(`${BACKEND}/api/user/lgpd-delete`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
     }),
   getPersonalization: () =>
     fetch(`${BACKEND}/api/user/personalization`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
@@ -370,10 +406,35 @@ export const api = {
       cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),
+  adminGetUserTrialEvolution: (userId: number) =>
+    fetch(`${BACKEND}/api/admin/users/${userId}/trial-evolution`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   adminDeleteUser: (userId: number) =>
     fetch(`${BACKEND}/api/admin/users/${userId}`, {
       method: 'DELETE',
       headers: { ...getUserIdHeader() },
+    }),
+  getBlogPosts: (category: string = '', limit: number = 30) => {
+    const q = new URLSearchParams();
+    if (category) q.set('category', category);
+    if (limit) q.set('limit', String(limit));
+    return fetch(`${BACKEND}/api/blog/posts?${q.toString()}`, { cache: 'no-store' });
+  },
+  getBlogPost: (slug: string) =>
+    fetch(`${BACKEND}/api/blog/posts/${encodeURIComponent(slug)}`, { cache: 'no-store' }),
+  adminGenerateBlogPost: (body: {
+    topic: string;
+    category?: string;
+    source_name?: string;
+    source_url?: string;
+    notes?: string;
+  }) =>
+    fetch(`${BACKEND}/api/admin/blog/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
     }),
   validateVoucher: (code: string) =>
     fetch(`${BACKEND}/api/vouchers/validate/${encodeURIComponent(code)}`, {

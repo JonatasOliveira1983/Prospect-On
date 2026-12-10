@@ -42,9 +42,9 @@ type AdminTab = "overview" | "infra" | "vouchers" | "emails" | "users";
 function buildPromoCopyPresets(days: number) {
   const label = days >= 365 ? "1 ano" : `${days} ${days === 1 ? "dia" : "dias"}`;
   return [
-    `Sua empresa pronta para vencer mais licitações no PNCP com IA: ${label} gratuitos no Prospect-On com Cofre da Laura, Dossiê A4, Dr. Li Jurídico e Sala de Disputa.`,
-    `Pare de perder editais por prazo ou certidão vencida. Teste o Prospect-On gratuitamente por ${label} e automatize buscas PNCP, habilitação e lances.`,
-    `Convite VIP para sua equipe de licitações: acesse por ${label} todas as ferramentas de inteligência do Prospect-On na Lei 14.133/2021.`,
+    `Convite personalizado: teste o Prospect-On por ${label} gratuitos com Oráculo PNCP, Cofre da Laura e Dossiê A4. Planos a partir de R$ 147/mês após o teste.`,
+    `Pare de perder editais por prazo ou certidão vencida. Use o Prospect-On grátis por ${label} e conheça nossos planos a partir de R$ 147/mês.`,
+    `Sua equipe convidada para testar o Prospect-On na Lei 14.133/2021 por ${label} sem cartão de crédito. Planos a partir de R$ 147/mês.`,
   ];
 }
 
@@ -87,18 +87,18 @@ export default function AdminControlPanelPage() {
   const [newRole, setNewRole] = useState("user");
   const [creating, setCreating] = useState(false);
 
-  // Vouchers promocionais
+  // Convites personalizados de 15 dias
   const [recipientName, setRecipientName] = useState("");
   const [publicSiteUrl, setPublicSiteUrl] = useState("");
   const [voucherCode, setVoucherCode] = useState("");
-  const [daysValid, setDaysValid] = useState("7");
+  const [daysValid, setDaysValid] = useState("15");
   const [maxUses, setMaxUses] = useState("1");
   const [promoCopyIdx, setPromoCopyIdx] = useState<number | null>(0);
-  const [promoCopy, setPromoCopy] = useState(() => buildPromoCopyPresets(7)[0]);
+  const [promoCopy, setPromoCopy] = useState(() => buildPromoCopyPresets(15)[0]);
 
   useEffect(() => {
     if (promoCopyIdx !== null) {
-      const d = parseInt(daysValid, 10) || 7;
+      const d = parseInt(daysValid, 10) || 15;
       setPromoCopy(buildPromoCopyPresets(d)[promoCopyIdx] || buildPromoCopyPresets(d)[0]);
     }
   }, [daysValid, promoCopyIdx]);
@@ -763,7 +763,7 @@ export default function AdminControlPanelPage() {
             <span>Painel administrativo mestre</span>
           </h1>
           <p className="text-xs text-ink-muted mt-1">
-            Vouchers promocionais de 7 dias, auditoria de acessos, trocas de senha e saúde da plataforma
+            Convites personalizados de 15 dias grátis (planos a partir de R$ 147/mês), auditoria de acessos e saúde da plataforma
           </p>
         </div>
 

@@ -24,74 +24,6 @@ import ProspectLogo from "../components/ProspectLogo";
 import { useTheme } from "../components/ThemeProvider";
 import LgpdBanner from "../components/LgpdBanner";
 
-const PLANS = [
-  {
-    id: "essencial",
-    name: "Essencial",
-    price: "R$ 147",
-    yearlyPrice: "R$ 117",
-    yearlyTotal: "R$ 1.404/ano",
-    period: "/mês",
-    subtitle: "Para ME e EPP que estão estruturando a participação no PNCP.",
-    highlight: false,
-    ctaLabel: "Começar no Essencial",
-    features: [
-      "1 empresa (CNPJ) cadastrada no Cofre da Laura",
-      "Oráculo PNCP com busca por voz e filtros naturais",
-      "Validação automática de prazo Art. 164 (Lei 14.133)",
-      "Upload e leitura de CNDs, FGTS, CNDT e Contrato Social",
-      "Planilha e Funil Kanban isolados da sua conta",
-      "Até 20 Dossiês Executivos A4 completos por mês",
-      "Suporte a Modo Claro e Modo Escuro",
-    ],
-  },
-  {
-    id: "profissional",
-    name: "Profissional",
-    price: "R$ 297",
-    yearlyPrice: "R$ 247",
-    yearlyTotal: "R$ 2.964/ano",
-    period: "/mês",
-    subtitle: "Para empresas que disputam pregões e dispensas toda semana.",
-    highlight: true,
-    badge: "Mais escolhido",
-    ctaLabel: "Contratar Profissional",
-    features: [
-      "Até 5 empresas (CNPJs) no Cofre Multi-Empresa da Laura",
-      "Chat Agêntico com MCP movimentando Kanban e Sala de Disputa",
-      "Dossiês Executivos A4 e Pergunte ao Edital ilimitados (Dr. Li)",
-      "Geração de Esclarecimentos, Impugnações e Recursos (Lei 14.133)",
-      "Leitura profunda de Atestados Técnicos em PDF pela IA",
-      "Mercado Atlas: histórico de preços PNCP sem outliers e CATMAT",
-      "Sala de Disputa Sentinela com trava automática de Stop-Loss",
-      "Boletim diário automático com aderência ao seu CNAE",
-      "Ativação imediata com suporte prioritário",
-    ],
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    price: "R$ 597",
-    yearlyPrice: "R$ 497",
-    yearlyTotal: "R$ 5.964/ano",
-    period: "/mês",
-    subtitle: "Para assessorias de licitação, consórcios e grupos econômicos.",
-    highlight: false,
-    ctaLabel: "Contratar Enterprise",
-    features: [
-      "Empresas (CNPJs) ilimitadas no Cofre Documental",
-      "Múltiplos usuários operando com auditoria administrativa",
-      "Fluxo completo de Concorrência, Pregão e Dispensa Eletrônica",
-      "Confronto simultâneo de acervo técnico e balanço patrimonial",
-      "Exportação corporativa A4 em PDF e compartilhamento WhatsApp",
-      "Monitoramento de chat ao vivo com Conector Chrome",
-      "Base OpenViking dedicada de normas técnicas e jurisprudência",
-      "Preparado para alertas automáticos no WhatsApp",
-      "Onboarding assistido para equipe comercial e jurídica",
-    ],
-  },
-];
-
 const TESTIMONIALS = [
   {
     name: "Carlos Eduardo Mendes",
@@ -143,8 +75,8 @@ const FAQS = [
     a: "Todas as oportunidades vêm diretamente das APIs oficiais do Portal Nacional de Contratações Públicas (PNCP) e dos arquivos originais dos órgãos públicos. O sistema nunca inventa datas, valores ou cláusulas.",
   },
   {
-    q: "Como funciona o voucher promocional de 7 dias gratuitos?",
-    a: "Você recebe um código exclusivo (ou link direto pelo WhatsApp), acessa a página de ativação, cria seu e-mail e senha e usa todas as ferramentas do plano por 7 dias sem custo.",
+    q: "Como funciona o teste gratuito de 15 dias?",
+    a: "Você acessa a página de boas-vindas, escolhe as ferramentas que quer testar, faz seu pré-cadastro sem cartão de crédito e libera 15 dias gratuitos. Depois do teste, você pode escolher um plano a partir de R$ 147/mês dentro da própria plataforma.",
   },
   {
     q: "Posso cadastrar mais de uma empresa (CNPJ) na mesma conta?",
@@ -168,7 +100,6 @@ export default function LandingPage() {
   const { theme, toggleTheme, mounted } = useTheme();
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
@@ -199,9 +130,12 @@ export default function LandingPage() {
             <a href="#agentes" className="hover:text-ink transition-colors">
               Agentes IA
             </a>
-            <a href="#planos" className="hover:text-ink transition-colors">
-              Planos
-            </a>
+            <Link href="/boas-vindas" className="hover:text-ink transition-colors">
+              Teste grátis
+            </Link>
+            <Link href="/blog" className="hover:text-ink transition-colors">
+              Blog
+            </Link>
             <a href="#depoimentos" className="hover:text-ink transition-colors">
               Depoimentos
             </a>
@@ -234,11 +168,10 @@ export default function LandingPage() {
               Entrar
             </Link>
             <Link
-              href="/login?mode=voucher"
+              href="/boas-vindas"
               className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              <Ticket size={14} strokeWidth={1.5} />
-              <span className="hidden sm:inline">Ativar voucher</span>
+              <span>Testar 15 dias grátis</span>
             </Link>
           </div>
         </div>
@@ -278,21 +211,25 @@ export default function LandingPage() {
               de página e controle seu Kanban e Stop-Loss em um só lugar.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href="#planos"
-                className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
-              >
-                <span>Ver os 3 planos</span>
-                <ArrowRight size={16} strokeWidth={1.5} />
-              </a>
-              <Link
-                href="/login?mode=voucher"
-                className="h-11 px-5 rounded-lg bg-elevated/90 hover:bg-surface border border-hairline-strong text-ink text-sm font-medium inline-flex items-center gap-2 transition-colors"
-              >
-                <Ticket size={16} strokeWidth={1.5} className="text-brand-ink" />
-                <span>Ativar voucher de 7 dias</span>
-              </Link>
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/boas-vindas"
+                  className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                >
+                  <span>Testar grátis por 15 dias</span>
+                  <ArrowRight size={16} strokeWidth={1.5} />
+                </Link>
+                <Link
+                  href="/login"
+                  className="h-11 px-5 rounded-lg bg-elevated/90 hover:bg-surface border border-hairline-strong text-ink text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                >
+                  <span>Já tenho conta</span>
+                </Link>
+              </div>
+              <p className="text-xs text-ink-muted">
+                Planos a partir de R$ 147/mês após o teste gratuito · Sem cartão para começar.
+              </p>
             </div>
 
             <div className="grid grid-cols-3 gap-4 pt-4 border-t border-hairline max-w-lg">
@@ -446,150 +383,43 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* SEÇÃO: 3 PLANOS DETALHADOS */}
+      {/* SEÇÃO: MONTE SEU TESTE GRATUITO DE 15 DIAS */}
       <section
-        id="planos"
+        id="teste-gratis"
         className="border-y border-hairline bg-surface/60 py-16 lg:py-20 px-4 sm:px-6"
       >
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-4">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-brand-ink">Planos e investimentos</p>
-              <h2 className="text-3xl font-semibold text-ink tracking-tight">
-                Escolha o plano ideal para a operação da sua empresa
-              </h2>
-              <p className="text-sm text-ink-secondary">
-                Sem taxa de implantação, ativação imediata via Pix, Cartão ou Boleto (Asaas) e conformidade total com a LGPD.
-              </p>
-            </div>
-
-            {/* Alternador Mensal / Anual */}
-            <div className="inline-flex items-center p-1 rounded-xl bg-elevated border border-hairline shadow-sm">
-              <button
-                type="button"
-                onClick={() => setBillingCycle("MONTHLY")}
-                className={`h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  billingCycle === "MONTHLY"
-                    ? "bg-brand text-white shadow-sm"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div className="rounded-2xl bg-elevated border border-hairline p-8 sm:p-10 text-center space-y-5 shadow-lg">
+            <p className="text-xs font-medium text-brand-ink">
+              Experimente na prática antes de escolher um plano
+            </p>
+            <h2 className="text-3xl font-semibold text-ink tracking-tight">
+              Monte seu teste gratuito de 15 dias em menos de 1 minuto
+            </h2>
+            <p className="text-sm text-ink-secondary max-w-2xl mx-auto leading-relaxed">
+              Conheça cada ferramenta do Prospect-On, libere o Oráculo PNCP, Cofre da Laura,
+              Dossiê A4 (Dr. Li) e Kanban sem cadastrar cartão de crédito.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Link
+                href="/boas-vindas"
+                className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
               >
-                Mensal
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle("YEARLY")}
-                className={`h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  billingCycle === "YEARLY"
-                    ? "bg-brand text-white shadow-sm"
-                    : "text-ink-secondary hover:text-ink"
-                }`}
+                <span>Começar teste grátis de 15 dias</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
+              </Link>
+              <Link
+                href="/login"
+                className="h-11 px-5 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-ink text-sm font-medium inline-flex items-center transition-colors"
               >
-                <span>Anual</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                    billingCycle === "YEARLY"
-                      ? "bg-white/20 text-white"
-                      : "bg-emerald-500/15 text-emerald-500"
-                  }`}
-                >
-                  até 20% OFF
-                </span>
-              </button>
+                Já tenho conta
+              </Link>
             </div>
+            <p className="text-xs text-ink-muted">
+              Planos a partir de R$ 147/mês disponíveis dentro da plataforma após o período gratuito.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            {PLANS.map((plan) => (
-              <div
-                key={plan.id}
-                className={`rounded-xl p-6 sm:p-8 flex flex-col justify-between transition-transform duration-300 lg:hover:-translate-y-1 ${
-                  plan.highlight
-                    ? "bg-elevated border-2 border-brand shadow-xl"
-                    : "bg-elevated border border-hairline"
-                }`}
-              >
-                <div className="space-y-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-lg font-semibold text-ink">{plan.name}</h3>
-                      <p className="text-xs text-ink-muted mt-1">{plan.subtitle}</p>
-                    </div>
-                    {plan.badge && (
-                      <span className="px-2.5 py-1 rounded-md bg-brand-subtle text-brand-ink text-[11px] font-medium shrink-0">
-                        {plan.badge}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="pb-4 border-b border-hairline space-y-1">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-semibold text-ink tabular-nums">
-                        {billingCycle === "YEARLY" ? plan.yearlyPrice : plan.price}
-                      </span>
-                      <span className="text-xs text-ink-muted">{plan.period}</span>
-                    </div>
-                    {billingCycle === "YEARLY" && (
-                      <p className="text-[11px] text-emerald-500 font-medium">
-                        Cobrança anual de {plan.yearlyTotal}
-                      </p>
-                    )}
-                  </div>
-
-                  <ul className="space-y-2.5 text-xs text-ink-secondary">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5">
-                        <Check
-                          size={15}
-                          strokeWidth={1.5}
-                          className="text-[var(--status-success)] shrink-0 mt-0.5"
-                        />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-6 mt-6 border-t border-hairline">
-                  <Link
-                    href={`/checkout?plano=${plan.id}&ciclo=${billingCycle}`}
-                    className={`w-full h-10 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors ${
-                      plan.highlight
-                        ? "bg-brand hover:bg-brand-hover text-white"
-                        : "bg-surface hover:bg-canvas border border-hairline-strong text-ink"
-                    }`}
-                  >
-                    <span>{plan.ctaLabel}</span>
-                    <ArrowRight size={14} strokeWidth={1.5} />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Faixa Voucher 7 Dias */}
-          <div className="rounded-xl bg-elevated border border-hairline p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-brand-subtle text-brand-ink flex items-center justify-center shrink-0">
-                <Ticket size={18} strokeWidth={1.5} />
-              </div>
-              <div>
-                <h4 className="text-sm font-semibold text-ink">
-                  Recebeu um voucher promocional de 7 dias gratuitos pelo WhatsApp?
-                </h4>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Ative seu código exclusivo em menos de 30 segundos e libere o acesso completo para testar com seus editais reais.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/login?mode=voucher"
-              className="h-10 px-5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center justify-center gap-2 shrink-0"
-            >
-              <span>Resgatar voucher agora</span>
-              <ArrowRight size={14} strokeWidth={1.5} />
-            </Link>
-          </div>
         </div>
       </section>
 
@@ -714,6 +544,70 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* CONTEÚDO & BLOG */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 lg:pb-20">
+        <div className="rounded-2xl border border-hairline bg-elevated p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-brand-ink">Conteúdo especializado</p>
+              <h2 className="text-2xl font-semibold text-ink tracking-tight">
+                Blog Prospect-On · Lei 14.133 e Fontes Oficiais
+              </h2>
+            </div>
+            <Link
+              href="/blog"
+              className="h-9 px-4 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-xs font-medium text-ink inline-flex items-center gap-1.5"
+            >
+              <span>Ver todos os artigos</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            {[
+              {
+                tag: "Guia Prático · Lei 14.133",
+                title: "Dispensa Eletrônica na Lei nº 14.133/2021: como funciona e como participar",
+                slug: "dispensa-eletronica-lei-14133-passo-a-passo",
+                img: "/blog/foto-dispensa.jpg",
+              },
+              {
+                tag: "Fonte Oficial · PNCP / Gov.br",
+                title: "PNCP: como acompanhar avisos, editais e retificações oficiais sem perder prazos",
+                slug: "pncp-como-acompanhar-avisos-e-editais-oficiais",
+                img: "/blog/pncp-radar-ia.jpg",
+              },
+              {
+                tag: "Guia de Habilitação · Cofre",
+                title: "Habilitação, Certidões e Atestados (TCU/AGU): o checklist para não ser desclassificado",
+                slug: "checklist-certidoes-habilitacao-licitacoes",
+                img: "/blog/habilitacao-cofre.jpg",
+              },
+            ].map((art) => (
+              <Link
+                key={art.slug}
+                href={`/blog/${art.slug}`}
+                className="rounded-xl border border-hairline bg-surface hover:border-brand/40 transition-colors overflow-hidden flex flex-col justify-between"
+              >
+                <div>
+                  <div className="aspect-video bg-canvas overflow-hidden">
+                    <img src={art.img} alt={art.title} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <span className="text-[11px] font-medium text-brand-ink block">{art.tag}</span>
+                    <p className="text-sm font-semibold text-ink leading-snug">{art.title}</p>
+                  </div>
+                </div>
+                <div className="px-4 pb-4">
+                  <span className="text-xs text-brand-ink inline-flex items-center gap-1 font-medium">
+                    Ler artigo <ArrowRight size={12} />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* RODAPÉ COMPLETO + LGPD */}
       <footer className="border-t border-hairline bg-surface py-14 px-6 mt-auto">
         <div className="max-w-7xl mx-auto space-y-10">
@@ -745,20 +639,20 @@ export default function LandingPage() {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <p className="font-semibold text-ink">Planos e Acesso</p>
+              <p className="font-semibold text-ink">Acesso &amp; Teste</p>
               <div className="flex flex-col gap-2 text-ink-secondary">
-                <a href="#planos" className="hover:text-ink">
-                  Plano Essencial (R$ 147/mês)
-                </a>
-                <a href="#planos" className="hover:text-ink">
-                  Plano Profissional (R$ 297/mês)
-                </a>
-                <a href="#planos" className="hover:text-ink">
-                  Plano Enterprise (R$ 597/mês)
-                </a>
-                <Link href="/login?mode=voucher" className="text-brand-ink hover:underline">
-                  Ativar voucher de 7 dias gratuitos
+                <Link href="/boas-vindas" className="text-brand-ink font-medium hover:underline">
+                  Testar grátis por 15 dias
                 </Link>
+                <Link href="/blog" className="hover:text-ink">
+                  Blog Prospect-On
+                </Link>
+                <Link href="/login" className="hover:text-ink">
+                  Acessar minha conta
+                </Link>
+                <span className="text-[11px] text-ink-muted">
+                  Planos a partir de R$ 147/mês após o teste
+                </span>
               </div>
             </div>
 

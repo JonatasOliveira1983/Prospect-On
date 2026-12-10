@@ -3,6 +3,11 @@
   "name": "Prospect-On Conector de Pregão",
   "version": "1.0.0",
   "description": "Monitora mensagens do chat do pregoeiro em portais públicos (Compras.gov, BLL, BNC, Licitanet) e envia alertas para o Prospect-On.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": ["activeTab", "storage"],
   "host_permissions": [
     "https://*.comprasnet.gov.br/*",
