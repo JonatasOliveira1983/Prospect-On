@@ -519,6 +519,57 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
+
+  // Base Legal Verificada (Planalto + ctresb/leis) & Reforma Tributária (LC 214/2025)
+  getLegalNorms: () =>
+    fetch(`${BACKEND}/api/legal/norms`, { cache: 'no-store' }),
+  searchLegalArticles: (q: string = '', norm: string = '', limit: number = 12) => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (norm) params.set('norm', norm);
+    params.set('limit', String(limit));
+    return fetch(`${BACKEND}/api/legal/search?${params.toString()}`, { cache: 'no-store' });
+  },
+  getRtcReference: () =>
+    fetch(`${BACKEND}/api/tax/rtc/reference`, { cache: 'no-store' }),
+  simulateRtcTax: (payload: {
+    valor_operacao: number;
+    uf_destino: string;
+    ano: number;
+    regime_atual: string;
+    tipo_operacao: string;
+    classificacao_rtc: string;
+    creditos_insumos_pct: number;
+    imposto_seletivo_pct?: number;
+    custo_direto?: number;
+    margem_desejada_pct: number;
+  }) =>
+    fetch(`${BACKEND}/api/tax/rtc/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
+  generateReequilibrio: (payload: {
+    orgao_contratante: string;
+    numero_contrato: string;
+    objeto_contrato: string;
+    empresa_nome?: string;
+    empresa_cnpj?: string;
+    valor_contrato: number;
+    uf_destino: string;
+    ano_impacto: number;
+    regime_atual: string;
+    tipo_operacao: string;
+    classificacao_rtc: string;
+    creditos_insumos_pct: number;
+    margem_desejada_pct: number;
+    observacoes?: string;
+  }) =>
+    fetch(`${BACKEND}/api/dr-li/reequilibrio`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const WS_URL = BACKEND

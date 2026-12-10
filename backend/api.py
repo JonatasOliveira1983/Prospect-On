@@ -1995,12 +1995,23 @@ class LegalPetitionSchema(BaseModel):
 async def cloud_legal_petition(data: LegalPetitionSchema, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     profile, _, _, _ = _get_active_company_context(uid)
+    enriched_basis = (data.legal_basis or "").strip()
+    try:
+        from src.services.legal_knowledge_service import get_relevant_legal_context
+        legal_ctx = get_relevant_legal_context(
+            f"{data.petition_type} {data.contested_point} {enriched_basis}",
+            max_articles=3,
+        )
+        if legal_ctx:
+            enriched_basis = f"{enriched_basis}\n\n{legal_ctx}".strip()
+    except Exception:
+        pass
     return await generate_legal_petition(
         opportunity=data.opportunity or {},
         user_profile=profile,
         petition_type=data.petition_type,
         contested_point=data.contested_point,
-        legal_basis=data.legal_basis or "",
+        legal_basis=enriched_basis,
     )
 
 
@@ -3140,6 +3151,212 @@ async def user_lgpd_delete(x_user_id: str = Header(None)):
     return {
         "success": True,
         "message": "Dados pessoais removidos/anonimizados conforme Art. 18 da LGPD.",
+    }
+
+
+# ==========================================
+# BASE LEGAL VERIFICADA (Planalto + ctresb/leis) & REFORMA TRIBUTÁRIA (LC 214/2025)
+# ==========================================
+
+class RtcSimulateSchema(BaseModel):
+    valor_operacao: float = 100000.0
+    uf_destino: str = "SP"
+    ano: int = 2027
+    regime_atual: str = "LUCRO_PRESUMIDO"
+    tipo_operacao: str = "SERVICO"
+    classificacao_rtc: str = "PADRAO"
+    creditos_insumos_pct: float = 15.0
+    imposto_seletivo_pct: float = 0.0
+    custo_direto: float = 0.0
+    margem_desejada_pct: float = 15.0
+
+
+class ReequilibrioRequestSchema(BaseModel):
+    orgao_contratante: str
+    numero_contrato: str
+    objeto_contrato: str
+    empresa_nome: str = ""
+    empresa_cnpj: str = ""
+    valor_contrato: float
+    uf_destino: str = "SP"
+    ano_impacto: int = 2027
+    regime_atual: str = "LUCRO_PRESUMIDO"
+    tipo_operacao: str = "SERVICO"
+    classificacao_rtc: str = "PADRAO"
+    creditos_insumos_pct: float = 15.0
+    margem_desejada_pct: float = 15.0
+    observacoes: str = ""
+
+
+@app.get("/api/legal/norms")
+async def get_legal_norms_endpoint():
+    from src.services.legal_knowledge_service import list_norms
+    return list_norms()
+
+
+@app.get("/api/legal/search")
+async def search_legal_articles_endpoint(
+    q: str = "",
+    norm: str = "",
+    limit: int = 12,
+):
+    from src.services.legal_knowledge_service import search_articles
+    items = search_articles(query=q, norm_id=norm, limit=min(30, max(1, limit)))
+    return {"query": q, "norm": norm, "total": len(items), "items": items}
+
+
+@app.get("/api/legal/article/{norm_id}/{article_num}")
+async def get_legal_article_endpoint(norm_id: str, article_num: str):
+    from src.services.legal_knowledge_service import get_article
+    art = get_article(norm_id, article_num)
+    if not art:
+        raise HTTPException(status_code=404, detail="Artigo não encontrado na base legal curada")
+    return art
+
+
+@app.get("/api/tax/rtc/reference")
+async def get_rtc_reference_endpoint():
+    from src.services.rtc_tax_service import get_rtc_reference_catalog
+    return get_rtc_reference_catalog()
+
+
+@app.post("/api/tax/rtc/simulate")
+async def simulate_rtc_endpoint(body: RtcSimulateSchema):
+    from src.services.rtc_tax_service import simulate_rtc_bidding
+    return simulate_rtc_bidding(
+        valor_operacao=body.valor_operacao,
+        uf_destino=body.uf_destino,
+        ano=body.ano,
+        regime_atual=body.regime_atual,
+        tipo_operacao=body.tipo_operacao,
+        classificacao_rtc=body.classificacao_rtc,
+        creditos_insumos_pct=body.creditos_insumos_pct,
+        imposto_seletivo_pct=body.imposto_seletivo_pct,
+        custo_direto=body.custo_direto,
+        margem_desejada_pct=body.margem_desejada_pct,
+    )
+
+
+@app.post("/api/dr-li/reequilibrio")
+async def generate_reequilibrio_endpoint(
+    body: ReequilibrioRequestSchema,
+    x_user_id: str = Header(None),
+):
+    """
+    Combina o motor oficial da Reforma Tributária (CBS/IBS/IS) com os artigos literais
+    verificados da Lei nº 14.133/2021 (Art. 124 e Art. 134) e LC nº 214/2025 para
+    montar o Requerimento de Reequilíbrio Econômico-Financeiro pronto para protocolo.
+    """
+    from src.services.rtc_tax_service import simulate_rtc_bidding
+    from src.services.legal_knowledge_service import get_article
+
+    sim = simulate_rtc_bidding(
+        valor_operacao=body.valor_contrato,
+        uf_destino=body.uf_destino,
+        ano=body.ano_impacto,
+        regime_atual=body.regime_atual,
+        tipo_operacao=body.tipo_operacao,
+        classificacao_rtc=body.classificacao_rtc,
+        creditos_insumos_pct=body.creditos_insumos_pct,
+        margem_desejada_pct=body.margem_desejada_pct,
+    )
+
+    art124 = get_article("LEI_14133_2021", "124")
+    art134 = get_article("LEI_14133_2021", "134")
+    lc214_art1 = get_article("LC_214_2025", "1")
+
+    cited_articles = [a for a in (art124, art134, lc214_art1) if a]
+
+    empresa_label = body.empresa_nome.strip() or "[RAZÃO SOCIAL DA CONTRATADA]"
+    cnpj_label = body.empresa_cnpj.strip() or "[CNPJ DA CONTRATADA]"
+    data_hoje = datetime.now().strftime("%d/%m/%Y")
+
+    comp = sim["comparison"]
+    brk = sim["breakdown"]
+    sl = sim["stop_loss"]
+    cls = sim["inputs"]["classificacao_rtc"]
+
+    def brl(v: float) -> str:
+        return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    novo_valor_proposto = round(body.valor_contrato + max(0.0, comp["delta_tax_value"]), 2)
+    pct_ajuste = (
+        round((max(0.0, comp["delta_tax_value"]) / body.valor_contrato) * 100.0, 2)
+        if body.valor_contrato > 0
+        else 0.0
+    )
+
+    art124_excerpt = (art124["text"][:650] if art124 else "Art. 124, II, 'd' da Lei nº 14.133/2021.")
+    art134_excerpt = (art134["text"][:500] if art134 else "Art. 134 da Lei nº 14.133/2021 (Fato do Príncipe tributário).")
+
+    minuta = f"""ILUSTRÍSSIMO(A) SENHOR(A) GESTOR(A) DE CONTRATOS / AUTORIDADE COMPETENTE
+{body.orgao_contratante.strip().upper()}
+
+Ref.: Contrato Administrativo nº {body.numero_contrato.strip()}
+Objeto: {body.objeto_contrato.strip()}
+Assunto: REQUERIMENTO DE REEQUILÍBRIO ECONÔMICO-FINANCEIRO POR ALTERAÇÃO TRIBUTÁRIA SUPERVENIENTE (LEI COMPLEMENTAR Nº 214/2025 — REFORMA TRIBUTÁRIA)
+
+{empresa_label}, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº {cnpj_label}, contratada no âmbito do Contrato Administrativo nº {body.numero_contrato.strip()}, vem, respeitosamente, à presença de Vossa Senhoria, com fundamento nos arts. 124, inciso II, alínea "d", e 134 da Lei nº 14.133/2021, bem como na Lei Complementar nº 214/2025, requerer o REEQUILÍBRIO ECONÔMICO-FINANCEIRO do contrato em epígrafe, pelos fatos, fundamentos jurídicos e memória de cálculo a seguir expostos.
+
+1. DOS FATOS E DA ALTERAÇÃO TRIBUTÁRIA SUPERVENIENTE
+A Requerente celebrou o contrato em referência com preço formado sob a sistemática tributária vigente à época da proposta ({body.regime_atual.replace('_', ' ')} — carga efetiva estimada de {comp['legacy_effective_rate_pct']:.2f}%).
+Com a promulgação da Lei Complementar nº 214/2025 (Reforma Tributária do Consumo — CBS e IBS) e o cronograma de transição aplicável ao exercício de {body.ano_impacto} ({sim['transition_phase']['phase']}), sobreveio alteração legal de tributos diretamente incidentes sobre o objeto contratado, configurando inequívoco Fato do Príncipe com impacto direto sobre a equação econômico-financeira original.
+
+2. DO FUNDAMENTO JURÍDICO LITERAL (LEI Nº 14.133/2021)
+A Nova Lei de Licitações assegura expressamente a revisão contratual em caso de criação, alteração ou extinção de tributos após a apresentação da proposta:
+
+• {art124['label'] if art124 else 'Art. 124 · Lei nº 14.133/2021'}:
+"{art124_excerpt}"
+
+• {art134['label'] if art134 else 'Art. 134 · Lei nº 14.133/2021'}:
+"{art134_excerpt}"
+
+3. DA MEMÓRIA DE CÁLCULO OFICIAL (METODOLOGIA LC Nº 214/2025 / RECEITA FEDERAL)
+• Valor vigente do contrato: {brl(body.valor_contrato)}
+• UF de destino / Classificação Tributária: {sim['inputs']['uf_destino']} · CST {cls['cst']} ({cls['label']})
+• Exercício de impacto: {body.ano_impacto} ({sim['transition_phase']['phase']})
+• Composição IVA Dual estimada: CBS {brk['cbs_rate_pct']:.2f}% ({brl(brk['cbs_value'])}) | IBS Estadual {brk['ibs_uf_rate_pct']:.2f}% ({brl(brk['ibs_uf_value'])}) | IBS Municipal {brk['ibs_mun_rate_pct']:.2f}% ({brl(brk['ibs_mun_value'])})
+• Créditos não-cumulativos sobre insumos ({sim['inputs']['creditos_insumos_pct']:.1f}%): - {brl(brk['creditos_iva_value'])}
+• Carga tributária efetiva anterior: {comp['legacy_effective_rate_pct']:.2f}% ({brl(comp['legacy_tax_value'])})
+• Carga tributária efetiva pós-Reforma ({body.ano_impacto}): {comp['rtc_effective_rate_pct']:.2f}% ({brl(comp['rtc_tax_value'])})
+• Variação tributária líquida (Delta): {comp['delta_rate_pp']:+.2f} p.p. ({brl(comp['delta_tax_value'])})
+• Novo valor contratual reequilibrado sugerido: {brl(novo_valor_proposto)} (variação de +{pct_ajuste:.2f}%)
+{f'• Observações complementares: {body.observacoes.strip()}' if body.observacoes.strip() else ''}
+
+4. DO PEDIDO
+Diante do exposto, requer-se a Vossa Senhoria:
+a) O recebimento e processamento do presente pedido de reequilíbrio econômico-financeiro, nos termos do art. 134 da Lei nº 14.133/2021;
+b) A formalização de Termo Aditivo recompondo o valor contratual de {brl(body.valor_contrato)} para {brl(novo_valor_proposto)}, restabelecendo a equação econômico-financeira original da proposta;
+c) Subsidiariamente, a abertura de prazo para juntada de planilhas analíticas complementares e notas fiscais comprobatórias.
+
+Nestes termos, pede deferimento.
+
+{sim['inputs']['uf_destino']}, {data_hoje}.
+
+______________________________________________________
+{empresa_label}
+CNPJ: {cnpj_label}
+"""
+
+    return {
+        "simulation": sim,
+        "cited_articles": [
+            {
+                "label": a["label"],
+                "norm_short": a["norm_short"],
+                "article": a["article"],
+                "source_url": a["source_url"],
+                "excerpt": a["text"][:500],
+            }
+            for a in cited_articles
+        ],
+        "summary": {
+            "valor_atual": body.valor_contrato,
+            "novo_valor_proposto": novo_valor_proposto,
+            "delta_valor": round(max(0.0, comp["delta_tax_value"]), 2),
+            "pct_ajuste": pct_ajuste,
+        },
+        "minuta_text": minuta,
     }
 
 
