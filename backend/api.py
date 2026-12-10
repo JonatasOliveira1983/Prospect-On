@@ -20,9 +20,10 @@ from src.agents.contact_miner import ContactMiner
 from src.agents.private_demand_miner import PrivateDemandMiner
 from src.utils.apify_client import ApifyClient, SEARCH_CONFIGS, get_import_stats, import_all_regions
 import threading
+import time
 import asyncio
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 app = FastAPI(title="ProspectOne API Server")
 db = Database()
@@ -2661,18 +2662,72 @@ class AdminUserAccessSchema(BaseModel):
     blocked: Optional[bool] = None
 
 
+# Cache TTL em RAM para respostas pesadas do Admin (derruba latência para < 20ms em hits)
+_ADMIN_CACHE_LOCK = threading.Lock()
+_ADMIN_RAM_CACHE: Dict[str, Tuple[float, Any]] = {}
+
+
+def _admin_cache_get(key: str, ttl_sec: float):
+    now = time.monotonic()
+    with _ADMIN_CACHE_LOCK:
+        entry = _ADMIN_RAM_CACHE.get(key)
+        if entry and (now - entry[0]) < ttl_sec:
+            return entry[1]
+    return None
+
+
+def _admin_cache_set(key: str, value: Any):
+    with _ADMIN_CACHE_LOCK:
+        _ADMIN_RAM_CACHE[key] = (time.monotonic(), value)
+
+
+def _admin_cache_invalidate(*keys: str):
+    with _ADMIN_CACHE_LOCK:
+        if not keys:
+            _ADMIN_RAM_CACHE.clear()
+        else:
+            for k in keys:
+                _ADMIN_RAM_CACHE.pop(k, None)
+
+
 @app.get("/api/admin/overview")
-async def get_admin_overview_endpoint(x_user_id: str = Header(None)):
+async def get_admin_overview_endpoint(force: bool = False, x_user_id: str = Header(None)):
     _require_master_admin(x_user_id)
-    return db.get_admin_overview()
+    if not force:
+        cached = _admin_cache_get("overview", 20.0)
+        if cached is not None:
+            return cached
+    data = db.get_admin_overview()
+    _admin_cache_set("overview", data)
+    return data
 
 
 @app.get("/api/admin/infra-telemetry")
-async def get_admin_infra_telemetry_endpoint(x_user_id: str = Header(None)):
+async def get_admin_infra_telemetry_endpoint(force: bool = False, x_user_id: str = Header(None)):
     _require_master_admin(x_user_id)
+    if not force:
+        cached = _admin_cache_get("infra", 30.0)
+        if cached is not None:
+            return cached
     from src.utils.infra_telemetry import collect_infra_telemetry
-    overview = db.get_admin_overview()
-    return collect_infra_telemetry(overview)
+    overview = _admin_cache_get("overview", 20.0) or db.get_admin_overview()
+    _admin_cache_set("overview", overview)
+    res = collect_infra_telemetry(overview)
+    _admin_cache_set("infra", res)
+    return res
+
+
+@app.get("/api/admin/architecture-memory")
+async def get_admin_architecture_memory_endpoint(force: bool = False, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    if not force:
+        cached = _admin_cache_get("arch_memory", 30.0)
+        if cached is not None:
+            return cached
+    from src.utils.architecture_memory import collect_architecture_and_operational_memory
+    res = collect_architecture_and_operational_memory(db)
+    _admin_cache_set("arch_memory", res)
+    return res
 
 
 @app.put("/api/admin/users/{target_user_id}/password")
@@ -2684,6 +2739,7 @@ async def admin_reset_user_password(target_user_id: int, data: AdminPasswordRese
     u = db.get_user_by_id(target_user_id)
     if u:
         db.log_user_activity(target_user_id, u.get("email", ""), "ADMIN_PASSWORD_RESET", "Senha redefinida pelo administrador")
+    _admin_cache_invalidate("overview", "infra")
     return {"success": True}
 
 
@@ -2698,6 +2754,7 @@ async def admin_update_user_access_endpoint(target_user_id: int, data: AdminUser
     )
     if not updated:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    _admin_cache_invalidate("overview", "infra")
     return {"success": True, "user": updated}
 
 
@@ -2724,6 +2781,7 @@ async def admin_create_voucher_endpoint(data: AdminVoucherCreateSchema, x_user_i
             max_uses=data.max_uses or 1,
             promo_copy=data.promo_copy or "",
         )
+        _admin_cache_invalidate("overview")
         return {"success": True, "voucher": v}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -2735,6 +2793,7 @@ async def admin_toggle_voucher_endpoint(code: str, x_user_id: str = Header(None)
     v = db.toggle_voucher_status(code)
     if not v:
         raise HTTPException(status_code=404, detail="Voucher não encontrado")
+    _admin_cache_invalidate("overview")
     return {"success": True, "voucher": v}
 
 
@@ -2742,6 +2801,7 @@ async def admin_toggle_voucher_endpoint(code: str, x_user_id: str = Header(None)
 async def admin_delete_voucher_endpoint(code: str, x_user_id: str = Header(None)):
     _require_master_admin(x_user_id)
     db.delete_voucher(code)
+    _admin_cache_invalidate("overview")
     return {"success": True}
 
 

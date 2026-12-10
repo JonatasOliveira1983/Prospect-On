@@ -35,6 +35,7 @@ import KanbanDonutChart, {
   DonutSegment,
 } from "../../../components/KanbanDonutChart";
 import { api } from "../../../lib/api";
+import { swrGet, swrSet } from "../../../lib/swrCache";
 
 const UF_NAMES: Record<string, string> = {
   AC: "Acre",
@@ -205,41 +206,66 @@ export default function PainelDesktopPage() {
       }
     } catch {}
 
+    // Hidratação instantânea em 0ms via SWR cache (stale-while-revalidate)
+    const cached = swrGet<{
+      evo: any;
+      savedItems: SavedOpp[];
+      docs: VaultDoc[];
+      companies: UserCompany[];
+    }>("painel_bundle", 180_000);
+    if (cached) {
+      if (cached.evo) setEvo(cached.evo);
+      if (cached.savedItems) setSavedItems(cached.savedItems);
+      if (cached.docs) setDocs(cached.docs);
+      if (cached.companies) setCompanies(cached.companies);
+    }
+
     Promise.allSettled([
       api.getTrialEvolution().then((r) => (r.ok ? r.json() : null)),
       api.biddingSaved().then((r) => (r.ok ? r.json() : null)),
       api.getUserDocuments().then((r) => (r.ok ? r.json() : null)),
       api.getUserCompanies().then((r) => (r.ok ? r.json() : null)),
     ]).then(([evoRes, savedRes, docsRes, compRes]) => {
-      if (evoRes.status === "fulfilled" && evoRes.value) setEvo(evoRes.value);
-      if (savedRes.status === "fulfilled" && savedRes.value) {
-        const list = Array.isArray(savedRes.value)
-          ? savedRes.value
-          : Array.isArray(savedRes.value.items)
-          ? savedRes.value.items
-          : [];
-        setSavedItems(list);
-      }
-      if (docsRes.status === "fulfilled" && docsRes.value) {
-        const dList = Array.isArray(docsRes.value)
-          ? docsRes.value
-          : Array.isArray(docsRes.value.documents)
-          ? docsRes.value.documents
-          : Array.isArray(docsRes.value.items)
-          ? docsRes.value.items
-          : [];
-        setDocs(dList);
-      }
-      if (compRes.status === "fulfilled" && compRes.value) {
-        const cList = Array.isArray(compRes.value)
-          ? compRes.value
-          : Array.isArray(compRes.value.companies)
-          ? compRes.value.companies
-          : Array.isArray(compRes.value.items)
-          ? compRes.value.items
-          : [];
-        setCompanies(cList);
-      }
+      const nextEvo = evoRes.status === "fulfilled" && evoRes.value ? evoRes.value : cached?.evo || null;
+      const nextSaved =
+        savedRes.status === "fulfilled" && savedRes.value
+          ? Array.isArray(savedRes.value)
+            ? savedRes.value
+            : Array.isArray(savedRes.value.items)
+            ? savedRes.value.items
+            : []
+          : cached?.savedItems || [];
+      const nextDocs =
+        docsRes.status === "fulfilled" && docsRes.value
+          ? Array.isArray(docsRes.value)
+            ? docsRes.value
+            : Array.isArray(docsRes.value.documents)
+            ? docsRes.value.documents
+            : Array.isArray(docsRes.value.items)
+            ? docsRes.value.items
+            : []
+          : cached?.docs || [];
+      const nextCompanies =
+        compRes.status === "fulfilled" && compRes.value
+          ? Array.isArray(compRes.value)
+            ? compRes.value
+            : Array.isArray(compRes.value.companies)
+            ? compRes.value.companies
+            : Array.isArray(compRes.value.items)
+            ? compRes.value.items
+            : []
+          : cached?.companies || [];
+
+      if (nextEvo) setEvo(nextEvo);
+      setSavedItems(nextSaved);
+      setDocs(nextDocs);
+      setCompanies(nextCompanies);
+      swrSet("painel_bundle", {
+        evo: nextEvo,
+        savedItems: nextSaved,
+        docs: nextDocs,
+        companies: nextCompanies,
+      });
     });
   }, []);
 

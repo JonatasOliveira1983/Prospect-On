@@ -382,10 +382,12 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(body),
     }),
-  adminOverview: () =>
-    fetch(`${BACKEND}/api/admin/overview`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
-  adminInfraTelemetry: () =>
-    fetch(`${BACKEND}/api/admin/infra-telemetry`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  adminOverview: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/admin/overview${force ? '?force=true' : ''}`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  adminInfraTelemetry: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/admin/infra-telemetry${force ? '?force=true' : ''}`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
+  adminArchitectureMemory: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/admin/architecture-memory${force ? '?force=true' : ''}`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
   adminResetPassword: (userId: number, password: string) =>
     fetch(`${BACKEND}/api/admin/users/${userId}/password`, {
       method: 'PUT',

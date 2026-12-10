@@ -6,8 +6,29 @@ com a interface sqlite3 (execute, fetchone, fetchall, context manager).
 """
 
 import os
+import threading
 import httpx
 from typing import Any, List, Optional, Tuple
+
+# Pool HTTP Keep-Alive compartilhado entre todas as conexões Turso (elimina handshakes TLS repetidos)
+_HTTP_CLIENT_LOCK = threading.Lock()
+_SHARED_HTTP_CLIENT: Optional[httpx.Client] = None
+
+
+def _get_shared_http_client() -> httpx.Client:
+    global _SHARED_HTTP_CLIENT
+    if _SHARED_HTTP_CLIENT is None or _SHARED_HTTP_CLIENT.is_closed:
+        with _HTTP_CLIENT_LOCK:
+            if _SHARED_HTTP_CLIENT is None or _SHARED_HTTP_CLIENT.is_closed:
+                _SHARED_HTTP_CLIENT = httpx.Client(
+                    timeout=20.0,
+                    limits=httpx.Limits(
+                        max_keepalive_connections=20,
+                        max_connections=40,
+                        keepalive_expiry=60.0,
+                    ),
+                )
+    return _SHARED_HTTP_CLIENT
 
 
 class TursoRow:
@@ -76,7 +97,7 @@ class TursoConnection:
             "Authorization": f"Bearer {auth_token.strip()}",
             "Content-Type": "application/json",
         }
-        self._client = httpx.Client(timeout=20.0)
+        self._client = _get_shared_http_client()
         self.row_factory: Any = None
 
     def _encode_arg(self, val: Any) -> dict:
@@ -120,11 +141,14 @@ class TursoConnection:
             return TursoCursor()
 
         first = results[0]
-        if first.get("type") == "error":
-            err_msg = first.get("error", {}).get("message", "Erro desconhecido no Turso")
+        return self._parse_result_item(first)
+
+    def _parse_result_item(self, item: dict) -> TursoCursor:
+        if item.get("type") == "error":
+            err_msg = item.get("error", {}).get("message", "Erro desconhecido no Turso")
             raise RuntimeError(f"Turso SQL Error: {err_msg}")
 
-        res_obj = first.get("response", {}).get("result", {})
+        res_obj = item.get("response", {}).get("result", {})
         cols = [str(c.get("name") or f"col_{i}") for i, c in enumerate(res_obj.get("cols", []))]
         description = [(name, None, None, None, None, None, None) for name in cols] if cols else None
         raw_rows = res_obj.get("rows", [])
@@ -142,6 +166,30 @@ class TursoConnection:
         rowcount = int(res_obj.get("affected_row_count", 0) or 0)
         return TursoCursor(rows=rows, lastrowid=lastrowid, rowcount=rowcount, description=description)
 
+    def execute_batch(self, statements: List[Tuple[str, Tuple[Any, ...]]]) -> List[TursoCursor]:
+        """Executa múltiplas queries em 1 único round-trip HTTP /v2/pipeline no Turso."""
+        if not statements:
+            return []
+        reqs: List[dict] = []
+        for query, params in statements:
+            stmt: dict = {"sql": query}
+            if params:
+                stmt["args"] = [self._encode_arg(p) for p in params]
+            reqs.append({"type": "execute", "stmt": stmt})
+        reqs.append({"type": "close"})
+
+        resp = self._client.post(self.endpoint, headers=self.headers, json={"requests": reqs})
+        resp.raise_for_status()
+        data = resp.json()
+        results = data.get("results", [])
+        out: List[TursoCursor] = []
+        for idx in range(len(statements)):
+            if idx < len(results):
+                out.append(self._parse_result_item(results[idx]))
+            else:
+                out.append(TursoCursor())
+        return out
+
     def cursor(self) -> "TursoConnection":
         return self
 
@@ -150,7 +198,8 @@ class TursoConnection:
         pass
 
     def close(self):
-        self._client.close()
+        # Mantém o pool HTTP Keep-Alive aberto para reutilização em sub-milissegundos
+        pass
 
     def __enter__(self) -> "TursoConnection":
         return self

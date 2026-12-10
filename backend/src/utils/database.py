@@ -3169,40 +3169,65 @@ class Database:
         return True
 
     def get_admin_overview(self) -> dict:
-        with self._get_connection() as conn:
-            total_users = self._run_query(conn, "SELECT COUNT(*) FROM users").fetchone()[0]
-            total_searches = self._run_query(conn, "SELECT COUNT(*) FROM bidding_searches").fetchone()[0]
-            total_saved = self._run_query(conn, "SELECT COUNT(*) FROM saved_opportunities").fetchone()[0]
-            total_dossiers = self._run_query(
-                conn,
-                "SELECT COUNT(*) FROM saved_opportunities WHERE dossier_json IS NOT NULL AND dossier_json != ''",
-            ).fetchone()[0]
-            total_profiles = self._run_query(
-                conn,
-                "SELECT COUNT(*) FROM user_profiles WHERE niche IS NOT NULL AND niche != ''",
-            ).fetchone()[0]
+        stats_sql = """
+            SELECT
+                (SELECT COUNT(*) FROM users),
+                (SELECT COUNT(*) FROM bidding_searches),
+                (SELECT COUNT(*) FROM saved_opportunities),
+                (SELECT COUNT(*) FROM saved_opportunities WHERE dossier_json IS NOT NULL AND dossier_json != ''),
+                (SELECT COUNT(*) FROM user_profiles WHERE niche IS NOT NULL AND niche != '')
+        """
+        users_sql = """
+            SELECT u.id, u.email, u.name, u.role, u.phone, u.document, u.created_at,
+                   COALESCE(p.niche, ''), COALESCE(p.company_name, ''), COALESCE(p.target_ufs, 'BRASIL'),
+                   COALESCE(u.voucher_code, ''), COALESCE(u.plan_tier, 'FREE'),
+                   COALESCE(u.trial_expires_at, ''), COALESCE(u.last_login_at, ''),
+                   COALESCE(u.login_count, 0), COALESCE(u.password_changed_at, ''),
+                   COALESCE(u.blocked, 0),
+                   COALESCE(bs.cnt, 0),
+                   COALESCE(so.cnt, 0)
+            FROM users u
+            LEFT JOIN user_profiles p ON p.user_id = u.id
+            LEFT JOIN (SELECT user_id, COUNT(*) AS cnt FROM bidding_searches GROUP BY user_id) bs ON bs.user_id = u.id
+            LEFT JOIN (SELECT user_id, COUNT(*) AS cnt FROM saved_opportunities GROUP BY user_id) so ON so.user_id = u.id
+            ORDER BY u.id DESC
+        """
+        recent_sql = """
+            SELECT b.id, b.user_id, COALESCE(u.email, ''), b.query, b.uf, b.city, b.total_found, b.created_at
+            FROM bidding_searches b
+            LEFT JOIN users u ON u.id = b.user_id
+            ORDER BY b.id DESC
+            LIMIT 25
+        """
 
-            users_rows = self._run_query(
-                conn,
-                """
-                SELECT u.id, u.email, u.name, u.role, u.phone, u.document, u.created_at,
-                       COALESCE(p.niche, ''), COALESCE(p.company_name, ''), COALESCE(p.target_ufs, 'BRASIL'),
-                       COALESCE(u.voucher_code, ''), COALESCE(u.plan_tier, 'FREE'),
-                       COALESCE(u.trial_expires_at, ''), COALESCE(u.last_login_at, ''),
-                       COALESCE(u.login_count, 0), COALESCE(u.password_changed_at, ''),
-                       COALESCE(u.blocked, 0)
-                FROM users u
-                LEFT JOIN user_profiles p ON p.user_id = u.id
-                ORDER BY u.id DESC
-                """,
-            ).fetchall()
+        with self._get_connection() as conn:
+            if hasattr(conn, "execute_batch"):
+                # Turso Cloud: executa as 3 consultas agregadas em 1 único round-trip HTTP
+                c_stats, c_users, c_recent = conn.execute_batch([
+                    (stats_sql, ()),
+                    (users_sql, ()),
+                    (recent_sql, ()),
+                ])
+                stats_row = c_stats.fetchone() or (0, 0, 0, 0, 0)
+                users_rows = c_users.fetchall()
+                recent_rows = c_recent.fetchall()
+            else:
+                stats_row = self._run_query(conn, stats_sql).fetchone() or (0, 0, 0, 0, 0)
+                users_rows = self._run_query(conn, users_sql).fetchall()
+                recent_rows = self._run_query(conn, recent_sql).fetchall()
+
+            total_users, total_searches, total_saved, total_dossiers, total_profiles = (
+                int(stats_row[0] or 0),
+                int(stats_row[1] or 0),
+                int(stats_row[2] or 0),
+                int(stats_row[3] or 0),
+                int(stats_row[4] or 0),
+            )
 
             now_dt = datetime.now()
             users_list = []
             for r in users_rows:
                 uid = r[0]
-                s_cnt = self._run_query(conn, "SELECT COUNT(*) FROM bidding_searches WHERE user_id = ?", (uid,)).fetchone()[0]
-                o_cnt = self._run_query(conn, "SELECT COUNT(*) FROM saved_opportunities WHERE user_id = ?", (uid,)).fetchone()[0]
                 exp_str = r[12] or ""
                 days_rem = None
                 if exp_str:
@@ -3230,20 +3255,9 @@ class Database:
                     "login_count": int(r[14] or 0),
                     "password_changed_at": r[15] or "",
                     "blocked": bool(r[16]),
-                    "searches_count": s_cnt,
-                    "saved_count": o_cnt,
+                    "searches_count": int(r[17] or 0),
+                    "saved_count": int(r[18] or 0),
                 })
-
-            recent_rows = self._run_query(
-                conn,
-                """
-                SELECT b.id, b.user_id, COALESCE(u.email, ''), b.query, b.uf, b.city, b.total_found, b.created_at
-                FROM bidding_searches b
-                LEFT JOIN users u ON u.id = b.user_id
-                ORDER BY b.id DESC
-                LIMIT 25
-                """,
-            ).fetchall()
 
             recent_searches = [
                 {

@@ -36,8 +36,12 @@ import VoucherCardBanner, {
 import InfraCapacityPanel, {
   InfraTelemetryData,
 } from "../../../components/InfraCapacityPanel";
+import AdminMemoryGraphPanel, {
+  ArchitectureMemoryPayload,
+} from "../../../components/AdminMemoryGraphPanel";
+import { swrGet, swrSet } from "../../../lib/swrCache";
 
-type AdminTab = "overview" | "infra" | "vouchers" | "emails" | "users";
+type AdminTab = "overview" | "infra" | "memory" | "vouchers" | "emails" | "users";
 
 function buildPromoCopyPresets(days: number) {
   const label = days >= 365 ? "1 ano" : `${days} ${days === 1 ? "dia" : "dias"}`;
@@ -70,6 +74,8 @@ export default function AdminControlPanelPage() {
   const [data, setData] = useState<any>(null);
   const [infraData, setInfraData] = useState<InfraTelemetryData | null>(null);
   const [infraLoading, setInfraLoading] = useState(false);
+  const [archMemory, setArchMemory] = useState<ArchitectureMemoryPayload | null>(null);
+  const [archMemoryLoading, setArchMemoryLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchFilter, setSearchFilter] = useState("");
@@ -178,16 +184,41 @@ export default function AdminControlPanelPage() {
     setTimeout(() => setMsg(""), 4500);
   };
 
-  const loadInfra = async () => {
+  const loadInfra = async (force: boolean = false) => {
+    if (!force) {
+      const cached = swrGet<InfraTelemetryData>("admin_infra", 60_000);
+      if (cached) setInfraData(cached);
+    }
     setInfraLoading(true);
     try {
-      const res = await api.adminInfraTelemetry();
+      const res = await api.adminInfraTelemetry(force);
       if (res.ok) {
-        setInfraData(await res.json());
+        const d = await res.json();
+        setInfraData(d);
+        swrSet("admin_infra", d);
       }
     } catch {
     } finally {
       setInfraLoading(false);
+    }
+  };
+
+  const loadArchMemory = async (force: boolean = false) => {
+    if (!force) {
+      const cached = swrGet<ArchitectureMemoryPayload>("admin_arch_memory", 60_000);
+      if (cached) setArchMemory(cached);
+    }
+    setArchMemoryLoading(true);
+    try {
+      const res = await api.adminArchitectureMemory(force);
+      if (res.ok) {
+        const d = await res.json();
+        setArchMemory(d);
+        swrSet("admin_arch_memory", d);
+      }
+    } catch {
+    } finally {
+      setArchMemoryLoading(false);
     }
   };
 
@@ -265,24 +296,40 @@ export default function AdminControlPanelPage() {
     }
   };
 
-  const loadOverview = async () => {
-    setLoading(true);
+  const loadOverview = async (force: boolean = false) => {
+    const cached = !force ? swrGet<any>("admin_overview", 60_000) : null;
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError("");
     try {
-      const res = await api.adminOverview();
+      const res = await api.adminOverview(force);
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.detail || "Sem permissão administrativa");
       }
-      setData(await res.json());
-      loadInfra();
-      loadEmailFunnel();
+      const fresh = await res.json();
+      setData(fresh);
+      swrSet("admin_overview", fresh);
     } catch (err: any) {
-      setError(err.message || "Erro ao carregar Painel Admin");
+      if (!cached) setError(err.message || "Erro ao carregar Painel Admin");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (activeTab === "infra" && !infraData && !infraLoading) {
+      loadInfra(false);
+    } else if (activeTab === "memory" && !archMemory && !archMemoryLoading) {
+      loadArchMemory(false);
+    } else if (activeTab === "emails" && !funnelData && !funnelLoading) {
+      loadEmailFunnel();
+    }
+  }, [activeTab]);
 
   const buildAutoVoucherCode = (name = "") => {
     const base = name
@@ -789,7 +836,7 @@ export default function AdminControlPanelPage() {
           </button>
           <button
             type="button"
-            onClick={loadOverview}
+            onClick={() => loadOverview(true)}
             className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw size={15} strokeWidth={1.5} />
@@ -803,6 +850,7 @@ export default function AdminControlPanelPage() {
         {[
           { id: "overview", label: "Visão geral" },
           { id: "infra", label: "Infra & Capacidade (Cloud)" },
+          { id: "memory", label: "Memória & Arquitetura" },
           { id: "vouchers", label: `Vouchers 7 dias (${vouchers.length})` },
           { id: "emails", label: "Funil de E-mails (Resend)" },
           {
@@ -957,7 +1005,16 @@ export default function AdminControlPanelPage() {
             <InfraCapacityPanel
               telemetry={infraData}
               loading={infraLoading}
-              onRefresh={loadInfra}
+              onRefresh={() => loadInfra(true)}
+            />
+          )}
+
+          {/* ABA 2.5 — MEMÓRIA & ARQUITETURA (CODEBASE MEMORY + TURSO) */}
+          {activeTab === "memory" && (
+            <AdminMemoryGraphPanel
+              data={archMemory}
+              loading={archMemoryLoading}
+              onRefresh={() => loadArchMemory(true)}
             />
           )}
 
