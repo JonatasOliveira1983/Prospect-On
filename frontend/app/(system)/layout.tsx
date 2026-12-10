@@ -24,7 +24,9 @@ import {
   Sparkles,
   Sun,
   Moon,
+  Search,
 } from "lucide-react";
+import Sidebar from "../components/Sidebar";
 import ProspectLogo from "../../components/ProspectLogo";
 import ProspectLoader from "../../components/ProspectLoader";
 import { useTheme } from "../../components/ThemeProvider";
@@ -43,6 +45,7 @@ export default function SystemLayout({
   const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [viewMode, setViewMode] = useState<"desktop" | "app">("desktop");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState("");
 
   useEffect(() => {
     const savedMode = localStorage.getItem("viewMode");
@@ -141,57 +144,71 @@ export default function SystemLayout({
         : "text-ink-secondary hover:text-ink hover:bg-elevated/70"
     }`;
 
+  const pageTitle = (() => {
+    if (pathname === "/painel") return "Painel Executivo";
+    if (pathname === "/captacao-oportunidades") return "Captação & Gestão PNCP";
+    if (pathname === "/dr-li") return "Dr. Li · Inteligência Jurídica";
+    if (pathname === "/boletins") return "Boletim Diário";
+    if (pathname === "/mercado") return "Mercado & CATMAT";
+    if (pathname === "/sala-disputa") return "Sala de Disputa Stop-Loss";
+    if (pathname === "/planos") return "Planos & Assinatura";
+    if (pathname === "/minha-conta") return "Minha Conta & LGPD";
+    if (pathname === "/admin") return "Painel Administrador";
+    return "Prospect-On";
+  })();
+
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickQuery.trim();
+    if (!q) {
+      router.push("/captacao-oportunidades?tab=search");
+      return;
+    }
+    router.push(`/captacao-oportunidades?tab=search&q=${encodeURIComponent(q)}`);
+    setQuickQuery("");
+  };
+
   return (
     <div className="bg-canvas text-ink min-h-screen">
-      <div className="flex flex-col">
+      <div className="flex min-h-screen">
+        {viewMode === "desktop" && <Sidebar />}
         <main
           className={`flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-colors duration-150 ${
             viewMode === "desktop"
-              ? "w-full"
+              ? "w-full lg:pl-64"
               : "w-full max-w-[480px] mx-auto border-x border-hairline bg-canvas"
           }`}
         >
-          {/* Barra Superior Desktop-First (libera 100% da largura do monitor) */}
+          {/* Barra Superior Enxuta (Utilitários + Busca Rápida; navegação principal fica na Sidebar esquerda) */}
           {viewMode === "desktop" && (
             <header className="hidden lg:flex sticky top-0 z-40 w-full h-14 px-6 bg-surface/95 backdrop-blur-md border-b border-hairline items-center justify-between gap-4">
-              <div className="flex items-center gap-6 min-w-0">
-                <Link href="/painel" className="inline-flex items-center shrink-0">
-                  <ProspectLogo height={26} />
-                </Link>
-                <nav className="flex items-center gap-1">
-                  <Link href="/painel" className={topNavClass(pathname === "/painel")}>
-                    <LayoutDashboard size={14} />
-                    <span>Painel</span>
-                  </Link>
-                  <Link
-                    href="/captacao-oportunidades?tab=search"
-                    className={topNavClass(pathname === "/captacao-oportunidades")}
-                  >
-                    <Compass size={14} />
-                    <span>Captação PNCP</span>
-                  </Link>
-                  <Link
-                    href="/captacao-oportunidades?tab=vault"
-                    className={topNavClass(false)}
-                  >
-                    <Building2 size={14} />
-                    <span>Cofre Laura</span>
-                  </Link>
-                  <Link
-                    href="/captacao-oportunidades?tab=saved"
-                    className={topNavClass(false)}
-                  >
-                    <FileSpreadsheet size={14} />
-                    <span>Planilha &amp; Kanban</span>
-                  </Link>
-                  <Link href="/dr-li" className={topNavClass(pathname === "/dr-li")}>
-                    <Scale size={14} />
-                    <span>Dr. Li</span>
-                  </Link>
-                </nav>
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                <span className="text-sm font-semibold text-ink whitespace-nowrap shrink-0">
+                  {pageTitle}
+                </span>
+                <form onSubmit={handleQuickSearch} className="relative max-w-md w-full">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                  />
+                  <input
+                    value={quickQuery}
+                    onChange={(e) => setQuickQuery(e.target.value)}
+                    placeholder="Buscar licitação no PNCP (ex: marketing, pintura, TI)..."
+                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-canvas border border-hairline text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
+                  />
+                </form>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/dr-li"
+                  className={topNavClass(pathname === "/dr-li")}
+                  title="Abrir Dr. Li Jurídico"
+                >
+                  <Scale size={14} />
+                  <span>Dr. Li</span>
+                </Link>
                 {trialDaysLeft !== null && (
                   <Link
                     href="/planos"

@@ -17,6 +17,8 @@ import {
   Lock,
   Building2,
   Sparkles,
+  LayoutDashboard,
+  Scale,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import { useTheme } from "../../components/ThemeProvider";
@@ -76,6 +78,13 @@ function SidebarNavContent() {
 
   const workspaceItems = [
     {
+      icon: LayoutDashboard,
+      label: "Painel Executivo",
+      href: "/painel",
+      active: pathname === "/painel",
+      locked: false,
+    },
+    {
       icon: Building2,
       label: "Empresas Participantes",
       href: "/captacao-oportunidades?tab=vault",
@@ -97,24 +106,31 @@ function SidebarNavContent() {
       locked: false,
     },
     {
+      icon: Scale,
+      label: "Dr. Li Jurídico",
+      href: "/dr-li",
+      active: pathname === "/dr-li",
+      locked: false,
+    },
+    {
       icon: Bell,
       label: "Boletim diário",
-      href: "/captacao-oportunidades?tab=digest",
-      active: false,
+      href: "/boletins",
+      active: pathname === "/boletins",
       locked: true,
     },
     {
       icon: TrendingUp,
       label: "Mercado e Catmat",
-      href: "/captacao-oportunidades?tab=market",
-      active: false,
+      href: "/mercado",
+      active: pathname === "/mercado",
       locked: true,
     },
     {
       icon: Radio,
       label: "Sala de disputa",
-      href: "/captacao-oportunidades?tab=dispute",
-      active: false,
+      href: "/sala-disputa",
+      active: pathname === "/sala-disputa",
       locked: true,
     },
   ];
@@ -177,10 +193,10 @@ function SidebarNavContent() {
   return (
     <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline flex-col p-4 fixed left-0 top-0 z-50">
       <div className="px-2 pt-1 pb-4 border-b border-hairline">
-        <Link href="/captacao-oportunidades?tab=search" className="inline-flex items-center">
+        <Link href="/painel" className="inline-flex items-center">
           <ProspectLogo height={26} />
         </Link>
-        <p className="mt-2 text-xs text-ink-muted">PNCP + Portal de Compras · v7.1</p>
+        <p className="mt-2 text-xs text-ink-muted">PNCP + Portal de Compras · v8.0</p>
         {trialDaysLeft !== null && (
           <Link
             href="/planos"
@@ -206,8 +222,8 @@ function SidebarNavContent() {
                 return (
                   <Link
                     key={item.href}
-                    href="/planos"
-                    title="Exclusivo de planos pagos — clique para conhecer"
+                    href={item.href}
+                    title="Recurso de planos pagos — clique para conhecer"
                     className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-elevated/60 transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
