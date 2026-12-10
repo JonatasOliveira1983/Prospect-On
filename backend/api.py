@@ -3188,6 +3188,13 @@ class ReequilibrioRequestSchema(BaseModel):
     observacoes: str = ""
 
 
+@app.get("/api/bidding/radar-sources")
+async def get_bidding_radar_sources_endpoint():
+    from src.services.multi_portal_radar import get_radar_sources_catalog
+    sources = get_radar_sources_catalog()
+    return {"total": len(sources), "sources": sources}
+
+
 @app.get("/api/legal/norms")
 async def get_legal_norms_endpoint():
     from src.services.legal_knowledge_service import list_norms

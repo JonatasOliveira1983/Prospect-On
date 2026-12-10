@@ -834,25 +834,30 @@ async def search_pncp_cloud(
                 fallback_count = max(0, min(len(normalized_raw), target_limit) - preferred_count)
         else:
             effective_scope = prefer_uf_clean or uf_clean
+            from src.services.multi_portal_radar import fetch_multi_portal_opportunities
             pcp_scope_task = _fetch_portal_compras_publicas(client, effective_scope)
             pncp_task = _fetch_and_filter_scope(client, effective_scope)
-            (normalized_raw, total_registros), pcp_items = await asyncio.gather(pncp_task, pcp_scope_task)
-            if pcp_items:
+            radar_extra_task = fetch_multi_portal_opportunities(client, search_term, effective_scope)
+            (normalized_raw, total_registros), pcp_items, extra_items = await asyncio.gather(
+                pncp_task, pcp_scope_task, radar_extra_task
+            )
+            combined_ext = list(pcp_items or []) + list(extra_items or [])
+            if combined_ext:
                 seen_ids = {x["pncp_id"] for x in normalized_raw}
                 seen_fp = {
                     _opportunity_dedup_key(x.get("cnpj", ""), x.get("orgao", ""), x.get("objeto", ""), x.get("session_date", ""))
                     for x in normalized_raw
                 }
-                added_pcp = 0
-                for pi in pcp_items:
+                added_ext = 0
+                for pi in combined_ext:
                     pfp = _opportunity_dedup_key(pi.get("cnpj", ""), pi.get("orgao", ""), pi.get("objeto", ""), pi.get("session_date", ""))
                     if pi["pncp_id"] not in seen_ids and (not pfp or pfp not in seen_fp):
                         normalized_raw.append(pi)
                         seen_ids.add(pi["pncp_id"])
                         if pfp:
                             seen_fp.add(pfp)
-                        added_pcp += 1
-                total_registros += added_pcp
+                        added_ext += 1
+                total_registros += added_ext
 
         if normalized_raw and (search_term or "").strip():
             pref_id_set = (

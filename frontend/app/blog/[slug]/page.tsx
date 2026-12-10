@@ -323,7 +323,6 @@ export default function BlogArticlePage() {
                 </section>
 
                 <ReformaMcpSpotlightBanner variant="blog" />
-                <BlogHorizontalBanner />
               </div>
 
               {/* Coluna lateral direita: Sumário + Relacionados + Banner Vertical */}
