@@ -4,7 +4,7 @@ export default function SystemLoading() {
   return (
     <ProspectLoader
       label="Carregando ambiente de trabalho"
-      sublabel="Sincronizando Oráculo PNCP e Cofre da Laura"
+      sublabel="Sincronizando Oráculo Nacional e Cofre da Laura"
     />
   );
 }

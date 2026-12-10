@@ -124,7 +124,9 @@ export default function BrazilRadarMap({
 
       <svg
         viewBox="0 0 600 600"
-        className="w-full max-w-[420px] h-auto drop-shadow-sm"
+        width={400}
+        height={400}
+        className="w-[380px] max-w-full aspect-square drop-shadow-sm block"
         role="img"
         aria-label="Mapa oficial do Brasil por estado (IBGE)"
       >

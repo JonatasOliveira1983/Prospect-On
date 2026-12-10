@@ -15,7 +15,7 @@ import {
   FileCheck2,
   History,
   MapPin,
-  Send,
+  Mic,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -577,74 +577,73 @@ export default function PainelDesktopPage() {
           </div>
         </div>
 
-        {/* Direita: Barra de Comando do Oráculo PNCP (Assinatura Prospect-On) */}
-        <div className="xl:col-span-7 rounded-2xl border border-brand/20 bg-elevated p-5 flex flex-col justify-between gap-3.5 relative overflow-hidden">
-          {/* Brilho sutil de marca no canto */}
-          <div
-            className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-15 blur-3xl"
-            style={{ background: "radial-gradient(circle, #E04400 0%, transparent 70%)" }}
+        {/* Direita: Banner Cinematográfico do Oráculo Vivo (Estilo Jarvis — centraliza 100% das buscas na Captação Nacional) */}
+        <div className="xl:col-span-7 rounded-2xl border border-white/10 bg-[#070B14] text-white p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden shadow-lg">
+          <img
+            src="/banners/banner-oraculo-jarvis.jpg"
+            alt="Oráculo · Inteligência Neural Prospect-On"
+            className="absolute inset-0 w-full h-full object-cover object-right opacity-90 pointer-events-none"
           />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/95 via-[#070B14]/80 to-[#070B14]/20 pointer-events-none" />
 
-          <div className="flex items-center justify-between gap-3 relative z-10">
-            <div className="flex items-center gap-2.5">
-              {/* Mini-Orbe Prospect-On discreto */}
-              <div className="relative w-8 h-8 rounded-full flex items-center justify-center bg-brand/10 border border-brand/30 shrink-0">
-                <span className="w-3 h-3 rounded-full bg-brand shadow-[0_0_12px_#E04400] animate-pulse" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-ink">Oráculo · Busca Nacional Inteligente</p>
-                <p className="text-[11px] text-ink-muted">
-                  Digite o segmento, cidade ou órgão e o Argos varre 16+ portais, bolsas e Diários Oficiais.
-                </p>
-              </div>
-            </div>
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E04400]/20 border border-[#E04400]/45 text-[10px] font-bold tracking-widest text-amber-300 uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Oráculo · Voz &amp; Chat Ao Vivo
+            </span>
             <Link
               href="/dr-li"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-hairline bg-surface hover:border-brand/40 text-[11px] font-medium text-ink-secondary hover:text-brand-ink transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 text-[11px] font-medium text-white transition-colors"
             >
-              <Sparkles size={12} className="text-brand-ink" />
+              <Sparkles size={12} className="text-amber-300" />
               Dr. Li Jurídico
             </Link>
           </div>
 
-          <form onSubmit={handleOracleSubmit} className="relative z-10 flex items-center gap-2">
-            <input
-              type="text"
-              value={oraclePrompt}
-              onChange={(e) => setOraclePrompt(e.target.value)}
-              placeholder="Peça ao Oráculo: ex. 'marketing digital em SP' ou 'reforma predial até 500 mil'..."
-              className="flex-1 h-11 px-4 rounded-xl border border-hairline-strong bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
-            />
-            <button
-              type="submit"
-              className="h-11 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors shrink-0"
-            >
-              <span>Captar</span>
-              <Send size={13} />
-            </button>
-          </form>
+          <div className="relative z-10 max-w-md space-y-1.5">
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight leading-snug text-white">
+              Fale ou digite. O Oráculo varre o Brasil por você.
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-white tabular-nums">
+                {nationalHeatmap?.total_open_brazil
+                  ? `${nationalHeatmap.total_open_brazil.toLocaleString("pt-BR")} licitações abertas agora`
+                  : "Mais de 36.000 licitações abertas agora"}
+              </strong>{" "}
+              em 16+ portais, bolsas e Diários Oficiais — do comando de voz à Planilha, Dossiê A4 e Kanban.
+            </p>
+          </div>
 
-          <div className="flex items-center justify-between gap-2 flex-wrap relative z-10">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-medium text-ink-muted mr-0.5">Sugestões:</span>
-              {ORACLE_SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() =>
-                    router.push(`/captacao-oportunidades?tab=search&q=${encodeURIComponent(s)}`)
-                  }
-                  className="px-2.5 py-1 rounded-full border border-hairline bg-surface hover:border-brand/40 text-[11px] text-ink-secondary hover:text-brand-ink transition-colors"
-                >
-                  {s}
-                </button>
-              ))}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/captacao-oportunidades?tab=search"
+                className="h-10 px-4 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-2 shadow-lg shadow-[#E04400]/25 transition-colors"
+              >
+                <Mic size={14} />
+                <span>Conversar com o Oráculo</span>
+                <ArrowRight size={13} />
+              </Link>
+              <div className="hidden md:flex items-center gap-1.5">
+                {ORACLE_SUGGESTIONS.slice(0, 2).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() =>
+                      router.push(`/captacao-oportunidades?tab=search&q=${encodeURIComponent(s)}`)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 text-[11px] text-slate-200 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
             <Link
               href="/captacao-oportunidades?tab=saved"
-              className="text-[11px] font-medium text-brand-ink hover:underline inline-flex items-center gap-1"
+              className="text-[11px] font-semibold text-amber-300 hover:underline inline-flex items-center gap-1"
             >
-              Planilha & Kanban <ArrowUpRight size={12} />
+              Planilha &amp; Kanban <ArrowUpRight size={12} />
             </Link>
           </div>
         </div>

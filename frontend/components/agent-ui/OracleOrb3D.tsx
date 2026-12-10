@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { api } from "../../lib/api";
+import { swrGet, swrSet } from "../../lib/swrCache";
 
 export type ThinkingOrbMode = "orbits" | "constellation" | "globe" | "dna" | "pulse";
 
@@ -16,6 +18,22 @@ export function OracleOrb3D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modeRef = useRef<ThinkingOrbMode>("orbits");
   const [mode, setMode] = useState<ThinkingOrbMode>("orbits");
+  const [openCount, setOpenCount] = useState<number>(0);
+
+  useEffect(() => {
+    const cached = swrGet<{ total_open_brazil: number }>("pncp_national_heatmap", 1800_000);
+    if (cached?.total_open_brazil) setOpenCount(cached.total_open_brazil);
+    api
+      .biddingNationalHeatmap()
+      .then((r) => (r.ok ? r.json() : null))
+      .then((hm) => {
+        if (hm?.total_open_brazil) {
+          setOpenCount(hm.total_open_brazil);
+          swrSet("pncp_national_heatmap", hm);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -311,7 +329,7 @@ export function OracleOrb3D() {
   return (
     <div
       className="flex flex-col items-center justify-center select-none py-4"
-      aria-label="Oráculo PNCP pronto para conversar"
+      aria-label="Oráculo pronto para conversar"
     >
       <div className="relative flex items-center justify-center w-44 h-44 sm:w-52 sm:h-52">
         <div
@@ -328,13 +346,21 @@ export function OracleOrb3D() {
         />
       </div>
 
-      <div className="mt-1 text-center space-y-2">
-        <div className="space-y-0.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-secondary">
-            Oráculo PNCP
+      <div className="mt-1 text-center space-y-2 max-w-md px-3">
+        <div className="space-y-1">
+          <p className="text-sm font-bold uppercase tracking-[0.22em] text-ink">
+            Oráculo
+          </p>
+          <p className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-brand-ink">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>
+              {openCount > 0
+                ? `${openCount.toLocaleString("pt-BR")} licitações abertas agora nos 27 estados`
+                : "Mais de 36.000 licitações abertas agora nos 27 estados"}
+            </span>
           </p>
           <p className="text-xs text-ink-muted">
-            Digite ou use o microfone abaixo para iniciar uma busca ou consulta
+            Fale no microfone ou digite abaixo para conversar com o Oráculo em 16+ portais e Diários Oficiais
           </p>
         </div>
 
