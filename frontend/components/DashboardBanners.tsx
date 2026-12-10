@@ -70,25 +70,25 @@ const CAMPAIGNS: EditorialCampaign[] = [
   {
     id: "radar",
     tabLabel: "Radar Nacional",
-    brandBadge: "ORÁCULO NACIONAL · MULTI-PORTAIS",
-    headline: "Enquanto seus concorrentes só olham o PNCP, encontre dispensas antes deles.",
+    brandBadge: "ORÁCULO NACIONAL · 16+ FONTES & BOLSAS",
+    headline: "Enquanto seus concorrentes só olham o PNCP, enxergue o Brasil inteiro antes deles.",
     subcopy:
-      "Monitoramento integrado em PNCP, Portal de Compras Públicas, Compras.gov.br e Diários Oficiais Municipais (Querido Diário) — com acesso via MCP para agentes autônomos.",
+      "Monitoramento unificado em PNCP, Compras.gov.br, Portal de Compras, BLL, Licitanet, BNC, Licitações-e, DOU Seção 3, Diários Municipais, Sistema S (SEBRAE, SENAI, SESI, SESC, SENAC) e Estatais — integrado via MCP.",
     ctaPanel: "Abrir Radar Nacional",
     ctaBlog: "Ativar Radar por 15 dias grátis",
     hrefPanel: "/captacao-oportunidades?tab=search",
     hrefBlog: "/boas-vindas",
     image: "/banners/banner-radar-nacional.jpg",
-    proofLabel: "Cobertura Integrada",
-    proofValue: "4 Fontes Oficiais",
-    proofSub: "Deduplicação automática + Agentes MCP (Hermes)",
+    proofLabel: "Ecossistema Monitorado",
+    proofValue: "16+ Portais & Bases",
+    proofSub: "União, 27 UFs, Municípios, Sistema S & Estatais",
   },
 ];
 
 const NEWS_CARDS = [
   {
-    title: "Radar Multi-Portais",
-    copy: "PNCP, Portal de Compras, Compras.gov.br e Diários Oficiais em uma busca.",
+    title: "Radar 16+ Fontes",
+    copy: "PNCP, Compras.gov, BLL, Licitanet, BNC, DOU, Sistema S e Estatais.",
     cta: "Explorar editais",
     href: "/captacao-oportunidades?tab=search",
     Icon: IconRadarPncp,
