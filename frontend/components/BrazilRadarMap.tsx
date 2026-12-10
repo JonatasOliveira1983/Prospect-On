@@ -2,45 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BRAZIL_IBGE_STATES, BrazilStateMeta } from "./brazilIbgePaths";
 
-interface BrazilStateMeta {
-  uf: string;
-  name: string;
-  cx: number;
-  cy: number;
-  d: string;
-}
-
-// Mapa vetorial estilizado e preciso dos 27 estados brasileiros (viewBox 0 0 600 580)
-const BRAZIL_STATES: BrazilStateMeta[] = [
-  { uf: "RR", name: "Roraima", cx: 215, cy: 52, d: "M192,26 L222,18 L244,34 L240,68 L220,84 L196,76 L186,52 Z" },
-  { uf: "AP", name: "Amapá", cx: 344, cy: 64, d: "M326,38 L354,32 L368,62 L352,92 L328,82 L322,58 Z" },
-  { uf: "AM", name: "Amazonas", cx: 145, cy: 145, d: "M48,118 L112,78 L186,52 L196,76 L220,84 L246,96 L248,176 L188,202 L114,202 L58,184 L38,154 Z" },
-  { uf: "PA", name: "Pará", cx: 312, cy: 148, d: "M246,96 L328,82 L352,92 L386,104 L382,174 L352,208 L294,212 L248,176 Z" },
-  { uf: "AC", name: "Acre", cx: 74, cy: 204, d: "M34,186 L58,184 L114,202 L104,224 L54,218 L28,202 Z" },
-  { uf: "RO", name: "Rondônia", cx: 152, cy: 230, d: "M114,202 L188,202 L196,246 L166,262 L126,248 Z" },
-  { uf: "TO", name: "Tocantins", cx: 368, cy: 238, d: "M352,208 L382,174 L394,196 L396,268 L368,284 L348,256 Z" },
-  { uf: "MA", name: "Maranhão", cx: 416, cy: 158, d: "M386,104 L434,116 L454,150 L432,198 L394,196 L382,174 Z" },
-  { uf: "PI", name: "Piauí", cx: 452, cy: 190, d: "M454,150 L476,152 L480,192 L456,232 L426,226 L432,198 Z" },
-  { uf: "CE", name: "Ceará", cx: 500, cy: 162, d: "M476,152 L512,134 L530,158 L516,192 L480,192 Z" },
-  { uf: "RN", name: "Rio Grande do Norte", cx: 546, cy: 164, d: "M530,158 L564,154 L568,174 L536,178 Z" },
-  { uf: "PB", name: "Paraíba", cx: 548, cy: 184, d: "M516,192 L536,178 L568,174 L570,194 L526,198 Z" },
-  { uf: "PE", name: "Pernambuco", cx: 536, cy: 204, d: "M480,192 L526,198 L570,194 L566,214 L494,216 Z" },
-  { uf: "AL", name: "Alagoas", cx: 552, cy: 222, d: "M534,214 L566,214 L560,230 L530,226 Z" },
-  { uf: "SE", name: "Sergipe", cx: 538, cy: 238, d: "M526,226 L552,230 L544,248 L522,242 Z" },
-  { uf: "BA", name: "Bahia", cx: 472, cy: 274, d: "M426,226 L456,232 L494,216 L534,214 L522,242 L532,262 L510,326 L468,334 L424,300 L422,254 Z" },
-  { uf: "MT", name: "Mato Grosso", cx: 266, cy: 268, d: "M188,202 L248,176 L294,212 L348,256 L334,322 L254,324 L196,282 L196,246 Z" },
-  { uf: "GO", name: "Goiás", cx: 368, cy: 324, d: "M348,256 L368,284 L422,254 L424,300 L402,354 L344,360 L334,322 Z" },
-  { uf: "DF", name: "Distrito Federal", cx: 394, cy: 312, d: "M386,306 L402,306 L402,318 L386,318 Z" },
-  { uf: "MS", name: "Mato Grosso do Sul", cx: 294, cy: 374, d: "M254,324 L334,322 L344,360 L334,412 L286,426 L256,386 Z" },
-  { uf: "MG", name: "Minas Gerais", cx: 438, cy: 362, d: "M402,354 L424,300 L468,334 L496,356 L478,408 L412,414 L388,386 Z" },
-  { uf: "ES", name: "Espírito Santo", cx: 500, cy: 382, d: "M496,356 L512,366 L504,406 L484,406 Z" },
-  { uf: "RJ", name: "Rio de Janeiro", cx: 472, cy: 422, d: "M446,414 L484,406 L496,422 L462,436 L444,428 Z" },
-  { uf: "SP", name: "São Paulo", cx: 382, cy: 424, d: "M334,412 L344,360 L388,386 L412,414 L446,414 L444,428 L410,452 L354,444 Z" },
-  { uf: "PR", name: "Paraná", cx: 344, cy: 462, d: "M310,432 L354,444 L388,452 L378,484 L314,478 L302,456 Z" },
-  { uf: "SC", name: "Santa Catarina", cx: 356, cy: 498, d: "M314,478 L378,484 L384,510 L356,518 L322,502 Z" },
-  { uf: "RS", name: "Rio Grande do Sul", cx: 320, cy: 538, d: "M294,502 L322,502 L356,518 L342,566 L296,554 L274,524 Z" },
-];
+const BRAZIL_STATES: BrazilStateMeta[] = BRAZIL_IBGE_STATES;
 
 interface BrazilRadarMapProps {
   countsByUf: Record<string, number>;
@@ -139,10 +103,10 @@ export default function BrazilRadarMap({
       )}
 
       <svg
-        viewBox="0 0 600 580"
-        className="w-full max-w-[360px] h-auto drop-shadow-sm"
+        viewBox="0 0 600 600"
+        className="w-full max-w-[380px] h-auto drop-shadow-sm"
         role="img"
-        aria-label="Mapa interativo do Brasil por estado"
+        aria-label="Mapa oficial do Brasil por estado (IBGE)"
       >
         <defs>
           <clipPath id="po-brazil-clip">
