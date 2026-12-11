@@ -145,7 +145,11 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
       aria-label="Vitrine de Ferramentas Prospect-On"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden rounded-2xl border border-hairline bg-[#0B101B] text-white shadow-xl h-[380px] sm:h-[340px] lg:h-[360px]"
+      className={`w-full relative overflow-hidden rounded-2xl border border-hairline bg-[#0B101B] text-white shadow-xl ${
+        variant === "landing"
+          ? "h-[400px] sm:h-[400px] lg:h-[420px]"
+          : "h-[380px] sm:h-[340px] lg:h-[360px]"
+      }`}
     >
       {/* Imagem de fundo temática em tela cheia (com transição suave) */}
       <img

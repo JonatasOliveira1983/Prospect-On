@@ -271,7 +271,7 @@ export default function LandingPage() {
       </section>
 
       {/* VITRINE INTERATIVA DAS 7 MARCAS & CICLO 360º */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-4">
+      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-4">
         <ToolsBrandCarousel variant="landing" />
       </section>
 
