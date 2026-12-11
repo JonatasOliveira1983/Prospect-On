@@ -53,12 +53,13 @@ def _ensure_kv_table(db: Any) -> None:
 
 
 def get_sicaf_partner_config(db: Any) -> Dict[str, Any]:
+    default_cert_url = "https://certisign.com.br/certisignclub?cod_rev=129792"
     defaults: Dict[str, Any] = {
         "partner_name": "CertisignClub (Certisign)",
-        "partner_code": (os.getenv("CERTISIGN_PARTNER_CODE") or "").strip(),
-        "ecpf_url": (os.getenv("CERTISIGN_ECPF_URL") or "").strip(),
-        "ecnpj_url": (os.getenv("CERTISIGN_ECNPJ_URL") or "").strip(),
-        "cloud_cert_url": (os.getenv("CERTISIGN_CLOUD_URL") or "").strip(),
+        "partner_code": (os.getenv("CERTISIGN_PARTNER_CODE") or "129792").strip(),
+        "ecpf_url": (os.getenv("CERTISIGN_ECPF_URL") or default_cert_url).strip(),
+        "ecnpj_url": (os.getenv("CERTISIGN_ECNPJ_URL") or default_cert_url).strip(),
+        "cloud_cert_url": (os.getenv("CERTISIGN_CLOUD_URL") or default_cert_url).strip(),
         "assessoria_url": (os.getenv("SICAF_ASSESSORIA_URL") or "").strip(),
         "assessoria_price": (os.getenv("SICAF_ASSESSORIA_PRICE") or "R$ 497,00").strip(),
         "assessoria_label": "Assessoria SICAF Completa (6 Níveis)",
