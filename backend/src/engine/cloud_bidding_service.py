@@ -925,18 +925,48 @@ async def search_pncp_cloud(
             if combined_ext:
                 total_registros += _merge_external(normalized_raw, combined_ext)
 
-        if normalized_raw and (search_term or "").strip():
+        _broad_terms = {"", "servicos", "servico", "materiais", "material", "obras", "licitacao", "licitacoes"}
+        is_broad_search = _strip_accents(search_term or "") in _broad_terms
+
+        if normalized_raw and (search_term or "").strip() and not is_broad_search:
             pref_id_set = (
                 {x["pncp_id"] for x in normalized_raw[:preferred_count]}
                 if (prefer_uf_clean and fallback_national)
                 else set()
             )
-            normalized_raw = await _semantic_filter_candidates(
-                client, search_term, normalized_raw, max_check=max(target_limit * 3, 12)
+            # Preserva itens de Diários Oficiais (Querido Diário / DOU) sem descarte agressivo pelo filtro semântico
+            diary_items = [
+                x for x in normalized_raw
+                if _receipt_bucket(x) in ("Querido Diário", "DOU · Seção 3")
+            ]
+            other_items = [
+                x for x in normalized_raw
+                if _receipt_bucket(x) not in ("Querido Diário", "DOU · Seção 3")
+            ]
+            filtered_others = await _semantic_filter_candidates(
+                client, search_term, other_items, max_check=max(target_limit * 3, 12)
             )
+            normalized_raw = filtered_others + diary_items
             if prefer_uf_clean and fallback_national:
                 preferred_count = sum(1 for x in normalized_raw[:target_limit] if x["pncp_id"] in pref_id_set)
                 fallback_count = max(0, min(len(normalized_raw), target_limit) - preferred_count)
+
+        # Intercala resultados por portal (round-robin) para garantir que Compras.gov, PCP, DOU e Querido Diário
+        # não fiquem presos no final da fila atrás de dezenas de itens do PNCP.
+        if normalized_raw:
+            buckets_rr: Dict[str, List[Dict[str, Any]]] = {}
+            for x in normalized_raw:
+                bname = str(x.get("source_portal") or "PNCP Oficial")
+                buckets_rr.setdefault(bname, []).append(x)
+            interleaved: List[Dict[str, Any]] = []
+            while buckets_rr:
+                for bname in list(buckets_rr.keys()):
+                    blist = buckets_rr[bname]
+                    if blist:
+                        interleaved.append(blist.pop(0))
+                    if not blist:
+                        del buckets_rr[bname]
+            normalized_raw = interleaved
 
         items_to_enrich = normalized_raw[:target_limit]
         attach_tasks = [
@@ -982,7 +1012,8 @@ async def search_pncp_cloud(
         ival = items_val_list[idx] if idx < len(items_val_list) else {}
 
         val_est = float(it.get("estimated_value") or 0)
-        price_src = "PNCP" if val_est > 0 else ""
+        portal_label = str(it.get("source_portal") or "PNCP").strip()
+        price_src = portal_label if val_est > 0 else ""
         if val_est <= 0 and isinstance(det, dict):
             det_v = float(det.get("valorTotalEstimado") or det.get("valorTotalHomologado") or 0)
             if det_v > 0:

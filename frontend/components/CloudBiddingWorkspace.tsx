@@ -814,19 +814,20 @@ export default function CloudBiddingWorkspace() {
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="h-8 px-2.5 rounded-lg bg-surface hover:bg-canvas border border-hairline text-[11px] font-medium text-ink inline-flex items-center gap-1"
-                                          title={
-                                            String(opp.pncp_id || "").startsWith("PCP-") ||
-                                            opp.source_portal === "Portal de Compras Públicas" ||
-                                            String(opp.pncp_url || "").includes("portaldecompraspublicas")
-                                              ? "Abrir no Portal de Compras Públicas"
-                                              : "Abrir no Portal PNCP"
-                                          }
+                                          title={`Abrir em ${opp.source_portal || "Portal Oficial"}`}
                                         >
-                                          {String(opp.pncp_id || "").startsWith("PCP-") ||
-                                          opp.source_portal === "Portal de Compras Públicas" ||
-                                          String(opp.pncp_url || "").includes("portaldecompraspublicas")
-                                            ? "Portal"
-                                            : "PNCP"}{" "}
+                                          {(() => {
+                                            const sp = String(opp.source_portal || "");
+                                            if (sp.includes("Compras.gov")) return "Compras.gov";
+                                            if (sp.includes("Portal de Compras") || String(opp.pncp_id || "").startsWith("PCP-")) return "Compras Púb.";
+                                            if (sp.includes("Querido") || sp.includes("Diário Oficial")) return "Diário Mun.";
+                                            if (sp.includes("DOU") || sp.includes("Sistema S")) return "DOU Seção 3";
+                                            if (sp.includes("Licitanet")) return "Licitanet";
+                                            if (sp.includes("BNC")) return "BNC";
+                                            if (sp.includes("BLL")) return "BLL";
+                                            if (sp.includes("Estatal")) return "Estatal";
+                                            return "PNCP";
+                                          })()}{" "}
                                           <ExternalLink size={11} />
                                         </a>
                                         <button
