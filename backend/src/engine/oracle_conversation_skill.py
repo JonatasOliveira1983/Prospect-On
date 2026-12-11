@@ -1,0 +1,75 @@
+"""
+Skill de Conversação & Apresentação Executiva do Oráculo Nacional (Prospect-On).
+Define tom de voz (executivo, direto, zero emojis), saudações curtas por horário,
+e regras rígidas de apresentação de resultados multi-portal sem tabelas markdown quebradas.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import unicodedata
+from datetime import datetime, timedelta, timezone
+
+_BRT = timezone(timedelta(hours=-3))
+
+_MOTIVATIONAL_LINES = [
+    "Vamos para cima, hoje é com a gente. Como posso te ajudar?",
+    "Estou pronto para trabalhar com você. Por onde começamos?",
+    "Hora de encontrar boas oportunidades. O que precisa agora?",
+    "Radar ligado e equipe pronta. Como posso te ajudar hoje?",
+    "Foco total nos melhores editais. Qual é a missão de hoje?",
+]
+
+_GREETING_EXACT = {
+    "oi", "ola", "opa", "e ai", "eai", "salve", "fala", "hey", "hello", "hi",
+    "bom dia", "boa tarde", "boa noite", "tudo bem", "tudo certo", "ola tudo bem",
+    "oi tudo bem", "bom dia tudo bem", "boa tarde tudo bem", "boa noite tudo bem",
+}
+
+
+def _norm_simple(text: str) -> str:
+    raw = unicodedata.normalize("NFKD", text or "")
+    clean = "".join(ch for ch in raw if not unicodedata.combining(ch)).lower()
+    clean = re.sub(r"[^a-z0-9\s]", " ", clean)
+    return re.sub(r"\s+", " ", clean).strip()
+
+
+def is_simple_greeting(message: str) -> bool:
+    n = _norm_simple(message)
+    if not n:
+        return False
+    if n in _GREETING_EXACT:
+        return True
+    if len(n) <= 24 and any(n.startswith(g + " ") for g in ("oi", "ola", "bom dia", "boa tarde", "boa noite")):
+        # Se só tem saudação + nome do oráculo (sem pedido real), trata como saudação
+        rest = re.sub(r"^(oi|ola|bom dia|boa tarde|boa noite)\s*", "", n).strip()
+        if rest in ("", "oraculo", "dr li", "pessoal", "tudo bem", "tudo certo", "como vai"):
+            return True
+    return False
+
+
+def build_executive_greeting() -> str:
+    now_brt = datetime.now(_BRT)
+    hour = now_brt.hour
+    if 5 <= hour < 12:
+        saudacao = "Bom dia."
+    elif 12 <= hour < 18:
+        saudacao = "Boa tarde."
+    else:
+        saudacao = "Boa noite."
+    line = random.choice(_MOTIVATIONAL_LINES)
+    return f"{saudacao} Sou o Oráculo Nacional do Prospect-On. {line}"
+
+
+ORACLE_CONVERSATION_SKILL_RULES = """
+SKILL DE CONVERSAÇÃO E APRESENTAÇÃO EXECUTIVA (OBRIGATÓRIA):
+1. ZERO EMOJIS: Nunca utilize emojis (como 👋, 🚀, 📊, ✅, ⚠️, 🏢) em nenhuma resposta. Mantenha postura executiva, sóbria, clara e direta.
+2. SEM TABELAS MARKDOWN: Nunca escreva tabelas com pipes (`| coluna | coluna |`). Use títulos curtos em negrito e listas limpas com marcadores simples (`-`).
+3. CONCISÃO: Em saudações ou perguntas simples, responda em no máximo 2 a 3 linhas. Não despeje listas gigantes de funcionalidades que o usuário não pediu.
+4. BUSCA MULTI-PORTAL EM 1 ÚNICA CHAMADA: A ferramenta `buscar_oportunidades_multi_portal` JÁ varre os 5 motores oficiais em paralelo (PNCP, Portal de Compras Públicas, Compras.gov.br, DOU Seção 3 / Sistema S & Estatais e Querido Diário). Chame-a EXATAMENTE UMA VEZ por pedido — NUNCA chame a ferramenta repetidamente em loop.
+5. APRESENTAÇÃO DE OPORTUNIDADES: Ao concluir uma busca, apresente:
+   - Um resumo curto do **Recibo de Varredura** mostrando quantas oportunidades reais vieram de cada portal (seja 100% honesto se algum portal retornou 0 neste momento).
+   - Uma lista breve destacando o **Portal de Origem**, **Órgão/UF** e **Objeto** dos destaques, informando que os cards interativos com o botão **Enviar para Planilha** já estão disponíveis logo abaixo.
+6. ZERO DADOS INVENTADOS: Nunca invente valores, datas, editais ou links. Tudo deve vir exclusivamente do retorno real das ferramentas.
+""".strip()

@@ -5,6 +5,8 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  ExternalLink,
+  FileSpreadsheet,
   Mic,
   MicOff,
   RotateCcw,
@@ -27,6 +29,7 @@ interface ChatMessage {
   thinking?: string;
   toolCalls?: AgentToolCall[];
   proposedFilters?: any;
+  searchItems?: any[];
   motor?: string;
 }
 
@@ -75,6 +78,40 @@ export default function OracleChatBar({
   const [pendingFilters, setPendingFilters] = useState<any>(null);
   const [lastExecutedFilters, setLastExecutedFilters] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [savedCardIds, setSavedCardIds] = useState<Record<string, boolean>>({});
+  const [savingBatchMsgId, setSavingBatchMsgId] = useState<string | null>(null);
+
+  const handleSaveOneToSheet = async (item: any) => {
+    const key = String(item?.pncp_id || item?.id || item?.objeto || "");
+    if (!key) return;
+    try {
+      const res = await api.biddingSave(item);
+      if (res.ok) {
+        setSavedCardIds((prev) => ({ ...prev, [key]: true }));
+        if (onKanbanUpdated) onKanbanUpdated();
+      }
+    } catch {}
+  };
+
+  const handleSaveAllToSheet = async (msgId: string, items: any[]) => {
+    if (!items.length) return;
+    setSavingBatchMsgId(msgId);
+    try {
+      const res = await api.biddingSaveBatch(items, "Busca Oráculo Multi-Portal");
+      if (res.ok) {
+        const next: Record<string, boolean> = {};
+        items.forEach((it) => {
+          const k = String(it?.pncp_id || it?.id || it?.objeto || "");
+          if (k) next[k] = true;
+        });
+        setSavedCardIds((prev) => ({ ...prev, ...next }));
+        if (onKanbanUpdated) onKanbanUpdated();
+      }
+    } catch {
+    } finally {
+      setSavingBatchMsgId(null);
+    }
+  };
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
   const [listening, setListening] = useState(false);
@@ -351,6 +388,11 @@ export default function OracleChatBar({
             }));
           } else if (evt.type === "search_result" && evt.search_result) {
             if (evt.page) setCurrentPage(evt.page);
+            const items = Array.isArray(evt.search_result.items) ? evt.search_result.items : [];
+            updateAssistant((m) => ({
+              ...m,
+              searchItems: items,
+            }));
             onSearchExecuted(evt.search_result, evt.filters_applied);
           } else if (evt.type === "kanban_updated") {
             if (onKanbanUpdated) onKanbanUpdated();
@@ -548,6 +590,102 @@ export default function OracleChatBar({
                       {m.text && (
                         <div className="pl-0.5">
                           <AgentMarkdown text={m.text} />
+                        </div>
+                      )}
+
+                      {m.searchItems && m.searchItems.length > 0 && (
+                        <div className="rounded-2xl border border-hairline bg-elevated/90 p-3.5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
+                            <span className="text-xs font-bold text-ink">
+                              Oportunidades encontradas ({m.searchItems.length})
+                            </span>
+                            <button
+                              type="button"
+                              disabled={savingBatchMsgId === m.id}
+                              onClick={() => handleSaveAllToSheet(m.id, m.searchItems || [])}
+                              className="h-8 px-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              <FileSpreadsheet size={13} />
+                              <span>
+                                {savingBatchMsgId === m.id
+                                  ? "Enviando..."
+                                  : "Enviar todas para Planilha"}
+                              </span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {m.searchItems.slice(0, 15).map((it: any, idx: number) => {
+                              const k = String(it?.pncp_id || it?.id || it?.objeto || idx);
+                              const isSaved = Boolean(savedCardIds[k]);
+                              const valNum = Number(it?.valor_estimado || 0);
+                              return (
+                                <div
+                                  key={k}
+                                  className="rounded-xl border border-hairline bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold">
+                                        {it?.source_portal || "PNCP Oficial"}
+                                      </span>
+                                      {it?.uf && (
+                                        <span className="px-1.5 py-0.5 rounded bg-elevated border border-hairline text-[10px] font-semibold text-ink-secondary">
+                                          {it.uf}
+                                        </span>
+                                      )}
+                                      {valNum > 0 && (
+                                        <span className="text-[11px] font-mono font-semibold text-emerald-400">
+                                          {valNum.toLocaleString("pt-BR", {
+                                            style: "currency",
+                                            currency: "BRL",
+                                          })}
+                                        </span>
+                                      )}
+                                      {it?.session_date && (
+                                        <span className="text-[10px] text-ink-muted">
+                                          Sessão: {it.session_date}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs font-semibold text-ink leading-snug line-clamp-2">
+                                      {it?.objeto || "Objeto não informado"}
+                                    </p>
+                                    <p className="text-[11px] text-ink-muted truncate">
+                                      {it?.orgao || "Órgão Público"}
+                                    </p>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveOneToSheet(it)}
+                                      disabled={isSaved}
+                                      className={`h-8 px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                        isSaved
+                                          ? "bg-emerald-500/15 border border-emerald-500/35 text-emerald-300"
+                                          : "bg-brand/15 hover:bg-brand/25 border border-brand/35 text-brand-ink"
+                                      }`}
+                                    >
+                                      {isSaved ? <Check size={12} /> : <FileSpreadsheet size={12} />}
+                                      <span>{isSaved ? "Na Planilha" : "Criar Planilha"}</span>
+                                    </button>
+                                    {it?.portal_url && (
+                                      <a
+                                        href={it.portal_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="h-8 px-2.5 rounded-lg border border-hairline bg-elevated hover:bg-hover text-ink-secondary inline-flex items-center"
+                                        title="Abrir no portal oficial"
+                                      >
+                                        <ExternalLink size={12} />
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
 

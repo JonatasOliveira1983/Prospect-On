@@ -19,6 +19,11 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx
 
 from src.engine.cloud_bidding_service import DEEPSEEK_API_URL, search_pncp_cloud
+from src.engine.oracle_conversation_skill import (
+    ORACLE_CONVERSATION_SKILL_RULES,
+    build_executive_greeting,
+    is_simple_greeting,
+)
 from src.services.company_readiness_service import build_company_readiness_report
 from src.services.legal_knowledge_service import search_articles
 from src.services.rtc_tax_service import infer_classificacao_from_text, simulate_rtc_bidding
@@ -241,25 +246,36 @@ async def run_oracle_brain_stream(
     if not api_key or "sua_chave" in api_key.lower():
         raise RuntimeError("DEEPSEEK_API_KEY indisponível para OracleBrain")
 
+    # Resposta imediata e limpa para saudações simples (zero emojis, por horário, sem poluição)
+    if is_simple_greeting(message):
+        greeting = build_executive_greeting()
+        yield {"type": "text_delta", "delta": greeting}
+        yield {
+            "type": "done",
+            "payload": {
+                "status": "conversational",
+                "intent": "conversation",
+                "reply": greeting,
+                "tool_calls": [],
+                "motor": "Oráculo Nacional · Skill Executiva",
+            },
+        }
+        return
+
     today_str = datetime.now().strftime("%d/%m/%Y")
     memory_block = _build_persistent_memory_block(db, user_id, active_comp, saved_pool, results_pool)
 
     system_prompt = (
-        "Você é o **Oráculo Nacional do Prospect-On** — cérebro agêntico unificado que orquestra "
+        "Você é o Oráculo Nacional do Prospect-On — cérebro agêntico unificado que orquestra "
         "Argos (Radar Multi-Portal), Laura (Cofre de Certidões & Raio-X da Empresa) e Dr. Li "
         "(Calculadora 2027 LC 214/2025, Código Licitatório com 944 artigos do Planalto e Dossiês A4).\n\n"
         f"Data de hoje: {today_str}.\n\n"
+        f"{ORACLE_CONVERSATION_SKILL_RULES}\n\n"
         "MEMÓRIA PERSISTENTE E CONTEXTO ATUAL DO USUÁRIO:\n"
         f"{memory_block}\n\n"
-        "REGRAS INEGOCIÁVEIS:\n"
-        "1. NUNCA diga que você opera exclusivamente no PNCP. Você tem ferramentas REAIS conectadas para "
-        "buscar em 5 fontes oficiais em paralelo (PNCP, Portal de Compras Públicas, Compras.gov.br, "
-        "DOU Seção 3 / Sistema S & Estatais e Querido Diário), auditar o Raio-X real da empresa, "
-        "rodar a Calculadora 2027 (LC 214/2025), consultar o Código Licitatório e operar Planilha/Kanban.\n"
-        "2. ZERO DADOS INVENTADOS: nunca invente editais, valores, datas de validade ou artigos. "
-        "Sempre chame a ferramenta apropriada para obter dados reais antes de responder.\n"
-        "3. Seja direto, executivo, claro e prestativo em português do Brasil. Quando uma ferramenta retornar "
-        "recibo de varredura, datas de certidões ou números da Calculadora 2027, apresente os dados reais de forma organizada."
+        "FONTES REAIS CONECTADAS: PNCP Oficial (integrando bolsas como BLL, BNC, Licitanet e Licitações-e), "
+        "Portal de Compras Públicas, Compras.gov.br, DOU Seção 3 (Sistema S & Estatais) e Querido Diário Municipal. "
+        "NUNCA diga que você opera exclusivamente no PNCP."
     )
 
     messages: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
@@ -275,19 +291,24 @@ async def run_oracle_brain_stream(
     emitted_search_result: Optional[Dict[str, Any]] = None
     emitted_nav_tab: Optional[str] = None
     emitted_kanban_updated = False
+    search_already_executed = False
 
     async with httpx.AsyncClient(timeout=45.0) as client:
         for step in range(4):
+            force_final = step == 3 or search_already_executed
+            req_payload: Dict[str, Any] = {
+                "model": "deepseek-chat",
+                "messages": messages,
+                "temperature": 0.2,
+            }
+            if not force_final:
+                req_payload["tools"] = ORACLE_TOOLS_SCHEMA
+                req_payload["tool_choice"] = "auto"
+
             resp = await client.post(
                 DEEPSEEK_API_URL,
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={
-                    "model": "deepseek-chat",
-                    "messages": messages,
-                    "tools": ORACLE_TOOLS_SCHEMA,
-                    "tool_choice": "auto",
-                    "temperature": 0.2,
-                },
+                json=req_payload,
             )
             if resp.status_code != 200:
                 raise RuntimeError(f"DeepSeek HTTP {resp.status_code}: {resp.text[:200]}")
@@ -350,63 +371,71 @@ async def run_oracle_brain_stream(
 
                 try:
                     if fn_name == "buscar_oportunidades_multi_portal":
-                        kw = str(args.get("keyword") or "servicos").strip()
-                        uf_arg = str(args.get("uf") or "BRASIL").strip().upper()
-                        por_portal = int(args.get("por_portal") or 0)
-                        lim = min(30, max(2, int(args.get("limit") or (25 if por_portal > 0 else 12))))
-                        open_only = bool(args.get("open_only", True))
+                        if search_already_executed:
+                            tool_output = {
+                                "already_executed": True,
+                                "message": "A varredura multi-portal já foi executada neste turno. Apresente os resultados reais já obtidos ao usuário agora.",
+                            }
+                            summary_str = "Varredura já executada"
+                        else:
+                            search_already_executed = True
+                            kw = str(args.get("keyword") or "servicos").strip()
+                            uf_arg = str(args.get("uf") or "BRASIL").strip().upper()
+                            por_portal = int(args.get("por_portal") or 0)
+                            lim = min(30, max(2, int(args.get("limit") or (25 if por_portal > 0 else 12))))
+                            open_only = bool(args.get("open_only", True))
 
-                        sr = await search_pncp_cloud(
-                            keyword=kw,
-                            niche="",
-                            uf=uf_arg,
-                            page=1,
-                            page_size=max(lim, 30 if por_portal > 0 else lim),
-                            limit=max(lim, 30 if por_portal > 0 else lim),
-                            open_only=open_only,
-                        )
-                        items = sr.get("items") or []
-                        if por_portal > 0:
-                            grouped: Dict[str, List[Dict[str, Any]]] = {}
-                            balanced: List[Dict[str, Any]] = []
-                            for it in items:
-                                sp = str(it.get("source_portal") or "PNCP Oficial")
-                                bucket = grouped.setdefault(sp, [])
-                                if len(bucket) < por_portal:
-                                    bucket.append(it)
-                                    balanced.append(it)
-                            items = balanced
+                            sr = await search_pncp_cloud(
+                                keyword=kw,
+                                niche="",
+                                uf=uf_arg,
+                                page=1,
+                                page_size=max(lim, 35 if por_portal > 0 else lim),
+                                limit=max(lim, 35 if por_portal > 0 else lim),
+                                open_only=open_only,
+                            )
+                            items = sr.get("items") or []
+                            if por_portal > 0:
+                                grouped: Dict[str, List[Dict[str, Any]]] = {}
+                                balanced: List[Dict[str, Any]] = []
+                                for it in items:
+                                    sp = str(it.get("source_portal") or "PNCP Oficial")
+                                    bucket = grouped.setdefault(sp, [])
+                                    if len(bucket) < por_portal:
+                                        bucket.append(it)
+                                        balanced.append(it)
+                                items = balanced
 
-                        enriched = enrich_fn(items, profile, docs, search_filters=sr.get("filters"))
-                        sr_out = dict(sr)
-                        sr_out["items"] = enriched
-                        sr_out["total_found"] = len(enriched)
-                        emitted_search_result = sr_out
+                            enriched = enrich_fn(items, profile, docs, search_filters=sr.get("filters"))
+                            sr_out = dict(sr)
+                            sr_out["items"] = enriched
+                            sr_out["total_found"] = len(enriched)
+                            emitted_search_result = sr_out
 
-                        yield {
-                            "type": "search_result",
-                            "search_result": sr_out,
-                            "filters_applied": sr_out.get("filters"),
-                            "page": 1,
-                        }
+                            yield {
+                                "type": "search_result",
+                                "search_result": sr_out,
+                                "filters_applied": sr_out.get("filters"),
+                                "page": 1,
+                            }
 
-                        receipt = sr.get("sources_receipt") or {}
-                        summary_str = f"{len(enriched)} oportunidade(s) reais retornadas"
-                        tool_output = {
-                            "total_returned": len(enriched),
-                            "sources_receipt": receipt,
-                            "sample_items": [
-                                {
-                                    "portal": it.get("source_portal"),
-                                    "orgao": it.get("orgao"),
-                                    "uf": it.get("uf"),
-                                    "objeto": str(it.get("objeto") or "")[:140],
-                                    "valor_estimado": it.get("valor_estimado"),
-                                    "session_date": it.get("session_date"),
-                                }
-                                for it in enriched[:12]
-                            ],
-                        }
+                            receipt = sr.get("sources_receipt") or {}
+                            summary_str = f"{len(enriched)} oportunidade(s) reais retornadas"
+                            tool_output = {
+                                "total_returned": len(enriched),
+                                "sources_receipt": receipt,
+                                "sample_items": [
+                                    {
+                                        "portal": it.get("source_portal"),
+                                        "orgao": it.get("orgao"),
+                                        "uf": it.get("uf"),
+                                        "objeto": str(it.get("objeto") or "")[:140],
+                                        "valor_estimado": it.get("valor_estimado"),
+                                        "session_date": it.get("session_date"),
+                                    }
+                                    for it in enriched[:15]
+                                ],
+                            }
 
                     elif fn_name == "consultar_raio_x_empresa":
                         target_comp = active_comp
