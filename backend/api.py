@@ -2066,6 +2066,8 @@ async def lookup_company_cnpj_endpoint(cnpj: str, x_user_id: str = Header(None))
             d.get("cep") or "",
         ]
         address = " ".join(p for p in addr_parts if p).strip()
+        opcao_simples = d.get("opcao_pelo_simples")
+        inferred_regime = "SIMPLES_NACIONAL" if opcao_simples is True else ""
         return {
             "cnpj": clean_cnpj,
             "razao_social": d.get("razao_social") or "",
@@ -2077,6 +2079,9 @@ async def lookup_company_cnpj_endpoint(cnpj: str, x_user_id: str = Header(None))
             "uf": (d.get("uf") or "BRASIL").upper(),
             "city": d.get("municipio") or "",
             "address": address,
+            "opcao_pelo_simples": opcao_simples,
+            "tax_regime": inferred_regime,
+            "capital_social": d.get("capital_social"),
         }
     except HTTPException:
         raise
@@ -2124,10 +2129,12 @@ async def clear_default_company_endpoint(x_user_id: str = Header(None)):
 @app.get("/api/user/companies/{company_id}/readiness-report")
 async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str = Header(None)):
     """
-    Gera o Raio-X / Relatório Completo da Empresa Participante (Folha A4 + WhatsApp),
-    consolidando Perfil Cadastral, Regime Tributário (impacto 2027), Certidões do Cofre da Laura
-    e Atestados Técnicos — servindo como base oficial para o Dr. Li e a Calculadora 2027.
+    Gera o Raio-X / Relatório Executivo Completo da Empresa Participante (2-3 páginas A4 + WhatsApp),
+    com aferição real pela Laura (leitura do texto extraído dos PDFs para regime tributário, validade
+    de certidões, classificação real e atestados técnicos) + consulta BrasilAPI para Simples Nacional.
     """
+    import re
+    import httpx
     uid = _require_user_id(x_user_id)
     from src.services.rtc_tax_service import infer_classificacao_from_text, simulate_rtc_bidding
 
@@ -2140,72 +2147,195 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         raise HTTPException(status_code=404, detail="Empresa participante não encontrada.")
 
     docs = db.get_user_documents(uid, company_id=comp["id"]) or []
-    regime = (comp.get("tax_regime") or "").strip().upper()
     regime_labels = {
         "SIMPLES_NACIONAL": "Simples Nacional",
         "LUCRO_PRESUMIDO": "Lucro Presumido",
         "LUCRO_REAL": "Lucro Real",
     }
-    regime_label = regime_labels.get(regime, "NÃO INFORMADO (definir no cadastro)")
 
-    porte_str = (comp.get("porte") or "").strip()
-    is_me_epp = any(k in porte_str.upper() for k in ("MICRO", "PEQUENO", "ME", "EPP"))
+    # 1. Aferição Real do Regime Tributário (Cadastro -> Documentos da Laura -> BrasilAPI Simples)
+    regime = (comp.get("tax_regime") or "").strip().upper()
+    regime_source = "Informado no Cadastro" if regime in regime_labels else ""
 
-    cnae_full = f"{comp.get('cnae_principal') or ''} {comp.get('niche') or ''}".strip()
-    cls_code = infer_classificacao_from_text(cnae_full)
-    uf_clean = (comp.get("uf") or "SP").strip().upper()
-    if len(uf_clean) != 2:
-        uf_clean = "SP"
+    if regime not in regime_labels:
+        # Varre o texto real extraído pela Laura nos documentos do Cofre
+        for d in docs:
+            txt = (d.get("extracted_text") or "").upper()
+            if not txt:
+                continue
+            if "SIMPLES NACIONAL" in txt or "OPTANTE PELO SIMPLES" in txt:
+                regime = "SIMPLES_NACIONAL"
+                regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
+                break
+            if "LUCRO PRESUMIDO" in txt:
+                regime = "LUCRO_PRESUMIDO"
+                regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
+                break
+            if "LUCRO REAL" in txt:
+                regime = "LUCRO_REAL"
+                regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
+                break
 
-    sim_2027 = simulate_rtc_bidding(
-        valor_operacao=100000.0,
-        uf_destino=uf_clean,
-        ano=2027,
-        regime_atual=regime if regime in regime_labels else "LUCRO_PRESUMIDO",
-        tipo_operacao="SERVICO",
-        classificacao_rtc=cls_code,
-        creditos_insumos_pct=15.0,
-        margem_desejada_pct=float(comp.get("min_margin") or 15.0),
-    )
+    if regime not in regime_labels:
+        clean_cnpj = re.sub(r"\D", "", comp.get("cnpj") or "")
+        if len(clean_cnpj) == 14:
+            try:
+                async with httpx.AsyncClient(timeout=6.0) as client:
+                    resp = await client.get(f"https://brasilapi.com.br/api/cnpj/v1/{clean_cnpj}")
+                if resp.status_code == 200:
+                    bdata = resp.json()
+                    if bdata.get("opcao_pelo_simples") is True:
+                        regime = "SIMPLES_NACIONAL"
+                        regime_source = "Aferido via Receita Federal (BrasilAPI)"
+            except Exception:
+                pass
+
+    # Persiste automaticamente o regime aferido para alimentar a Calculadora 2027 e o Dr. Li
+    if regime in regime_labels and not (comp.get("tax_regime") or "").strip():
+        try:
+            comp_update = dict(comp)
+            comp_update["tax_regime"] = regime
+            db.upsert_user_company(uid, comp_update)
+            comp["tax_regime"] = regime
+        except Exception as e:
+            logger.warning(f"Erro ao persistir regime aferido para empresa {comp['id']}: {e}")
+
+    regime_label = regime_labels.get(regime, "NÃO INFORMADO (confirmar Presumido ou Real no cadastro)")
+
+    # 2. Aferição Real de cada documento no Cofre da Laura (tipo efetivo + data de validade real)
+    today = datetime.now().date()
+
+    def _classify_effective_type(d: Dict[str, Any]) -> str:
+        raw_type = (d.get("doc_type") or "").strip().upper()
+        hay = f"{d.get('title') or ''} {d.get('file_name') or ''} {(d.get('extracted_text') or '')[:1200]}".lower()
+        if any(k in hay for k in ("regularidade do empregador", "fgts", "crf")):
+            return "FGTS"
+        if any(k in hay for k in ("cndt", "débitos trabalhistas", "debitos trabalhistas", "justiça do trabalho")):
+            return "CNDT"
+        if any(k in hay for k in ("atestado de capacidade", "atestado técnico", "atestado tecnico", "acervo técnico", "cat ")):
+            return "ATESTADO_TECNICO"
+        if any(k in hay for k in ("contrato social", "cartão cnpj", "cartao cnpj", "comprovante de inscrição e de situação cadastral")):
+            return "CONTRATO_SOCIAL"
+        if any(k in hay for k in ("cnd estadual", "débitos estaduais", "debitos estaduais", "inscrição estadual", "inscricao estadual", "cadesp")):
+            return "CND_ESTADUAL"
+        if any(k in hay for k in ("cnd municipal", "débitos municipais", "debitos municipais", "inscrição municipal", "inscricao municipal", "ccm")):
+            return "CND_MUNICIPAL"
+        if any(k in hay for k in ("receita federal", "pgfn", "tributos federais", "dívida ativa da união", "divida ativa da uniao")):
+            return "CND_FEDERAL"
+        if any(k in hay for k in ("balanço", "balanco", "patrimonial")):
+            return "BALANCO"
+        if any(k in hay for k in ("alvará", "alvara", "licença de funcionamento", "licenca de funcionamento")):
+            return "ALVARA"
+        return raw_type or "OUTRO"
+
+    def _extract_real_expiry(d: Dict[str, Any]) -> Tuple[str, str, Optional[int]]:
+        manual = (d.get("expiry_date") or "").strip()
+        date_str = manual
+        source = "Informada"
+        if not date_str:
+            txt = d.get("extracted_text") or ""
+            patterns = [
+                r"(?:válida?\s+até|validade\s*[:\-]?\s*|vencimento\s*[:\-]?\s*|expira\s+em\s*[:\-]?\s*)(\d{2}/\d{2}/\d{4})",
+                r"validade\s*[:\-]?\s*\d{2}/\d{2}/\d{4}\s+a\s+(\d{2}/\d{2}/\d{4})",
+            ]
+            for pat in patterns:
+                m = re.search(pat, txt, flags=re.IGNORECASE)
+                if m:
+                    date_str = m.group(1)
+                    source = "Aferida pela Laura"
+                    break
+        if not date_str:
+            return ("Sem validade no documento", "SEM_VALIDADE", None)
+        parsed = None
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+            try:
+                parsed = datetime.strptime(date_str[:10], fmt).date()
+                break
+            except Exception:
+                continue
+        if not parsed:
+            return (date_str, "VALID", None)
+        days_left = (parsed - today).days
+        br_date = parsed.strftime("%d/%m/%Y")
+        if days_left < 0:
+            return (f"Vencida em {br_date} ({source})", "EXPIRED", days_left)
+        if days_left <= 30:
+            return (f"Vence em {br_date} ({days_left}d · {source})", "EXPIRING_SOON", days_left)
+        return (f"Válida até {br_date} ({source})", "VALID", days_left)
+
+    vault_inventory = []
+    docs_by_eff: Dict[str, List[Dict[str, Any]]] = {}
+    for d in docs:
+        eff_type = _classify_effective_type(d)
+        exp_display, exp_status, days_left = _extract_real_expiry(d)
+        ext = (d.get("extracted_text") or "").strip()
+        excerpt = re.sub(r"\s+", " ", ext)[:240] if ext else ""
+        item = {
+            "id": d.get("id"),
+            "title": d.get("title") or d.get("file_name") or eff_type,
+            "file_name": d.get("file_name") or "",
+            "doc_type": d.get("doc_type") or "OUTRO",
+            "effective_type": eff_type,
+            "expiry_display": exp_display,
+            "validity_status": exp_status,
+            "days_to_expiry": days_left,
+            "has_extracted_text": bool(ext),
+            "excerpt": excerpt,
+        }
+        vault_inventory.append(item)
+        docs_by_eff.setdefault(eff_type, []).append(item)
 
     core_checklist = [
-        ("CONTRATO_SOCIAL", "Contrato Social / Cartão CNPJ"),
-        ("CND_FEDERAL", "CND Federal / PGFN"),
-        ("FGTS", "CRF / FGTS"),
-        ("CNDT", "CNDT (Trabalhista)"),
-        ("CND_ESTADUAL", "CND Estadual"),
-        ("CND_MUNICIPAL", "CND Municipal"),
-        ("ATESTADO_TECNICO", "Atestado de Capacidade Técnica / CAT"),
+        ("CONTRATO_SOCIAL", "Contrato Social / Cartão CNPJ", "Art. 66 · Habilitação Jurídica"),
+        ("CND_FEDERAL", "CND Federal / PGFN", "Art. 68, III · Regularidade Fiscal Federal"),
+        ("FGTS", "CRF / FGTS (Regularidade do Empregador)", "Art. 68, IV · Regularidade FGTS"),
+        ("CNDT", "CNDT (Certidão Negativa Trabalhista)", "Art. 68, V · Regularidade Trabalhista"),
+        ("CND_ESTADUAL", "Regularidade / Inscrição Estadual", "Art. 68, II/III · Fazenda Estadual"),
+        ("CND_MUNICIPAL", "Regularidade / Inscrição Municipal", "Art. 68, II/III · Fazenda Municipal"),
+        ("ATESTADO_TECNICO", "Atestado de Capacidade Técnica / CAT", "Art. 67 · Qualificação Técnica"),
     ]
-
-    docs_by_type: Dict[str, List[Dict[str, Any]]] = {}
-    for d in docs:
-        dt = (d.get("doc_type") or "OUTRO").strip().upper()
-        docs_by_type.setdefault(dt, []).append(d)
 
     checklist_items = []
     ok_count = 0
     expired_count = 0
     missing_labels = []
-    for code, label in core_checklist:
-        matched = docs_by_type.get(code, [])
+    for code, label, legal_ref in core_checklist:
+        matched = docs_by_eff.get(code, [])
         if not matched:
-            checklist_items.append({"code": code, "label": label, "status": "FALTANDO", "detail": "Nenhum arquivo anexado no Cofre"})
+            checklist_items.append({
+                "code": code,
+                "label": label,
+                "legal_ref": legal_ref,
+                "status": "PENDENTE",
+                "validity_display": "Não anexado",
+                "matched_doc_title": "—",
+                "detail": "Suba o PDF no Cofre da Laura para auditoria automática.",
+            })
             missing_labels.append(label)
         else:
-            has_expired = any((m.get("validity_status") or "").upper() == "EXPIRED" for m in matched)
-            has_expiring = any((m.get("validity_status") or "").upper() == "EXPIRING_SOON" for m in matched)
+            primary = matched[0]
+            has_expired = any(m["validity_status"] == "EXPIRED" for m in matched)
+            has_expiring = any(m["validity_status"] == "EXPIRING_SOON" for m in matched)
             if has_expired:
                 expired_count += 1
-                checklist_items.append({"code": code, "label": label, "status": "VENCIDO", "detail": f"{len(matched)} doc(s) — atenção à validade"})
+                st = "VENCIDO"
             elif has_expiring:
                 ok_count += 1
-                checklist_items.append({"code": code, "label": label, "status": "VENCENDO", "detail": f"{len(matched)} doc(s) — próximo do vencimento"})
+                st = "VENCENDO"
             else:
                 ok_count += 1
-                checklist_items.append({"code": code, "label": label, "status": "OK", "detail": f"{len(matched)} doc(s) no Cofre da Laura"})
+                st = "OK"
+            checklist_items.append({
+                "code": code,
+                "label": label,
+                "legal_ref": legal_ref,
+                "status": st,
+                "validity_display": primary["expiry_display"],
+                "matched_doc_title": primary["title"],
+                "detail": f"{len(matched)} documento(s) localizado(s) no Cofre",
+            })
 
-    atestados = docs_by_type.get("ATESTADO_TECNICO", [])
+    atestados = docs_by_eff.get("ATESTADO_TECNICO", [])
     has_atestado = len(atestados) > 0
     total_core = len(core_checklist)
     regime_ok = regime in regime_labels
@@ -2214,72 +2344,79 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
     if score >= 85 and expired_count == 0 and regime_ok:
         verdict = "APTA PARA LICITAR — Perfil tributário e documentação principal regularizados."
     elif score >= 50:
-        verdict = "PARCIALMENTE APTA — Complete o regime/certidões pendentes antes do próximo pregão."
+        verdict = "PARCIALMENTE APTA — Regularize os itens pendentes/vencidos antes do próximo pregão."
     else:
-        verdict = "CADASTRO INCOMPLETO — Defina o Regime Tributário e suba as certidões e atestados no Cofre da Laura."
+        verdict = "CADASTRO INCOMPLETO — Confirme o Regime Tributário e complete as certidões no Cofre da Laura."
 
-    brand = (comp.get("nome_fantasia") or comp.get("razao_social") or "Empresa").strip()
-    data_hoje = datetime.now().strftime("%d/%m/%Y")
+    # 3. Projeção Tributária 2026 / 2027 / 2033 para o CNAE da Empresa
+    porte_str = (comp.get("porte") or "").strip()
+    is_me_epp = any(k in porte_str.upper() for k in ("MICRO", "PEQUENO", "ME", "EPP"))
+    cnae_full = f"{comp.get('cnae_principal') or ''} {comp.get('niche') or ''}".strip()
+    cls_code = infer_classificacao_from_text(cnae_full)
+    uf_clean = (comp.get("uf") or "SP").strip().upper()
+    if len(uf_clean) != 2:
+        uf_clean = "SP"
+    eff_regime = regime if regime in regime_labels else "LUCRO_PRESUMIDO"
+    margin_val = float(comp.get("min_margin") or 15.0)
+
+    sim_2026 = simulate_rtc_bidding(100000.0, uf_clean, 2026, eff_regime, "SERVICO", cls_code, 15.0, 0.0, 0.0, margin_val)
+    sim_2027 = simulate_rtc_bidding(100000.0, uf_clean, 2027, eff_regime, "SERVICO", cls_code, 15.0, 0.0, 0.0, margin_val)
+    sim_2033 = simulate_rtc_bidding(100000.0, uf_clean, 2033, eff_regime, "SERVICO", cls_code, 15.0, 0.0, 0.0, margin_val)
+
     cls_obj = sim_2027["inputs"]["classificacao_rtc"]
     comp_27 = sim_2027["comparison"]
 
-    checklist_lines = "\n".join(
-        f"• [{item['status']}] {item['label']} — {item['detail']}" for item in checklist_items
-    )
-    docs_lines = "\n".join(
-        f"• {d.get('title') or d.get('file_name') or d.get('doc_type')} ({d.get('doc_type')})"
-        f"{' · Validade: ' + d['expiry_date'] if d.get('expiry_date') else ''}"
-        f"{' · [Lido pela Laura]' if d.get('has_extracted_text') else ''}"
-        for d in docs
-    ) or "• Nenhum documento anexado ainda no Cofre da Laura."
+    # Plano de ação objetivo (apenas pendências reais)
+    action_plan = []
+    if not regime_ok:
+        action_plan.append("Confirmar o Regime Tributário (Lucro Presumido ou Lucro Real) na aba Identidade para precisão total na Calculadora 2027.")
+    if expired_count > 0:
+        action_plan.append(f"Renovar imediatamente as {expired_count} certidão(ões) vencida(s) identificadas pela Laura antes de disputar novos pregões.")
+    for ml in missing_labels:
+        action_plan.append(f"Anexar no Cofre da Laura: {ml}.")
+    if not action_plan:
+        action_plan.append("Manter o monitoramento mensal das validades das certidões e simular cada edital na Calculadora 2027 · Dr. Li antes do pregão.")
 
+    brand = (comp.get("nome_fantasia") or comp.get("razao_social") or "Empresa").strip()
+    data_hoje = datetime.now().strftime("%d/%m/%Y")
     report_title = f"Raio-X Completo da Empresa Participante · {brand}"
+
+    checklist_lines = "\n".join(
+        f"• [{item['status']}] {item['label']} ({item['legal_ref']}) — {item['validity_display']}"
+        for item in checklist_items
+    )
     report_text = f"""RAIO-X COMPLETO DA EMPRESA PARTICIPANTE (HABILITAÇÃO & PERFIL FISCAL 2027)
-Elaborado por: Cofre da Laura & Dr. Li (Prospect-On)
-Data: {data_hoje} | Índice de Prontidão: {score}%
+Elaborado por: Cofre da Laura & Dr. Li (Prospect-On) | Data: {data_hoje} | Prontidão: {score}%
 
-1. IDENTIFICAÇÃO CADASTRAL & ENQUADRAMENTO
-• Marca / Nome Fantasia: {brand}
-• Razão Social: {comp.get('razao_social') or 'Não informada'}
-• CNPJ: {comp.get('cnpj') or 'Não informado'}
-• Porte: {porte_str or 'Não informado'} {'(Direito a Empate Ficto ME/EPP — LC nº 123/2006)' if is_me_epp else ''}
-• Sede: {comp.get('city') or 'Não informada'} / {comp.get('uf') or 'BRASIL'}
-• CNAE Principal: {comp.get('cnae_principal') or 'Não informado'}
-• Nicho de Atuação: {comp.get('niche') or 'Não informado'}
-• Margem Mínima Alvo: {float(comp.get('min_margin') or 15.0):.1f}%
+1. IDENTIFICAÇÃO & REGIME TRIBUTÁRIO
+• Empresa: {brand} ({comp.get('razao_social') or ''}) | CNPJ: {comp.get('cnpj') or 'Não informado'}
+• Porte: {porte_str or 'Não informado'} {'(Direito a Empate Ficto ME/EPP — LC 123/2006)' if is_me_epp else ''}
+• Regime Tributário: {regime_label} {f'({regime_source})' if regime_source else ''}
+• CNAE Principal: {comp.get('cnae_principal') or 'Não informado'} | UF: {uf_clean} | Margem Mínima: {margin_val:.1f}%
 
-2. PERFIL TRIBUTÁRIO & PROJEÇÃO REFORMA 2027 (BASE PARA O DR. LI)
-• Regime Tributário Cadastrado: {regime_label}
-• Classificação LC nº 214/2025 sugerida pelo CNAE: CST {cls_obj['cst']} · cClassTrib {cls_obj['cClassTrib']} ({cls_obj['label']})
-• Referência de Impacto em 2027 (extinção PIS/COFINS + entrada CBS/IBS):
-  - Carga Efetiva Atual estimada: {comp_27['legacy_effective_rate_pct']:.2f}%
-  - Carga Efetiva 2027 estimada: {comp_27['rtc_effective_rate_pct']:.2f}% (Delta: {comp_27['delta_rate_pp']:+.2f} p.p.)
-  - Uso automático: Estes parâmetros alimentam diretamente a Calculadora 2027 · Dr. Li e os Dossiês de Editais.
+2. PROJEÇÃO TRIBUTÁRIA REFORMA 2027 (LC 214/2025)
+• Classificação sugerida: CST {cls_obj['cst']} · cClassTrib {cls_obj['cClassTrib']} ({cls_obj['label']})
+• Atual: {comp_27['legacy_effective_rate_pct']:.2f}% -> 2027: {comp_27['rtc_effective_rate_pct']:.2f}% ({comp_27['delta_rate_pp']:+.2f} p.p.) -> 2033: {sim_2033['comparison']['rtc_effective_rate_pct']:.2f}%
 
-3. CHECKLIST DE HABILITAÇÃO PARA LICITAÇÕES ({ok_count}/{total_core} ITENS PRINCIPAIS OK)
+3. MATRIZ DE HABILITAÇÃO ({ok_count}/{total_core} ITENS PRINCIPAIS OK)
 {checklist_lines}
 
-4. ACERVO & DOCUMENTOS NO COFRE DA LAURA ({len(docs)} ARQUIVO(S) ANEXADO(S))
-• Atestado de Capacidade Técnica / CAT: {'SIM — ' + str(len(atestados)) + ' documento(s) anexado(s)' if has_atestado else 'NÃO ANEXADO AINDA'}
-{docs_lines}
-
-5. VEREDITO DE PRONTIDÃO
-• {verdict}
-{f'• Itens pendentes: {", ".join(missing_labels)}' if missing_labels else '• Documentação base completa no Cofre da Laura.'}
-"""
+4. PLANO DE AÇÃO IMEDIATO
+""" + "\n".join(f"{idx+1}. {a}" for idx, a in enumerate(action_plan))
 
     whatsapp_text = (
         f"*Raio-X da Empresa · {brand} (Prospect-On)*\n"
         f"• CNPJ: {comp.get('cnpj') or 'Não informado'}\n"
-        f"• Regime Tributário: *{regime_label}*\n"
-        f"• Prontidão para Licitar: *{score}%* ({ok_count}/{total_core} itens OK)\n"
-        f"• Atestado Técnico: {'Anexado' if has_atestado else 'Pendente'}\n"
-        f"• Projeção 2027 (LC 214): {comp_27['legacy_effective_rate_pct']:.2f}% -> {comp_27['rtc_effective_rate_pct']:.2f}% ({comp_27['delta_rate_pp']:+.2f} p.p.)\n\n"
+        f"• Regime: *{regime_label}*\n"
+        f"• Prontidão p/ Licitar: *{score}%* ({ok_count}/{total_core} itens OK)\n"
+        f"• Atestado Técnico: {'Anexado (' + str(len(atestados)) + ')' if has_atestado else 'Pendente'}\n"
+        f"• Projeção 2027: {comp_27['legacy_effective_rate_pct']:.2f}% -> {comp_27['rtc_effective_rate_pct']:.2f}% ({comp_27['delta_rate_pp']:+.2f} p.p.)\n\n"
         f"_{verdict}_"
     )
 
     return {
         "company": comp,
+        "generated_at": data_hoje,
         "report_title": report_title,
         "report_text": report_text,
         "whatsapp_text": whatsapp_text,
@@ -2288,6 +2425,7 @@ Data: {data_hoje} | Índice de Prontidão: {score}%
             "verdict": verdict,
             "regime": regime,
             "regime_label": regime_label,
+            "regime_source": regime_source,
             "is_me_epp": is_me_epp,
             "docs_total": len(docs),
             "core_ok": ok_count,
@@ -2299,6 +2437,35 @@ Data: {data_hoje} | Índice de Prontidão: {score}%
             "delta_2027_pp": comp_27["delta_rate_pp"],
         },
         "checklist": checklist_items,
+        "vault_inventory": vault_inventory,
+        "atestados": atestados,
+        "tax_projection": {
+            "classification": cls_obj,
+            "uf": uf_clean,
+            "legacy_rate_pct": comp_27["legacy_effective_rate_pct"],
+            "years": [
+                {
+                    "year": 2026,
+                    "phase": sim_2026["transition_phase"]["phase"],
+                    "rate_pct": sim_2026["comparison"]["rtc_effective_rate_pct"],
+                    "delta_pp": sim_2026["comparison"]["delta_rate_pp"],
+                },
+                {
+                    "year": 2027,
+                    "phase": sim_2027["transition_phase"]["phase"],
+                    "rate_pct": sim_2027["comparison"]["rtc_effective_rate_pct"],
+                    "delta_pp": sim_2027["comparison"]["delta_rate_pp"],
+                },
+                {
+                    "year": 2033,
+                    "phase": sim_2033["transition_phase"]["phase"],
+                    "rate_pct": sim_2033["comparison"]["rtc_effective_rate_pct"],
+                    "delta_pp": sim_2033["comparison"]["delta_rate_pp"],
+                },
+            ],
+            "regime_comparison": sim_2027.get("regime_comparison") or [],
+        },
+        "action_plan": action_plan,
     }
 
 
@@ -2399,8 +2566,20 @@ async def upload_user_document_endpoint(
 async def download_user_document_file(doc_id: str, x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     doc = db.get_user_document_by_id(uid, doc_id)
-    if not doc or not doc.get("file_path") or not os.path.exists(doc["file_path"]):
-        raise HTTPException(status_code=404, detail="Arquivo do documento não encontrado.")
+    if not doc:
+        raise HTTPException(status_code=404, detail="Documento não encontrado no Cofre da Laura.")
+    if not doc.get("file_path") or not os.path.exists(doc["file_path"]):
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "FILE_NOT_ON_DISK",
+                "message": "O arquivo binário não está mais no disco temporário do servidor, mas o conteúdo lido pela Laura está preservado.",
+                "title": doc.get("title") or doc.get("file_name") or "Documento",
+                "file_name": doc.get("file_name") or "",
+                "has_extracted_text": bool((doc.get("extracted_text") or "").strip()),
+                "extracted_text": doc.get("extracted_text") or "",
+            },
+        )
     return FileResponse(
         doc["file_path"],
         media_type=doc.get("mime_type") or "application/octet-stream",

@@ -340,6 +340,11 @@ export const api = {
     }),
   getUserDocumentFileUrl: (docId: string) =>
     `${BACKEND}/api/user/documents/${encodeURIComponent(docId)}/file`,
+  fetchUserDocumentFile: (docId: string) =>
+    fetch(`${BACKEND}/api/user/documents/${encodeURIComponent(docId)}/file`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   deleteUserDocument: (docId: string) =>
     fetch(`${BACKEND}/api/user/documents/${encodeURIComponent(docId)}`, {
       method: 'DELETE',

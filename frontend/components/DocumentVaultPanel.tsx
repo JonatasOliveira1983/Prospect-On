@@ -29,6 +29,7 @@ import {
   Calculator,
 } from "lucide-react";
 import { api } from "../lib/api";
+import CompanyReadinessA4Modal from "./CompanyReadinessA4Modal";
 
 const DOC_TYPES = [
   { value: "CONTRATO_SOCIAL", label: "Contrato Social / Cartão CNPJ" },
@@ -130,7 +131,13 @@ export default function DocumentVaultPanel() {
   const [readinessData, setReadinessData] = useState<any>(null);
   const [loadingReadiness, setLoadingReadiness] = useState(false);
   const [showReadinessModal, setShowReadinessModal] = useState(false);
-  const [copiedReadiness, setCopiedReadiness] = useState(false);
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
+  const [docPreviewModal, setDocPreviewModal] = useState<{
+    title: string;
+    fileName?: string;
+    notice?: string;
+    text: string;
+  } | null>(null);
 
   // Documentos da empresa em edição/visualização
   const [docs, setDocs] = useState<any[]>([]);
@@ -192,11 +199,57 @@ export default function DocumentVaultPanel() {
     try {
       const res = await api.getCompanyReadinessReport(companyId);
       if (res.ok) {
-        setReadinessData(await res.json());
+        const d = await res.json();
+        setReadinessData(d);
+        if (d?.summary?.regime && !taxRegime) {
+          setTaxRegime(d.summary.regime);
+        }
       }
     } catch {
     } finally {
       setLoadingReadiness(false);
+    }
+  };
+
+  const handleOpenDocument = async (d: any) => {
+    setOpeningDocId(d.id);
+    try {
+      const res = await api.fetchUserDocumentFile(d.id);
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return;
+      }
+      const err = await res.json().catch(() => null);
+      const det = err?.detail;
+      if (det && typeof det === "object" && det.extracted_text) {
+        setDocPreviewModal({
+          title: det.title || d.title || "Documento do Cofre",
+          fileName: det.file_name || d.file_name,
+          notice: det.message,
+          text: det.extracted_text,
+        });
+        return;
+      }
+      if (d.extracted_text) {
+        setDocPreviewModal({
+          title: d.title || "Documento do Cofre",
+          fileName: d.file_name,
+          notice: "Exibindo o texto real lido e preservado pela Laura.",
+          text: d.extracted_text,
+        });
+        return;
+      }
+      setDocMsg(
+        (typeof det === "string" ? det : det?.message) ||
+          "Não foi possível abrir o arquivo agora. Tente reenviar o PDF para o Cofre."
+      );
+    } catch {
+      setDocMsg("Erro de conexão ao abrir o documento.");
+    } finally {
+      setOpeningDocId(null);
     }
   };
 
@@ -284,6 +337,9 @@ export default function DocumentVaultPanel() {
       setUf(d.uf || "BRASIL");
       setCity(d.city || "");
       setAddress(d.address || "");
+      if (d.tax_regime) {
+        setTaxRegime(d.tax_regime);
+      }
       if (!niche && d.cnae_principal) {
         setNiche(d.cnae_principal.split(" - ").slice(1).join(" - ") || d.cnae_principal);
       }
@@ -1121,16 +1177,16 @@ export default function DocumentVaultPanel() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                      {d.has_file && (
-                        <a
-                          href={api.getUserDocumentFileUrl(d.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-8 px-2.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-xs text-ink-secondary hover:text-ink inline-flex items-center gap-1"
+                      {(d.has_file || d.has_extracted_text) && (
+                        <button
+                          type="button"
+                          disabled={openingDocId === d.id}
+                          onClick={() => handleOpenDocument(d)}
+                          className="h-8 px-2.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-xs text-ink-secondary hover:text-ink inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
-                          <span>Abrir</span>
+                          <span>{openingDocId === d.id ? "Abrindo..." : "Abrir"}</span>
                           <ExternalLink size={12} strokeWidth={1.5} />
-                        </a>
+                        </button>
                       )}
                       <button
                         type="button"
@@ -1151,90 +1207,43 @@ export default function DocumentVaultPanel() {
         )}
       </section>
 
-      {/* Modal Folha A4: Raio-X Completo da Empresa Participante */}
+      {/* Modal Folha A4 Diagramada: Raio-X Completo da Empresa Participante */}
       {showReadinessModal && readinessData && (
+        <CompanyReadinessA4Modal
+          data={readinessData}
+          logoData={logoData}
+          displayBrand={displayBrand}
+          onClose={() => setShowReadinessModal(false)}
+        />
+      )}
+
+      {/* Modal de Leitura do Texto Extraído pela Laura (quando binário não está no disco temporário) */}
+      {docPreviewModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#0D1322] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#090E1A]">
+          <div className="w-full max-w-3xl rounded-2xl border border-hairline bg-elevated shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            <div className="px-5 py-4 border-b border-hairline flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{readinessData.report_title}</p>
-                <p className="text-[10px] text-slate-400">
-                  Base oficial da empresa para o Dr. Li, Calculadora 2027 e Dossiês de Editais
-                </p>
+                <p className="text-sm font-bold text-ink truncate">{docPreviewModal.title}</p>
+                {docPreviewModal.fileName && (
+                  <p className="text-[11px] text-ink-muted truncate">{docPreviewModal.fileName}</p>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const w = window.open("", "_blank", "width=880,height=980");
-                    if (!w) return;
-                    const safeTitle = String(readinessData.report_title || "").replace(/</g, "&lt;");
-                    const safeBody = String(readinessData.report_text || "").replace(/</g, "&lt;");
-                    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>${safeTitle}</title><style>@page{size:A4;margin:18mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;line-height:1.55;font-size:11.5px}.header{border-bottom:2px solid #E04400;padding-bottom:10px;margin-bottom:16px}pre{white-space:pre-wrap;font-family:"Segoe UI",Arial,sans-serif;margin:0}</style></head><body><div class="header"><strong>${safeTitle}</strong></div><pre>${safeBody}</pre></body></html>`);
-                    w.document.close();
-                    w.focus();
-                    w.print();
-                  }}
-                  className="h-9 px-3.5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer size={13} />
-                  <span>Baixar PDF A4</span>
-                </button>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(readinessData.whatsapp_text || "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                >
-                  <MessageCircle size={13} />
-                  <span>Enviar no WhatsApp</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(readinessData.report_text || "");
-                      setCopiedReadiness(true);
-                      setTimeout(() => setCopiedReadiness(false), 2500);
-                    } catch {}
-                  }}
-                  className="h-9 px-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedReadiness ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                  <span>{copiedReadiness ? "Copiado" : "Copiar"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowReadinessModal(false)}
-                  className="w-9 h-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
-                >
-                  <X size={16} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setDocPreviewModal(null)}
+                className="w-8 h-8 rounded-lg hover:bg-hover flex items-center justify-center text-ink-muted cursor-pointer"
+              >
+                <X size={16} />
+              </button>
             </div>
-
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-900/70">
-              <div className="max-w-[760px] mx-auto bg-white text-slate-900 rounded-md shadow-xl p-6 sm:p-10 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E04400] pb-4">
-                  <div className="flex items-center gap-3">
-                    {logoData && (
-                      <img src={logoData} alt={displayBrand} className="w-11 h-11 rounded-lg object-contain border border-slate-200 p-1" />
-                    )}
-                    <div>
-                      <p className="text-sm font-extrabold text-slate-900">{readinessData.report_title}</p>
-                      <p className="text-[11px] text-slate-500">Cofre da Laura &amp; Dr. Li · Prospect-On</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200">
-                    Prontidão: {readinessData.summary?.score ?? 0}%
-                  </span>
-                </div>
-
-                <pre className="text-[12px] text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
-                  {readinessData.report_text}
-                </pre>
+            {docPreviewModal.notice && (
+              <div className="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-[11px] text-amber-300">
+                {docPreviewModal.notice}
               </div>
-            </div>
+            )}
+            <pre className="p-5 text-xs text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed overflow-y-auto flex-1">
+              {docPreviewModal.text}
+            </pre>
           </div>
         </div>
       )}
