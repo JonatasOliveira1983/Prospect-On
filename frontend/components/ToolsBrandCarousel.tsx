@@ -117,6 +117,19 @@ const BRAND_SLIDES: BrandToolSlide[] = [
     panelHref: "/sala-disputa",
     panelCta: "Abrir Sala Sentinela",
   },
+  {
+    id: "sicaf-certificado",
+    name: "SICAF & Certificado · Laura",
+    suite: "Habilitação Federal & ICP-Brasil",
+    tagline: "Destrave seu CNPJ para vender ao Governo Federal com segurança",
+    description:
+      "Consulta oficial do CNPJ no Compras.gov.br, auditoria automática dos 6 Níveis do SICAF pelo Cofre da Laura e emissão rápida de e-CPF e e-CNPJ ICP-Brasil via CertisignClub.",
+    proof: "API Compras.gov.br · Parceiro CertisignClub",
+    logo: "/tools/logo-sicaf-certificado.webp",
+    bannerBg: "/banners/tools/banner-sicaf-certificado.webp",
+    panelHref: "/sicaf",
+    panelCta: "Abrir Central SICAF & Certificado",
+  },
 ];
 
 interface ToolsBrandCarouselProps {
