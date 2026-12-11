@@ -816,14 +816,83 @@ async def search_pncp_cloud(
                 break
         return pcp_results
 
+    # Recibo de varredura (telemetria transparente por fonte oficial)
+    sources_receipt: Dict[str, Dict[str, Any]] = {
+        "PNCP": {"found": 0, "status": "ok"},
+        "Portal de Compras Públicas": {"found": 0, "status": "ok"},
+        "Compras.gov.br": {"found": 0, "status": "ok"},
+        "DOU · Seção 3": {"found": 0, "status": "ok"},
+        "Querido Diário": {"found": 0, "status": "ok"},
+    }
+
+    def _receipt_bucket(item: Dict[str, Any]) -> str:
+        sp = str(item.get("source_portal") or "")
+        if "Portal de Compras" in sp:
+            return "Portal de Compras Públicas"
+        if "Querido" in sp or "Diário Oficial (" in sp:
+            return "Querido Diário"
+        if "DOU" in sp or "Sistema S" in sp or str(item.get("pncp_id", "")).startswith("DOU3-"):
+            return "DOU · Seção 3"
+        if "Compras.gov" in sp or str(item.get("pncp_id", "")).startswith("CGOV-"):
+            return "Compras.gov.br"
+        return "PNCP"
+
+    def _merge_external(base: List[Dict[str, Any]], ext: List[Dict[str, Any]]) -> int:
+        seen_ids_m = {x["pncp_id"] for x in base}
+        seen_fp_m = {
+            _opportunity_dedup_key(x.get("cnpj", ""), x.get("orgao", ""), x.get("objeto", ""), x.get("session_date", ""))
+            for x in base
+        }
+        added = 0
+        for pi in ext:
+            pfp = _opportunity_dedup_key(pi.get("cnpj", ""), pi.get("orgao", ""), pi.get("objeto", ""), pi.get("session_date", ""))
+            if pi["pncp_id"] not in seen_ids_m and (not pfp or pfp not in seen_fp_m):
+                base.append(pi)
+                seen_ids_m.add(pi["pncp_id"])
+                if pfp:
+                    seen_fp_m.add(pfp)
+                added += 1
+        return added
+
+    def _account_external(pcp_list: Any, extra_list: Any) -> List[Dict[str, Any]]:
+        combined: List[Dict[str, Any]] = []
+        if isinstance(pcp_list, list):
+            combined.extend(pcp_list)
+        else:
+            sources_receipt["Portal de Compras Públicas"]["status"] = "erro"
+        if isinstance(extra_list, list):
+            combined.extend(extra_list)
+        else:
+            for k in ("Compras.gov.br", "DOU · Seção 3", "Querido Diário"):
+                sources_receipt[k]["status"] = "erro"
+        for ci in combined:
+            sources_receipt[_receipt_bucket(ci)]["found"] += 1
+        return combined
+
+    from src.services.multi_portal_radar import fetch_multi_portal_opportunities
+
     async with httpx.AsyncClient(follow_redirects=True) as client:
         if prefer_uf_clean and fallback_national:
-            pref_items, pref_total = await _fetch_and_filter_scope(client, prefer_uf_clean)
+            # Correção: no modo UF preferencial + nacional, TODAS as fontes oficiais também são varridas em paralelo
+            (pref_items, pref_total), pcp_pref, extra_pref = await asyncio.gather(
+                _fetch_and_filter_scope(client, prefer_uf_clean),
+                _fetch_portal_compras_publicas(client, prefer_uf_clean),
+                fetch_multi_portal_opportunities(client, search_term, prefer_uf_clean),
+                return_exceptions=True,
+            ) if True else (None, None, None)
+            if isinstance(pref_items, BaseException) or not isinstance(pref_items, list):
+                pref_items, pref_total = [], 0
+                sources_receipt["PNCP"]["status"] = "erro"
+            sources_receipt["PNCP"]["found"] += int(pref_total or 0)
             normalized_raw.extend(pref_items)
+            ext_pref = _account_external(pcp_pref, extra_pref)
+            _merge_external(normalized_raw, ext_pref)
+            pref_items = list(normalized_raw)
             preferred_count = min(len(pref_items), target_limit)
             total_registros = pref_total
             if len(normalized_raw) < target_limit:
                 nat_items, nat_total = await _fetch_and_filter_scope(client, "BRASIL")
+                sources_receipt["PNCP"]["found"] = max(sources_receipt["PNCP"]["found"], int(nat_total or 0))
                 total_registros = max(total_registros, nat_total)
                 seen_pref = {x["pncp_id"] for x in normalized_raw}
                 seen_pref_fp = {
@@ -840,30 +909,21 @@ async def search_pncp_cloud(
                 fallback_count = max(0, min(len(normalized_raw), target_limit) - preferred_count)
         else:
             effective_scope = prefer_uf_clean or uf_clean
-            from src.services.multi_portal_radar import fetch_multi_portal_opportunities
-            pcp_scope_task = _fetch_portal_compras_publicas(client, effective_scope)
-            pncp_task = _fetch_and_filter_scope(client, effective_scope)
-            radar_extra_task = fetch_multi_portal_opportunities(client, search_term, effective_scope)
-            (normalized_raw, total_registros), pcp_items, extra_items = await asyncio.gather(
-                pncp_task, pcp_scope_task, radar_extra_task
+            pncp_res, pcp_items, extra_items = await asyncio.gather(
+                _fetch_and_filter_scope(client, effective_scope),
+                _fetch_portal_compras_publicas(client, effective_scope),
+                fetch_multi_portal_opportunities(client, search_term, effective_scope),
+                return_exceptions=True,
             )
-            combined_ext = list(pcp_items or []) + list(extra_items or [])
+            if isinstance(pncp_res, BaseException):
+                normalized_raw, total_registros = [], 0
+                sources_receipt["PNCP"]["status"] = "erro"
+            else:
+                normalized_raw, total_registros = pncp_res
+            sources_receipt["PNCP"]["found"] = int(total_registros or 0)
+            combined_ext = _account_external(pcp_items, extra_items)
             if combined_ext:
-                seen_ids = {x["pncp_id"] for x in normalized_raw}
-                seen_fp = {
-                    _opportunity_dedup_key(x.get("cnpj", ""), x.get("orgao", ""), x.get("objeto", ""), x.get("session_date", ""))
-                    for x in normalized_raw
-                }
-                added_ext = 0
-                for pi in combined_ext:
-                    pfp = _opportunity_dedup_key(pi.get("cnpj", ""), pi.get("orgao", ""), pi.get("objeto", ""), pi.get("session_date", ""))
-                    if pi["pncp_id"] not in seen_ids and (not pfp or pfp not in seen_fp):
-                        normalized_raw.append(pi)
-                        seen_ids.add(pi["pncp_id"])
-                        if pfp:
-                            seen_fp.add(pfp)
-                        added_ext += 1
-                total_registros += added_ext
+                total_registros += _merge_external(normalized_raw, combined_ext)
 
         if normalized_raw and (search_term or "").strip():
             pref_id_set = (
@@ -1072,9 +1132,39 @@ async def search_pncp_cloud(
                 deduped_results[prev_idx] = res_it
     results = deduped_results
 
+    # Ordenação pela data da sessão mais próxima (disputas mais urgentes primeiro; sem data ao final)
+    def _session_sort_key(item: Dict[str, Any]) -> tuple:
+        raw = str(item.get("session_date") or "")
+        m_br = re.search(r"(\d{2})/(\d{2})/(\d{4})(?:\D+(\d{2}):(\d{2}))?", raw)
+        if m_br:
+            d, mo, y = m_br.group(1), m_br.group(2), m_br.group(3)
+            hh, mm = m_br.group(4) or "00", m_br.group(5) or "00"
+            return (0, f"{y}{mo}{d}{hh}{mm}")
+        m_iso = re.search(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?", raw)
+        if m_iso:
+            return (0, f"{m_iso.group(1)}{m_iso.group(2)}{m_iso.group(3)}{m_iso.group(4) or '00'}{m_iso.group(5) or '00'}")
+        return (1, "99999999")
+
+    results.sort(key=_session_sort_key)
+
+    # Itens efetivamente retornados por fonte (após filtros de relevância)
+    returned_by_source: Dict[str, int] = {k: 0 for k in sources_receipt}
+    for r_it in results:
+        returned_by_source[_receipt_bucket(r_it)] = returned_by_source.get(_receipt_bucket(r_it), 0) + 1
+    receipt_list = [
+        {
+            "source": k,
+            "found": int(v.get("found") or 0),
+            "returned": int(returned_by_source.get(k, 0)),
+            "status": v.get("status", "ok"),
+        }
+        for k, v in sources_receipt.items()
+    ]
+
     return {
         "total_registros": total_registros,
         "returned": len(results),
+        "sources_receipt": receipt_list,
         "meta_summary": {
             "prefer_uf": prefer_uf_clean,
             "preferred_count": preferred_count,
@@ -2374,9 +2464,16 @@ async def parse_and_execute_bidding_chat(
         pending_txt = json.dumps(pending_filters, ensure_ascii=False) if pending_filters else "nenhum"
 
         prompt = (
-            "Você é o Oráculo PNCP (combinando Argos na busca PNCP, Laura na auditoria de certidões/aptidão "
-            "e Hermes/Dr. Li na estratégia e Lei 14.133/2021). Converse de forma natural, clara, prestativa "
-            "e humana, igual a um consultor sênior no chat. Você entende frases ditas por voz com eventuais "
+            "Você é o Oráculo Nacional do Prospect-On (combinando Argos na varredura multi-portal oficial, "
+            "Laura na auditoria de certidões/aptidão e Dr. Li na estratégia, Lei 14.133/2021 e Reforma Tributária 2027). "
+            "IMPORTANTE — FONTES OFICIAIS MONITORADAS AO VIVO EM PARALELO:\n"
+            "1) PNCP (Portal Nacional de Contratações Públicas — incluindo editais integrados de bolsas como BLL, BNC, Licitanet e Licitações-e)\n"
+            "2) Portal de Compras Públicas\n"
+            "3) Compras.gov.br (Governo Federal)\n"
+            "4) DOU · Seção 3 (Diário Oficial da União — Sistema S: SEBRAE, SENAI, SESI, SESC, SENAC e Estatais)\n"
+            "5) Querido Diário (Diários Oficiais Municipais)\n"
+            "NUNCA diga que você opera exclusivamente no PNCP! Você opera no Radar Multi-Portal Nacional acima.\n"
+            "Converse de forma natural, clara, prestativa e humana, igual a um consultor sênior no chat. Você entende frases ditas por voz com eventuais "
             "erros de transcrição (ex.: 'paragão eletrônico' = 'pregão eletrônico').\n\n"
             f"Hoje é {today_iso}. Fim do mês atual: {end_of_month_iso}. 30 dias atrás: {default_from_iso}.\n"
             f"Perfil do usuário: nicho='{profile_niche}', UF='{profile_uf}'.\n"
@@ -2385,13 +2482,13 @@ async def parse_and_execute_bidding_chat(
             f"Última mensagem do usuário: {msg_clean}\n\n"
             "Classifique a intenção da última mensagem em uma destas opções:\n"
             '- "conversation": saudação, agradecimento, pergunta geral, dúvida sobre licitações ou assunto fora de busca.\n'
-            '- "search": pedido de nova busca de licitações/dispensas/editais.\n'
+            '- "search": pedido de nova busca de licitações/dispensas/editais (INCLUSIVE quando o usuário pedir para testar portais ou pedir "qualquer nicho" / "2 de cada portal").\n'
             '- "adjust_filters": ajuste nos filtros já propostos.\n'
-            '- "clarify": o usuário quer buscar, mas não informou qual o nicho/objeto.\n'
+            '- "clarify": o usuário quer buscar, mas não informou qual o nicho/objeto (EXCETO se disse explicitamente "qualquer nicho" ou "cada portal", caso em que deve ser "search").\n'
             '- "confirm": confirmação explícita da busca pendente.\n'
             '- "cancel": cancelamento da busca pendente.\n\n'
             "Regras para extração de filtros (se search ou adjust_filters):\n"
-            '- "keyword": APENAS o termo limpo do nicho/objeto (2 a 4 palavras, ex: "marketing digital", "pintura predial"). NUNCA inclua verbos ("busque", "quero"), palavras de comando ("nicho", "oportunidades") ou modalidades na keyword.\n'
+            '- "keyword": APENAS o termo limpo do nicho/objeto (2 a 4 palavras, ex: "marketing digital", "pintura predial"). Se o usuário pedir "qualquer nicho" ou amostra de cada portal, use "". NUNCA inclua verbos ("busque", "quero"), palavras de comando ("nicho", "oportunidades") ou modalidades na keyword.\n'
             '- "related_terms": lista com 2 a 4 expressões COMPOSTAS e específicas do mesmo nicho (2+ palavras ou termos exclusivos do nicho). NUNCA coloque palavras soltas genéricas como "comunicacao", "eventos", "divulgacao", "digital", "sistema" ou "servicos" (ex: para "marketing digital" -> ["redes sociais", "midias sociais", "publicidade institucional", "agencia de publicidade"]).\n'
             '- "modalities": lista com os códigos solicitados: "6" (Pregão Eletrônico), "8" (Dispensa), "4" (Concorrência), "9" (Inexigibilidade). Se pedir dispensa e pregão, devolva ["6", "8"]. Se não especificar, devolva [].\n'
             '- "modality": se apenas 1 modalidade em "modalities", repita aqui (ex: "8"); senão "".\n'
@@ -2400,7 +2497,7 @@ async def parse_and_execute_bidding_chat(
             '- "date_from" e "date_to" em YYYY-MM-DD. "De hoje até o último dia do mês" -> date_from=hoje, date_to=fim do mês, "open_only"=true.\n'
             '- "open_only": true se pediu oportunidades abertas / de hoje até o fim do mês / a partir de hoje.\n'
             '- "min_value" / "max_value": null se "qualquer valor" ou não informado.\n'
-            "- Para search/adjust_filters, responda naturalmente resumindo os critérios entendidos e perguntando se pode executar a busca no PNCP.\n\n"
+            "- Para search/adjust_filters, responda naturalmente resumindo os critérios entendidos e perguntando se pode executar a varredura nos portais oficiais (PNCP, Portal de Compras Públicas, Compras.gov.br, DOU Seção 3 e Diários Municipais).\n\n"
             "Responda SOMENTE com JSON válido neste formato:\n"
             "{\n"
             '  "intent": "conversation" | "search" | "adjust_filters" | "clarify" | "confirm" | "cancel",\n'
@@ -2487,15 +2584,15 @@ async def parse_and_execute_bidding_chat(
         if not reply:
             if _is_greeting(msg_norm):
                 reply = (
-                    "Oi! Eu sou o Oráculo PNCP. Posso conversar sobre licitações, buscar editais no PNCP "
-                    "por nicho, estado, modalidade e quantidade exata, cruzar com as certidões do Cofre "
-                    "e preparar dossiês A4. O que você precisa agora?"
+                    "Oi! Eu sou o Oráculo Nacional do Prospect-On. Monitoro em paralelo o PNCP, Portal de Compras Públicas, "
+                    "Compras.gov.br, DOU Seção 3 (Sistema S & Estatais) e Diários Municipais (Querido Diário), além de "
+                    "cruzar com as certidões do Cofre da Laura e preparar Dossiês A4 com o Dr. Li. O que você precisa agora?"
                 )
             elif _is_capability_question(msg_norm):
                 reply = (
-                    "Eu busco licitações e dispensas no PNCP com precisão por nicho, estado e prazo aberto, "
-                    "analiso editais com a Laura e o Dr. Li, e preparo tudo para o Kanban e Sala de Disputa. "
-                    "Como posso te ajudar agora?"
+                    "Eu varro em tempo real 5 fontes oficiais em paralelo (PNCP, Portal de Compras Públicas, Compras.gov.br, "
+                    "DOU Seção 3 / Sistema S & Estatais e Querido Diário Municipal), cruzo com as certidões do Cofre da Laura "
+                    "e preparo tudo para o Kanban, Calculadora 2027 e Dr. Li. Como posso te ajudar agora?"
                 )
             elif intent == "clarify":
                 reply = "Certo. Qual nicho ou objeto você quer buscar? Pode dizer também modalidades, estado e quantas oportunidades deseja."

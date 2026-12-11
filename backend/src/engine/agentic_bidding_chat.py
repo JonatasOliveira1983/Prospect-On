@@ -248,6 +248,20 @@ def _detect_special_intent(
     if mode == "legal":
         return "legal_rag"
 
+    # Teste / Amostra Multi-Portal ("2 oportunidades de cada portal", "todos os portais", "cada fonte")
+    if any(
+        k in norm
+        for k in (
+            "de cada portal",
+            "cada portal que",
+            "cada fonte",
+            "todos os portais",
+            "testar os portais",
+            "teste dos portais",
+        )
+    ):
+        return "multi_portal_sample"
+
     # Navegação explícita
     nav_triggers = [
         ("abrir cofre", "nav:vault"),
@@ -549,6 +563,91 @@ async def stream_agentic_bidding_chat(
                 "proposed_filters": pending_filters,
                 "tool_calls": tool_calls_log,
                 "motor": "Oráculo PNCP Agêntico",
+            },
+        }
+        return
+
+    # 0. Varredura Real Multi-Portal (amostra equilibrada por fonte oficial monitorada)
+    if special == "multi_portal_sample":
+        m_qty = re.search(r"\b([1-5])\s*(?:oportunidade|edital|licitac)", _strip_accents(msg_clean))
+        per_portal = int(m_qty.group(1)) if m_qty else 2
+        tc_id = "multi-portal-sample"
+        yield {
+            "type": "tool_start",
+            "tool": {
+                "id": tc_id,
+                "name": "search_multi_portal_radar",
+                "agent": "Argos Multi-Portal",
+                "status": "running",
+                "summary": f"Varrendo em paralelo PNCP, Portal de Compras Públicas, Compras.gov.br, DOU Seção 3 e Querido Diário ({per_portal} por fonte)",
+            },
+        }
+        sr = await search_pncp_cloud(
+            keyword="servicos",
+            niche="",
+            uf="BRASIL",
+            page=1,
+            page_size=40,
+            limit=40,
+            open_only=True,
+        )
+        raw_items = sr.get("items") or []
+        receipt = sr.get("sources_receipt") or {}
+
+        grouped: Dict[str, List[Dict[str, Any]]] = {}
+        balanced: List[Dict[str, Any]] = []
+        for it in raw_items:
+            sp = str(it.get("source_portal") or "PNCP Oficial")
+            bucket = grouped.setdefault(sp, [])
+            if len(bucket) < per_portal:
+                bucket.append(it)
+                balanced.append(it)
+
+        enriched = enrich_search_items_with_triage(
+            balanced, profile, docs, search_filters=sr.get("filters")
+        )
+        sr_out = dict(sr)
+        sr_out["items"] = enriched
+        sr_out["total_found"] = len(enriched)
+
+        tc_done = {
+            "id": tc_id,
+            "name": "search_multi_portal_radar",
+            "agent": "Argos Multi-Portal",
+            "status": "completed",
+            "summary": f"{len(enriched)} oportunidade(s) reais em {len(grouped)} fonte(s) ativa(s)",
+            "output": {"sources_receipt": receipt, "portals_returned": list(grouped.keys())},
+        }
+        tool_calls_log.append(tc_done)
+        yield {"type": "tool_result", "tool": tc_done}
+        yield {"type": "search_result", "search_result": sr_out, "filters_applied": sr_out.get("filters"), "page": 1}
+
+        receipt_lines = []
+        for src_name, info in receipt.items():
+            cnt = info.get("found", 0) if isinstance(info, dict) else 0
+            st = info.get("status", "ok") if isinstance(info, dict) else "ok"
+            receipt_lines.append(f"• **{src_name}:** {cnt} encontrada(s) ({st})")
+        receipt_md = "\n".join(receipt_lines) if receipt_lines else "• Varredura concluída nas fontes oficiais."
+
+        reply = (
+            f"Pronto! Executei uma **varredura real em paralelo** nos 5 motores oficiais do Radar Nacional "
+            f"e selecionei até **{per_portal} oportunidade(s) distinta(s) por portal** que retornou dados ao vivo agora:\n\n"
+            f"**Recibo de Varredura Ao Vivo:**\n{receipt_md}\n\n"
+            f"Os **{len(enriched)} cards reais** já estão exibidos abaixo com o selo de origem de cada portal — "
+            f"nenhum resultado foi inventado; portais com `0` nesta consulta não retornaram item aberto para o termo amplo neste instante."
+        )
+        yield {"type": "text_delta", "delta": reply}
+        yield {
+            "type": "done",
+            "payload": {
+                "status": "executed",
+                "intent": "search",
+                "reply": reply,
+                "filters_applied": sr_out.get("filters"),
+                "search_result": sr_out,
+                "page": 1,
+                "tool_calls": tool_calls_log,
+                "motor": "Oráculo Nacional · Multi-Portal (Argos + Laura)",
             },
         }
         return
