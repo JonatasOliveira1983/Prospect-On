@@ -4545,6 +4545,70 @@ CNPJ: {cnpj_label}
     }
 
 
+class SicafPartnerConfigSchema(BaseModel):
+    partner_name: Optional[str] = None
+    partner_code: Optional[str] = None
+    ecpf_url: Optional[str] = None
+    ecnpj_url: Optional[str] = None
+    cloud_cert_url: Optional[str] = None
+    assessoria_url: Optional[str] = None
+    assessoria_price: Optional[str] = None
+    assessoria_label: Optional[str] = None
+
+
+@app.get("/api/sicaf/diagnostic")
+async def get_sicaf_diagnostic_endpoint(
+    company_id: Optional[int] = None,
+    x_user_id: str = Header(None),
+):
+    """
+    Central SICAF & Certificado · Laura:
+    Consulta real do CNPJ na API Dados Abertos Compras.gov.br + Raio-X dos 6 Níveis do SICAF
+    cruzado com o Cofre da Laura + links dinâmicos do parceiro CertisignClub e Assessoria SICAF.
+    """
+    from src.services.sicaf_service import build_sicaf_6_levels_diagnostic
+
+    uid = int(str(x_user_id).strip()) if x_user_id and str(x_user_id).strip().isdigit() else 0
+    company = None
+    docs = []
+    if uid > 0:
+        companies = db.get_user_companies(uid) or []
+        if company_id:
+            company = next((c for c in companies if int(c.get("id") or 0) == int(company_id)), None)
+        if not company:
+            company = next((c for c in companies if c.get("is_active")), None) or (companies[0] if companies else None)
+        if company:
+            docs = db.get_user_documents(uid, company_id=int(company.get("id") or 0)) or []
+            if not docs:
+                docs = db.get_user_documents(uid) or []
+
+    return await build_sicaf_6_levels_diagnostic(db, uid, company, docs)
+
+
+@app.get("/api/sicaf/partner-config")
+async def get_sicaf_partner_config_endpoint():
+    from src.services.sicaf_service import get_sicaf_partner_config
+    return get_sicaf_partner_config(db)
+
+
+@app.put("/api/admin/sicaf-partner-config")
+async def update_sicaf_partner_config_endpoint(
+    body: SicafPartnerConfigSchema,
+    x_user_id: str = Header(None),
+):
+    from src.services.sicaf_service import save_sicaf_partner_config
+
+    if not x_user_id or not str(x_user_id).strip().isdigit():
+        raise HTTPException(status_code=401, detail="Autenticação necessária.")
+    user = db.get_user_by_id(int(str(x_user_id).strip()))
+    email = str((user or {}).get("email") or "").strip().lower()
+    if email != "jonatasprojetos2013@gmail.com":
+        raise HTTPException(status_code=403, detail="Apenas o administrador pode alterar os links de parceria.")
+
+    updated = save_sicaf_partner_config(db, body.dict(exclude_none=True))
+    return {"ok": True, "config": updated}
+
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", "8002"))

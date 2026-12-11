@@ -657,6 +657,30 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
+  getSicafDiagnostic: (companyId?: number) => {
+    const qs = companyId ? `?company_id=${companyId}` : '';
+    return fetch(`${BACKEND}/api/sicaf/diagnostic${qs}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    });
+  },
+  getSicafPartnerConfig: () =>
+    fetch(`${BACKEND}/api/sicaf/partner-config`, { cache: 'no-store' }),
+  updateSicafPartnerConfig: (payload: {
+    partner_name?: string;
+    partner_code?: string;
+    ecpf_url?: string;
+    ecnpj_url?: string;
+    cloud_cert_url?: string;
+    assessoria_url?: string;
+    assessoria_price?: string;
+    assessoria_label?: string;
+  }) =>
+    fetch(`${BACKEND}/api/admin/sicaf-partner-config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const WS_URL = BACKEND

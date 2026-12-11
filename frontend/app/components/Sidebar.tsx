@@ -92,6 +92,13 @@ function SidebarNavContent() {
       locked: false,
     },
     {
+      icon: ShieldCheck,
+      label: "SICAF & Certificado",
+      href: "/sicaf",
+      active: pathname === "/sicaf",
+      locked: false,
+    },
+    {
       icon: Compass,
       label: "Captação Nacional",
       href: "/captacao-oportunidades?tab=search",

@@ -36,6 +36,7 @@ from src.engine.oracle_conversation_skill import (
 from src.services.company_readiness_service import build_company_readiness_report
 from src.services.legal_knowledge_service import search_articles
 from src.services.rtc_tax_service import infer_classificacao_from_text, simulate_rtc_bidding
+from src.services.sicaf_service import build_sicaf_6_levels_diagnostic
 from src.utils.logger import logger
 
 
@@ -314,6 +315,21 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "consultar_sicaf_empresa",
+            "description": (
+                "Consulta a empresa participante ativa na API oficial de Dados Abertos do Compras.gov.br (SICAF) "
+                "e retorna a auditoria dos 6 Níveis Oficiais do SICAF Digital cruzados com o Cofre da Laura + "
+                "orientação sobre Certificado Digital (e-CPF/e-CNPJ)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+            },
+        },
+    },
 ]
 
 
@@ -489,6 +505,7 @@ async def run_oracle_brain_stream(
                     "simular_sala_sentinela": "Sala Sentinela (Stop-Loss)",
                     "gerar_boletim_argos": "Boletim Argos (Radar Diário)",
                     "gerar_analise_completa_360": "Ciclo 360º · Prospect-On",
+                    "consultar_sicaf_empresa": "Laura (Central SICAF & Certificado)",
                 }
                 agent_label = agent_map.get(fn_name, "Oráculo")
 
@@ -990,6 +1007,30 @@ async def run_oracle_brain_stream(
                                 "sala_sentinela": sentinela,
                                 "inexequibilidade_art59_75pct": inexeq_floor,
                                 "onde_baixar_a4": "Escritório do Dr. Li -> Dossiês & Relatórios A4 (PDF A4 e WhatsApp)",
+                            }
+
+                    elif fn_name == "consultar_sicaf_empresa":
+                        target_comp = active_comp or (companies[0] if companies else None)
+                        diag = await build_sicaf_6_levels_diagnostic(
+                            db, int(user_id or 0), target_comp, docs if target_comp == active_comp else None
+                        )
+                        if not diag.get("has_company"):
+                            summary_str = "Nenhuma empresa ativa para consulta SICAF"
+                            tool_output = {"error": "Cadastre e ative uma empresa participante no Cofre da Laura primeiro."}
+                        else:
+                            off = diag.get("sicaf_official") or {}
+                            summary_str = f"SICAF {off.get('status')} · Prontidão 6 Níveis {diag.get('readiness_pct', 0)}%"
+                            tool_output = {
+                                "empresa": (diag.get("company") or {}).get("nome"),
+                                "cnpj": (diag.get("company") or {}).get("cnpj"),
+                                "sicaf_official": off,
+                                "readiness_pct": diag.get("readiness_pct"),
+                                "levels_summary": [
+                                    {"level": lv["level"], "title": lv["title"], "status": lv["status"]}
+                                    for lv in (diag.get("levels") or [])
+                                ],
+                                "action_plan": diag.get("action_plan"),
+                                "rota_painel": "/sicaf",
                             }
                     else:
                         tool_output = {"error": f"Ferramenta desconhecida: {fn_name}"}
