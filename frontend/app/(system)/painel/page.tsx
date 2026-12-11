@@ -150,10 +150,12 @@ function parseSessionDate(
 function normalizeStage(item: SavedOpp): string {
   const raw = (item.pipeline_stage || "PLANILHA").toUpperCase();
   const hasDossier = Boolean(
-    item.dossier &&
-      (typeof item.dossier === "string"
-        ? item.dossier.trim().length > 2
-        : Object.keys(item.dossier as Record<string, unknown>).length > 0)
+    item.dossier === true ||
+      (item.dossier &&
+        (typeof item.dossier === "string"
+          ? item.dossier.trim().length > 2
+          : typeof item.dossier === "object" &&
+            Object.keys(item.dossier as Record<string, unknown>).length > 0))
   );
   if (hasDossier && (raw === "PLANILHA" || raw === "ANALISANDO")) {
     return "DOSSIE_GERADO";
@@ -215,13 +217,13 @@ export default function PainelDesktopPage() {
       }
     } catch {}
 
-    // Hidratação instantânea em 0ms via SWR cache (stale-while-revalidate)
+    // 1. Hidratação instantânea em 0ms via localStorage SWR cache
     const cached = swrGet<{
       evo: any;
       savedItems: SavedOpp[];
       docs: VaultDoc[];
       companies: UserCompany[];
-    }>("painel_bundle", 180_000);
+    }>("painel_bundle", 900_000);
     if (cached) {
       if (cached.evo) setEvo(cached.evo);
       if (cached.savedItems) setSavedItems(cached.savedItems);
@@ -235,6 +237,7 @@ export default function PainelDesktopPage() {
     }>("pncp_national_heatmap", 1800_000);
     if (cachedHeatmap) setNationalHeatmap(cachedHeatmap);
 
+    // 2. Heatmap Nacional Ao Vivo (~200ms)
     api
       .biddingNationalHeatmap()
       .then((r) => (r.ok ? r.json() : null))
@@ -246,53 +249,50 @@ export default function PainelDesktopPage() {
       })
       .catch(() => {});
 
-    Promise.allSettled([
-      api.getTrialEvolution().then((r) => (r.ok ? r.json() : null)),
-      api.biddingSaved().then((r) => (r.ok ? r.json() : null)),
-      api.getUserDocuments().then((r) => (r.ok ? r.json() : null)),
-      api.getUserCompanies().then((r) => (r.ok ? r.json() : null)),
-    ]).then(([evoRes, savedRes, docsRes, compRes]) => {
-      const nextEvo = evoRes.status === "fulfilled" && evoRes.value ? evoRes.value : cached?.evo || null;
-      const nextSaved =
-        savedRes.status === "fulfilled" && savedRes.value
-          ? Array.isArray(savedRes.value)
-            ? savedRes.value
-            : Array.isArray(savedRes.value.items)
-            ? savedRes.value.items
-            : []
-          : cached?.savedItems || [];
-      const nextDocs =
-        docsRes.status === "fulfilled" && docsRes.value
-          ? Array.isArray(docsRes.value)
-            ? docsRes.value
-            : Array.isArray(docsRes.value.documents)
-            ? docsRes.value.documents
-            : Array.isArray(docsRes.value.items)
-            ? docsRes.value.items
-            : []
-          : cached?.docs || [];
-      const nextCompanies =
-        compRes.status === "fulfilled" && compRes.value
-          ? Array.isArray(compRes.value)
-            ? compRes.value
-            : Array.isArray(compRes.value.companies)
-            ? compRes.value.companies
-            : Array.isArray(compRes.value.items)
-            ? compRes.value.items
-            : []
-          : cached?.companies || [];
+    // 3. ÚNICA chamada ultraleve em batch (/api/user/painel-summary ~250ms) para KPIs, Donut, Agenda e Empresa
+    api
+      .getPainelSummary()
+      .then((r) => (r.ok ? r.json() : null))
+      .then((sum) => {
+        if (!sum) return;
+        const nextSaved = Array.isArray(sum.saved_items) ? sum.saved_items : [];
+        const nextDocs = Array.isArray(sum.documents) ? sum.documents : [];
+        const nextCompanies = Array.isArray(sum.companies) ? sum.companies : [];
+        const quickEvo = {
+          ...(cached?.evo || {}),
+          days_remaining: sum.days_remaining ?? cached?.evo?.days_remaining ?? 0,
+          metrics: {
+            ...(cached?.evo?.metrics || {}),
+            searches_count: sum.searches_count ?? 0,
+            companies_count: nextCompanies.length,
+            saved_opportunities: nextSaved.length,
+          },
+        };
+        setSavedItems(nextSaved);
+        setDocs(nextDocs);
+        setCompanies(nextCompanies);
+        setEvo(quickEvo);
+        swrSet("painel_bundle", {
+          evo: quickEvo,
+          savedItems: nextSaved,
+          docs: nextDocs,
+          companies: nextCompanies,
+        });
+      })
+      .catch(() => {});
 
-      if (nextEvo) setEvo(nextEvo);
-      setSavedItems(nextSaved);
-      setDocs(nextDocs);
-      setCompanies(nextCompanies);
-      swrSet("painel_bundle", {
-        evo: nextEvo,
-        savedItems: nextSaved,
-        docs: nextDocs,
-        companies: nextCompanies,
-      });
-    });
+    // 4. Evolução retroativa carregada em background sem nunca bloquear os KPIs
+    api
+      .getTrialEvolution()
+      .then((r) => (r.ok ? r.json() : null))
+      .then((evoFull) => {
+        if (evoFull) {
+          setEvo(evoFull);
+          const cur = swrGet<any>("painel_bundle", 900_000) || {};
+          swrSet("painel_bundle", { ...cur, evo: evoFull });
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const activeCompany = useMemo(() => {

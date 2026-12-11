@@ -143,6 +143,11 @@ export const api = {
       cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),
+  getPainelSummary: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/user/painel-summary${force ? '?force=true' : ''}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   addTrialMemory: (body: { memory_type?: string; title: string; summary?: string; metadata?: Record<string, unknown> }) =>
     fetch(`${BACKEND}/api/user/trial-memories`, {
       method: 'POST',
