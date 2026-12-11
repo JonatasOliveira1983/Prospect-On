@@ -6,11 +6,11 @@ import {
   ArrowRight,
   BookOpen,
   Calculator,
+  Crown,
   FileText,
   Scale,
   Sparkles,
 } from "lucide-react";
-import { IconDrLi } from "../../../components/ProspectIcons";
 import DrLiCalculadora2027, { DrLiQuotaStatus } from "../../../components/DrLiCalculadora2027";
 import DrLiCodigoLicitatorio from "../../../components/DrLiCodigoLicitatorio";
 import DrLiDossiesHub from "../../../components/DrLiDossiesHub";
@@ -25,6 +25,7 @@ const TOOL_CARDS: Array<{
   badge: string;
   logo: string;
   summary: string;
+  shortDesc: string;
   cta: string;
   highlight?: boolean;
 }> = [
@@ -35,6 +36,8 @@ const TOOL_CARDS: Array<{
     logo: "/dr-li/logo-calculadora-2027.webp",
     summary:
       "Simule o fim do PIS/COFINS e a entrada da CBS + IBS em 2027 com um botão liga/desliga. Calcule seu piso seguro de lance (Stop-Loss), vincule à empresa ou edital e gere o Check-up ou Pedido de Reequilíbrio (Art. 124) em PDF A4 e WhatsApp.",
+    shortDesc:
+      "Ligue ou desligue o Modo 2027 para comparar PIS/COFINS vs. CBS + IBS no valor real do seu edital e gerar a folha A4 pronta.",
     cta: "Abrir Calculadora 2027",
     highlight: true,
   },
@@ -45,6 +48,8 @@ const TOOL_CARDS: Array<{
     logo: "/dr-li/logo-codigo-licitatorio.webp",
     summary:
       "Escolha o que aconteceu no seu pregão (impugnação, recurso, lance inexequível, empate ficto ME/EPP, orçamento sigiloso) e gere a Peça Jurídica A4 pronta com citações literais do Planalto — sem precisar ler muros de texto.",
+    shortDesc:
+      "Cenários práticos de pregão com tradução executiva e gerador de Peças Jurídicas A4 embasadas no Planalto.",
     cta: "Abrir Código Licitatório",
   },
   {
@@ -54,6 +59,8 @@ const TOOL_CARDS: Array<{
     logo: "/dr-li/logo-dossies-a4.webp",
     summary:
       "Todos os seus Check-ups Tributários 2027, Requerimentos de Reequilíbrio (Art. 124), Peças Jurídicas e Editais do Kanban reunidos num só lugar — prontos para visualizar, baixar em PDF A4 ou enviar pelo WhatsApp.",
+    shortDesc:
+      "Todos os seus Check-ups 2027, Requerimentos Art. 124, Peças Jurídicas e Editais do Kanban prontos para PDF A4 e WhatsApp.",
     cta: "Abrir Dossiês & Relatórios A4",
   },
 ];
@@ -97,33 +104,80 @@ export default function DrLiCentralPage() {
       .catch(() => {});
   }, []);
 
+  const activeTool = TOOL_CARDS.find((t) => t.id === activeTab);
+
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Cabeçalho do Escritório do Dr. Li + Navegação das 3 Ferramentas */}
-      <div className="rounded-2xl border border-brand/25 bg-elevated p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <IconDrLi size={46} />
-            <div>
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+      {/* CABEÇALHO UNIFICADO DO ESCRITÓRIO DO DR. LI (com Avatar real + badge IA + ferramenta ativa + cota) */}
+      <div className="rounded-2xl border border-brand/25 bg-elevated p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            {/* Avatar real do Dr. Li (mesmo do blog) com selo pequenininho "IA" */}
+            <div className="relative shrink-0">
+              <img
+                src="/blog/dr-li-avatar.jpg"
+                alt="Dr. Li · Agente de Inteligência Jurídica e Fiscal"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-amber-500/45 shadow-lg"
+              />
+              <span
+                title="Avatar de Inteligência Artificial — Dr. Li"
+                className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#E04400] to-amber-500 text-[9px] font-extrabold tracking-wider text-white border border-[#0D1322] shadow"
+              >
+                IA
+              </span>
+            </div>
+
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand/12 text-brand-ink text-[11px] font-semibold">
-                  Escritório do Dr. Li · {normsInfo?.total_articles || 944} artigos oficiais indexados
+                {activeTool && (
+                  <img
+                    src={activeTool.logo}
+                    alt={activeTool.title}
+                    className="w-5 h-5 rounded-md object-cover border border-amber-500/30"
+                  />
+                )}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand/12 text-brand-ink text-[10px] font-bold uppercase tracking-wider">
+                  {activeTool
+                    ? activeTool.badge
+                    : `Escritório do Dr. Li · ${normsInfo?.total_articles || 944} artigos verificados`}
                 </span>
               </div>
-              <h1 className="text-xl font-bold text-ink mt-1 tracking-tight">
-                Dr. Li · Inteligência Jurídica, Fiscal &amp; Relatórios A4
+
+              <h1 className="text-lg sm:text-xl font-bold text-ink tracking-tight leading-snug">
+                {activeTool ? activeTool.title : "Dr. Li · Inteligência Jurídica, Fiscal & Relatórios A4"}
               </h1>
+
+              <p className="text-xs text-ink-secondary max-w-2xl leading-relaxed">
+                {activeTool
+                  ? activeTool.shortDesc
+                  : "Seu escritório jurídico e tributário para licitações: Calculadora 2027, Código Licitatório prático e Central de Dossiês & Relatórios A4."}
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/planos"
-              className="h-9 px-3.5 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Sparkles size={13} />
-              <span>Planos Ilimitados</span>
-            </Link>
+          {/* Direita: Status de Cota/Plano + Atalho PNCP */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {quota?.is_unlimited ? (
+              <span className="h-9 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5">
+                <Crown size={13} />
+                <span>Acesso Ilimitado</span>
+              </span>
+            ) : (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-[#0B101B] px-3 py-1.5 text-[11px]">
+                <span className="text-slate-300 tabular-nums">
+                  <strong className="text-white">{quota?.sim_remaining ?? 10}/10</strong> sim ·{" "}
+                  <strong className="text-white">{quota?.report_remaining ?? 3}/3</strong> A4
+                </span>
+                <Link
+                  href="/planos"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#E04400]/25 hover:bg-[#E04400]/35 text-amber-200 font-semibold transition-colors"
+                >
+                  <Sparkles size={11} />
+                  <span>Planos</span>
+                </Link>
+              </div>
+            )}
+
             <Link
               href="/captacao-oportunidades?tab=search"
               className="h-9 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
@@ -134,11 +188,8 @@ export default function DrLiCentralPage() {
           </div>
         </div>
 
-        {/* Selos compactos no cabeçalho */}
-        <DrLiCredibilitySeals compact />
-
         {/* Abas das 3 Ferramentas Oficiais do Dr. Li */}
-        <div className="flex items-center gap-2 border-t border-hairline pt-4 overflow-x-auto">
+        <div className="flex items-center gap-2 border-t border-hairline pt-3.5 overflow-x-auto">
           {[
             { id: "overview", label: "Escritório Dr. Li", Icon: Scale },
             { id: "calculadora", label: "Calculadora 2027 · Dr. Li", Icon: Calculator },

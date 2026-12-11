@@ -12,16 +12,16 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  Crown,
   ExternalLink,
   FileCheck2,
   FolderKanban,
+  History,
   MessageCircle,
   Power,
   Printer,
   ShieldAlert,
-  Sparkles,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import DrLiCredibilitySeals from "./DrLiCredibilitySeals";
@@ -60,6 +60,23 @@ function inferClassFromText(text: string): string {
   return "PADRAO";
 }
 
+function extractBiddingValue(b: any): number {
+  const candidates = [
+    b?.valor_estimado,
+    b?.valor_total,
+    b?.valor_total_estimado,
+    b?.bid_value,
+    b?.estimated_value,
+    b?.valor,
+    b?.dossier?.valor_estimado,
+  ];
+  for (const c of candidates) {
+    const num = Number(c);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return 0;
+}
+
 export interface DrLiQuotaStatus {
   plan_tier: string;
   is_unlimited: boolean;
@@ -92,16 +109,17 @@ export default function DrLiCalculadora2027({
   // Modo Reforma 2027 (botão Liga/Desliga na calculadora)
   const [modo2027Ativo, setModo2027Ativo] = useState(true);
 
-  // Origem vinculada (Avulso | Kanban | Empresa)
-  const [origemTipo, setOrigemTipo] = useState<"AVULSO" | "KANBAN" | "DOSSIE">("AVULSO");
+  // Origem vinculada (Avulso | Kanban) + Empresa do Cofre
+  const [origemTipo, setOrigemTipo] = useState<"AVULSO" | "KANBAN">("AVULSO");
   const [savedBiddings, setSavedBiddings] = useState<any[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [selectedBiddingId, setSelectedBiddingId] = useState("");
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
-  const [origemLabel, setOrigemLabel] = useState("Simulação Avulsa");
+  const [origemLabel, setOrigemLabel] = useState("Cálculo Avulso");
+  const [valueSourceStatus, setValueSourceStatus] = useState<"MANUAL" | "AFERIDO" | "SEM_VALOR">("MANUAL");
 
   // Parâmetros da calculadora
-  const [valorOperacao, setValorOperacao] = useState("250000");
+  const [valorOperacao, setValorOperacao] = useState("");
   const [custoDireto, setCustoDireto] = useState("");
   const [ufDestino, setUfDestino] = useState("SP");
   const [ano, setAno] = useState(2027);
@@ -110,28 +128,37 @@ export default function DrLiCalculadora2027({
   const [classificacaoRtc, setClassificacaoRtc] = useState("PADRAO");
   const [creditosPct, setCreditosPct] = useState("15");
   const [margemPct, setMargemPct] = useState("15");
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Dados complementares para o Check-up / Reequilíbrio A4
+  // Acordeões (tudo secundário expansível para manter a tela limpa)
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showDetails2027, setShowDetails2027] = useState(false);
+  const [showEditReportMeta, setShowEditReportMeta] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+
+  // Dados complementares para o Relatório A4
   const [reportMode, setReportMode] = useState<"CHECKUP_PRE_PREGAO" | "REEQUILIBRIO_ART124">(defaultReportMode);
   const [orgaoContratante, setOrgaoContratante] = useState("");
   const [numeroContrato, setNumeroContrato] = useState("");
   const [objetoContrato, setObjetoContrato] = useState("");
   const [empresaNome, setEmpresaNome] = useState("");
   const [empresaCnpj, setEmpresaCnpj] = useState("");
-  const [observacoes, setObservacoes] = useState("");
 
-  // Resultados
+  // Resultados + Modal Folha A4
   const [simResult, setSimResult] = useState<any>(null);
   const [loadingSim, setLoadingSim] = useState(false);
   const [simError, setSimError] = useState("");
 
-  const [reportResult, setReportResult] = useState<any>(null);
   const [loadingReport, setLoadingReport] = useState(false);
   const [reportError, setReportError] = useState("");
   const [copiedReport, setCopiedReport] = useState(false);
+  const [a4ModalDoc, setA4ModalDoc] = useState<{
+    title: string;
+    text: string;
+    whatsapp?: string;
+    cited_articles?: any[];
+  } | null>(null);
 
-  // Carrega empresas do Cofre e licitações do Kanban para vínculo rápido
+  // Carrega empresas do Cofre e licitações do Kanban
   useEffect(() => {
     api
       .getUserCompanies()
@@ -166,18 +193,27 @@ export default function DrLiCalculadora2027({
       .catch(() => {});
   }, []);
 
-  const runSimulation = async (countQuota: boolean) => {
+  const runSimulation = async (countQuota: boolean, overrideValue?: number, overrideUf?: string, overrideTipo?: string, overrideCls?: string) => {
+    const valToUse = overrideValue !== undefined ? overrideValue : parseFloat(valorOperacao) || 0;
+    if (valToUse <= 0) {
+      setSimResult(null);
+      if (countQuota) {
+        setSimError("Informe o valor do edital, dossiê ou proposta antes de calcular.");
+      }
+      return;
+    }
+
     setLoadingSim(true);
     setSimError("");
     try {
       const res = await api.simulateRtcTax({
-        valor_operacao: parseFloat(valorOperacao) || 0,
+        valor_operacao: valToUse,
         custo_direto: parseFloat(custoDireto) || 0,
-        uf_destino: ufDestino,
+        uf_destino: overrideUf || ufDestino,
         ano,
         regime_atual: regimeAtual,
-        tipo_operacao: tipoOperacao,
-        classificacao_rtc: classificacaoRtc,
+        tipo_operacao: overrideTipo || tipoOperacao,
+        classificacao_rtc: overrideCls || classificacaoRtc,
         creditos_insumos_pct: parseFloat(creditosPct) || 0,
         margem_desejada_pct: parseFloat(margemPct) || 15,
         count_quota: countQuota,
@@ -205,12 +241,6 @@ export default function DrLiCalculadora2027({
     }
   };
 
-  // Pré-cálculo inicial silencioso (não consome cota do usuário até ele clicar em Calcular)
-  useEffect(() => {
-    runSimulation(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const handleSelectCompany = (cid: string) => {
     setSelectedCompanyId(cid);
     const comp = companies.find((c) => String(c.id) === cid);
@@ -226,6 +256,12 @@ export default function DrLiCalculadora2027({
 
   const handleSelectBidding = (bidId: string) => {
     setSelectedBiddingId(bidId);
+    if (!bidId) {
+      setOrigemTipo("AVULSO");
+      setOrigemLabel("Cálculo Avulso");
+      setValueSourceStatus("MANUAL");
+      return;
+    }
     const b = savedBiddings.find((item) => String(item.pncp_id || item.id) === bidId);
     if (!b) return;
     setOrigemTipo("KANBAN");
@@ -234,20 +270,41 @@ export default function DrLiCalculadora2027({
     setOrgaoContratante(b.orgao || b.orgao_nome || "");
     setNumeroContrato(b.numero_edital || b.pncp_id || "");
     setObjetoContrato(b.objeto || b.title || "");
-    const val = Number(b.valor_estimado || b.valor_total || b.bid_value || 0);
-    if (val > 0) setValorOperacao(String(Math.round(val)));
+
     const uf = String(b.uf || b.estado || "").toUpperCase();
-    if (uf && UFS.includes(uf)) setUfDestino(uf);
+    const nextUf = uf && UFS.includes(uf) ? uf : ufDestino;
+    setUfDestino(nextUf);
+
     const objLower = String(b.objeto || b.title || "").toLowerCase();
-    setTipoOperacao(
+    const nextTipo =
       objLower.includes("aquisição") || objLower.includes("aquisicao") || objLower.includes("fornecimento") || objLower.includes("material")
         ? "MERCADORIA"
-        : "SERVICO"
-    );
-    setClassificacaoRtc(inferClassFromText(objLower));
+        : "SERVICO";
+    setTipoOperacao(nextTipo);
+
+    const nextCls = inferClassFromText(objLower);
+    setClassificacaoRtc(nextCls);
+
+    const val = extractBiddingValue(b);
+    if (val > 0) {
+      setValorOperacao(String(Math.round(val)));
+      setValueSourceStatus("AFERIDO");
+      setSimError("");
+      runSimulation(false, val, nextUf, nextTipo, nextCls);
+    } else {
+      setValorOperacao("");
+      setValueSourceStatus("SEM_VALOR");
+      setSimResult(null);
+      setSimError("");
+    }
   };
 
   const handleGenerateReport = async () => {
+    const val = parseFloat(valorOperacao) || 0;
+    if (val <= 0) {
+      setReportError("Informe o valor da operação na calculadora antes de gerar o Relatório A4.");
+      return;
+    }
     setLoadingReport(true);
     setReportError("");
     try {
@@ -260,7 +317,7 @@ export default function DrLiCalculadora2027({
         objeto_contrato: objetoContrato.trim() || origemLabel,
         empresa_nome: empresaNome.trim(),
         empresa_cnpj: empresaCnpj.trim(),
-        valor_operacao: parseFloat(valorOperacao) || 0,
+        valor_operacao: val,
         custo_direto: parseFloat(custoDireto) || 0,
         uf_destino: ufDestino,
         ano,
@@ -269,7 +326,6 @@ export default function DrLiCalculadora2027({
         classificacao_rtc: classificacaoRtc,
         creditos_insumos_pct: parseFloat(creditosPct) || 0,
         margem_desejada_pct: parseFloat(margemPct) || 15,
-        observacoes: observacoes.trim(),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -282,9 +338,14 @@ export default function DrLiCalculadora2027({
         }
         return;
       }
-      setReportResult(data);
       if (data?.simulation) setSimResult(data.simulation);
       if (data?.quota && onQuotaUpdate) onQuotaUpdate(data.quota);
+      setA4ModalDoc({
+        title: data.report_title,
+        text: data.report_text,
+        whatsapp: data.whatsapp_text,
+        cited_articles: data.cited_articles || [],
+      });
     } catch {
       setReportError("Falha de conexão ao gerar o Relatório A4 do Dr. Li.");
     } finally {
@@ -292,12 +353,12 @@ export default function DrLiCalculadora2027({
     }
   };
 
-  const handlePrintA4 = () => {
-    if (!reportResult?.report_text) return;
+  const handlePrintA4 = (title: string, reportText: string) => {
+    if (!reportText) return;
     const w = window.open("", "_blank", "width=880,height=980");
     if (!w) return;
-    const safeTitle = String(reportResult.report_title || "Relatório A4 · Dr. Li").replace(/</g, "&lt;");
-    const safeBody = String(reportResult.report_text || "").replace(/</g, "&lt;");
+    const safeTitle = String(title || "Relatório A4 · Dr. Li").replace(/</g, "&lt;");
+    const safeBody = String(reportText).replace(/</g, "&lt;");
     w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>${safeTitle}</title>
       <style>
         @page { size: A4; margin: 18mm; }
@@ -326,20 +387,12 @@ export default function DrLiCalculadora2027({
     w.print();
   };
 
-  const handleCopyReport = async () => {
-    if (!reportResult?.report_text) return;
+  const handleCopyText = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(reportResult.report_text);
+      await navigator.clipboard.writeText(text);
       setCopiedReport(true);
       setTimeout(() => setCopiedReport(false), 2500);
     } catch {}
-  };
-
-  const handleSendWhatsApp = () => {
-    const text =
-      reportResult?.whatsapp_text ||
-      `*Dr. Li · Calculadora 2027 (Prospect-On)*\nValor: ${brl(parseFloat(valorOperacao) || 0)} (${ufDestino})\nPiso Seguro 2027: ${brl(simResult?.stop_loss?.preco_minimo_rtc || 0)}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   };
 
   const comp = simResult?.comparison;
@@ -358,170 +411,98 @@ export default function DrLiCalculadora2027({
     ? sl?.preco_minimo_rtc ?? 0
     : sl?.preco_minimo_atual ?? 0;
 
+  const calcReports = (quota?.recent_reports || []).filter((r) => {
+    const m = String(r.metadata?.report_mode || "CHECKUP_PRE_PREGAO").toUpperCase();
+    return m === "CHECKUP_PRE_PREGAO" || m === "REEQUILIBRIO_ART124";
+  });
+
   return (
-    <div className="space-y-5">
-      {/* Caixa de Apresentação da Ferramenta com Logomarca + Resumo + Cota do Trial */}
-      <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <img
-              src="/dr-li/logo-calculadora-2027.webp"
-              alt="Logomarca Calculadora 2027 · Dr. Li"
-              className="w-16 h-16 rounded-2xl border border-amber-500/30 shadow-lg shadow-[#E04400]/15 shrink-0 object-cover"
-            />
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E04400]/15 border border-[#E04400]/35 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                  Ferramenta Oficial · Dr. Li
-                </span>
-                <span className="text-[11px] text-ink-muted">
-                  Motor LC nº 214/2025 · Receita Federal (MIT)
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold text-ink tracking-tight">
-                Calculadora 2027 · Dr. Li
-              </h2>
-              <p className="text-xs text-ink-secondary max-w-2xl leading-relaxed">
-                Ligue ou desligue o <strong>Modo 2027</strong> para comparar em segundos o fim do PIS/COFINS e a entrada da CBS + IBS nas suas licitações. Descubra seu <strong>piso seguro de lance (Stop-Loss)</strong> vinculado à empresa ou ao edital e gere o <strong>Check-up completo em PDF A4</strong> pronto para baixar ou enviar no WhatsApp.
-              </p>
-            </div>
-          </div>
+    <div className="space-y-4">
+      {/* Barra Compacta de Origem do Cálculo (Empresa + Licitação do Kanban / Dossiê) */}
+      <div className="rounded-2xl border border-hairline bg-elevated px-4 py-3 flex flex-wrap items-center gap-2.5 text-xs">
+        <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+          Origem:
+        </span>
 
-          {/* Barra de Cota do Teste de 15 dias + Link para Planos */}
-          <div className="rounded-xl border border-amber-500/25 bg-[#0B101B] p-3.5 min-w-[270px] space-y-2.5 shrink-0">
-            {quota?.is_unlimited ? (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-                  <Crown size={14} />
-                  Acesso Ilimitado Ativo
-                </span>
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">
-                  {quota.plan_tier}
-                </span>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-amber-300">Teste Grátis (15 dias)</span>
-                  <Link
-                    href="/planos"
-                    className="inline-flex items-center gap-1 font-semibold text-[#ff7033] hover:text-amber-300 transition-colors"
-                  >
-                    <span>Ver Planos</span>
-                    <ArrowRight size={11} />
-                  </Link>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-2.5 py-1.5">
-                    <p className="text-slate-400 text-[10px]">Simulações</p>
-                    <p className="font-bold text-white tabular-nums">
-                      {quota?.sim_remaining ?? 10} <span className="text-slate-400 font-normal">/ {quota?.sim_limit ?? 10}</span>
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-2.5 py-1.5">
-                    <p className="text-slate-400 text-[10px]">Relatórios A4</p>
-                    <p className="font-bold text-white tabular-nums">
-                      {quota?.report_remaining ?? 3} <span className="text-slate-400 font-normal">/ {quota?.report_limit ?? 3}</span>
-                    </p>
-                  </div>
-                </div>
-              </>
-            )}
-            <Link
-              href="/planos"
-              className="w-full h-8 px-3 rounded-lg bg-[#E04400]/20 hover:bg-[#E04400]/30 border border-[#E04400]/40 text-amber-200 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+        <button
+          type="button"
+          onClick={() => {
+            setOrigemTipo("AVULSO");
+            setSelectedBiddingId("");
+            setOrigemLabel("Cálculo Avulso");
+            setValueSourceStatus("MANUAL");
+          }}
+          className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            origemTipo === "AVULSO"
+              ? "border-brand bg-brand/15 text-brand-ink"
+              : "border-hairline bg-surface text-ink-secondary hover:text-ink"
+          }`}
+        >
+          <Calculator size={13} />
+          Avulso
+        </button>
+
+        {savedBiddings.length > 0 && (
+          <div className="inline-flex items-center gap-1.5">
+            <FolderKanban size={13} className="text-amber-400 shrink-0" />
+            <select
+              value={selectedBiddingId}
+              onChange={(e) => handleSelectBidding(e.target.value)}
+              className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[280px] focus:outline-none focus:border-brand"
             >
-              <Sparkles size={12} />
-              <span>Liberar simulações e PDFs A4 ilimitados</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Conector de Origem: Avulso | Kanban | Empresa do Cofre */}
-        <div className="pt-3 border-t border-hairline flex flex-wrap items-center gap-2.5 text-xs">
-          <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
-            Origem do Cálculo:
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              setOrigemTipo("AVULSO");
-              setSelectedBiddingId("");
-              setOrigemLabel("Simulação Avulsa");
-            }}
-            className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              origemTipo === "AVULSO"
-                ? "border-brand bg-brand/15 text-brand-ink"
-                : "border-hairline bg-surface text-ink-secondary hover:text-ink"
-            }`}
-          >
-            <Calculator size={13} />
-            Cálculo Avulso
-          </button>
-
-          {savedBiddings.length > 0 && (
-            <div className="inline-flex items-center gap-1.5">
-              <FolderKanban size={13} className="text-amber-400" />
-              <select
-                value={selectedBiddingId}
-                onChange={(e) => handleSelectBidding(e.target.value)}
-                className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[260px] focus:outline-none focus:border-brand"
-              >
-                <option value="">Puxar licitação do Kanban ({savedBiddings.length})...</option>
-                {savedBiddings.slice(0, 30).map((b: any) => {
-                  const id = String(b.pncp_id || b.id);
-                  const lbl = `${b.uf ? `[${b.uf}] ` : ""}${String(b.objeto || b.orgao || id).slice(0, 48)}`;
-                  return (
-                    <option key={id} value={id}>
-                      {lbl}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
-
-          {companies.length > 0 && (
-            <div className="inline-flex items-center gap-1.5 ml-auto">
-              <Building2 size={13} className="text-emerald-400" />
-              <select
-                value={selectedCompanyId}
-                onChange={(e) => handleSelectCompany(e.target.value)}
-                className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[240px] focus:outline-none focus:border-brand"
-              >
-                <option value="">Vincular empresa do Cofre...</option>
-                {companies.map((c: any) => (
-                  <option key={String(c.id)} value={String(c.id)}>
-                    {c.nome_fantasia || c.razao_social} {c.uf ? `(${c.uf})` : ""}
+              <option value="">Selecionar licitação / dossiê do Kanban ({savedBiddings.length})...</option>
+              {savedBiddings.slice(0, 30).map((b: any) => {
+                const id = String(b.pncp_id || b.id);
+                const val = extractBiddingValue(b);
+                const lbl = `${b.uf ? `[${b.uf}] ` : ""}${String(b.objeto || b.orgao || id).slice(0, 44)}${val > 0 ? ` · ${brl(val)}` : ""}`;
+                return (
+                  <option key={id} value={id}>
+                    {lbl}
                   </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
+                );
+              })}
+            </select>
+          </div>
+        )}
+
+        {companies.length > 0 && (
+          <div className="inline-flex items-center gap-1.5 ml-auto">
+            <Building2 size={13} className="text-emerald-400 shrink-0" />
+            <select
+              value={selectedCompanyId}
+              onChange={(e) => handleSelectCompany(e.target.value)}
+              className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[230px] focus:outline-none focus:border-brand"
+            >
+              <option value="">Empresa do Cofre...</option>
+              {companies.map((c: any) => (
+                <option key={String(c.id)} value={String(c.id)}>
+                  {c.nome_fantasia || c.razao_social} {c.uf ? `(${c.uf})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {/* Grid Principal: Esquerda = Calculadora Executiva Tecnológica | Direita = Insights + Check-up A4 */}
+      {/* Grid Principal: Esquerda = Calculadora Executiva | Direita = Resumo Limpo + Acordeão + Relatório A4 */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* ESQUERDA: A CALCULADORA EXECUTIVA TECNOLÓGICA */}
+        {/* ESQUERDA: CALCULADORA EXECUTIVA TECNOLÓGICA */}
         <div className="xl:col-span-5 rounded-3xl border border-white/15 bg-gradient-to-b from-[#0D1322] via-[#090E1A] to-[#070B14] p-5 shadow-2xl space-y-4 text-white">
-          {/* Topo da Calculadora: Nome + Botão LIGA / DESLIGA 2027 */}
+          {/* Topo: Nome + Botão LIGA / DESLIGA 2027 */}
           <div className="flex items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400/90">
-                DR. LI · RTC ENGINE 2027
+                DR. LI · RTC ENGINE {ano}
               </p>
-              <p className="text-xs text-slate-400 truncate max-w-[190px]" title={origemLabel}>
+              <p className="text-xs text-slate-400 truncate" title={origemLabel}>
                 {origemLabel}
               </p>
             </div>
 
-            {/* Interruptor Tátil Liga/Desliga Reforma 2027 */}
             <button
               type="button"
               onClick={() => setModo2027Ativo((v) => !v)}
-              className={`h-10 px-3.5 rounded-2xl border font-semibold text-xs inline-flex items-center gap-2 transition-all cursor-pointer ${
+              className={`h-10 px-3.5 rounded-2xl border font-semibold text-xs inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
                 modo2027Ativo
                   ? "bg-gradient-to-r from-[#E04400] to-amber-600 border-amber-400/60 text-white shadow-lg shadow-[#E04400]/30"
                   : "bg-white/[0.06] border-white/15 text-slate-300 hover:bg-white/[0.1]"
@@ -533,7 +514,7 @@ export default function DrLiCalculadora2027({
             </button>
           </div>
 
-          {/* VISOR DIGITAL PRINCIPAL */}
+          {/* VISOR DIGITAL */}
           <div
             className={`rounded-2xl border p-4 transition-all ${
               modo2027Ativo
@@ -550,9 +531,9 @@ export default function DrLiCalculadora2027({
               </span>
             </div>
 
-            <div className="mt-2 flex items-baseline justify-between gap-2">
+            <div className="mt-2">
               <p className="text-3xl sm:text-4xl font-bold font-mono tracking-tight tabular-nums text-white">
-                {brl(displayedStopLoss)}
+                {simResult ? brl(displayedStopLoss) : "R$ 0,00"}
               </p>
             </div>
 
@@ -560,61 +541,75 @@ export default function DrLiCalculadora2027({
               <div>
                 <p className="text-[10px] text-slate-400">Carga Tributária Efetiva</p>
                 <p className="font-mono font-bold text-base tabular-nums text-amber-300">
-                  {displayedRate.toFixed(2)}%{" "}
-                  <span className="text-[11px] font-normal text-slate-400">({brl(displayedTax)})</span>
+                  {simResult ? `${displayedRate.toFixed(2)}%` : "—"}{" "}
+                  {simResult && (
+                    <span className="text-[11px] font-normal text-slate-400">({brl(displayedTax)})</span>
+                  )}
                 </p>
               </div>
               <div className="text-right">
                 <p className="text-[10px] text-slate-400">Impacto da Reforma</p>
                 <p
                   className={`font-mono font-bold text-base tabular-nums ${
-                    (comp?.delta_rate_pp || 0) > 0 ? "text-rose-400" : "text-emerald-400"
+                    !simResult
+                      ? "text-slate-500"
+                      : (comp?.delta_rate_pp || 0) > 0
+                      ? "text-rose-400"
+                      : "text-emerald-400"
                   }`}
                 >
-                  {(comp?.delta_rate_pp || 0) >= 0 ? "+" : ""}
-                  {(comp?.delta_rate_pp || 0).toFixed(2)} p.p.
+                  {simResult
+                    ? `${(comp?.delta_rate_pp || 0) >= 0 ? "+" : ""}${(comp?.delta_rate_pp || 0).toFixed(2)} p.p.`
+                    : "—"}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Entrada do Valor + Teclas Rápidas */}
-          <div className="space-y-2">
-            <label className="block space-y-1">
+          {/* Entrada do Valor Real da Origem (sem chutes de 100k/250k) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-slate-300">
-                Valor do Edital, Lance ou Contrato (R$)
+                Valor do Edital / Dossiê / Proposta (R$)
               </span>
-              <input
-                type="number"
-                min="0"
-                step="1000"
-                value={valorOperacao}
-                onChange={(e) => setValorOperacao(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-white/15 bg-white/[0.05] text-white font-mono text-base font-semibold focus:outline-none focus:border-amber-400"
-              />
-            </label>
-
-            <div className="grid grid-cols-4 gap-1.5">
-              {[
-                { label: "R$ 100k", val: "100000" },
-                { label: "R$ 250k", val: "250000" },
-                { label: "R$ 500k", val: "500000" },
-                { label: "R$ 1M", val: "1000000" },
-              ].map((k) => (
-                <button
-                  key={k.label}
-                  type="button"
-                  onClick={() => setValorOperacao(k.val)}
-                  className={`h-8 rounded-xl border text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
-                    valorOperacao === k.val
-                      ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
-                      : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300"
-                  }`}
-                >
-                  {k.label}
-                </button>
-              ))}
+              {valueSourceStatus === "AFERIDO" && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Valor aferido do Dossiê
+                </span>
+              )}
+              {valueSourceStatus === "SEM_VALOR" && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  Informe o valor da proposta
+                </span>
+              )}
             </div>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              placeholder={
+                origemTipo === "KANBAN"
+                  ? "Sem valor aferido no edital — digite o valor da proposta"
+                  : "Digite o valor do edital ou proposta (ex.: 185000)"
+              }
+              value={valorOperacao}
+              onChange={(e) => {
+                setValorOperacao(e.target.value);
+                if (valueSourceStatus === "SEM_VALOR" && e.target.value) {
+                  setValueSourceStatus("MANUAL");
+                }
+              }}
+              className="w-full h-11 px-3.5 rounded-xl border border-white/15 bg-white/[0.05] text-white font-mono text-base font-semibold placeholder:text-slate-500 placeholder:font-sans placeholder:text-xs placeholder:font-normal focus:outline-none focus:border-amber-400"
+            />
+            {valueSourceStatus === "SEM_VALOR" && (
+              <p className="text-[11px] text-amber-300/90 leading-snug">
+                Esta licitação ainda não tem valor estimado aferido no Dossiê. Digite o valor da sua proposta acima ou{" "}
+                <Link href="/captacao-oportunidades?tab=saved" className="underline font-semibold">
+                  abra o Dossiê no Kanban
+                </Link>
+                .
+              </p>
+            )}
           </div>
 
           {/* Controles Essenciais */}
@@ -678,14 +673,14 @@ export default function DrLiCalculadora2027({
             </div>
           </div>
 
-          {/* Ajustes Fiscais Avançados (recolhível para manter simplicidade) */}
+          {/* Ajustes Fiscais Avançados (expansível) */}
           <div className="rounded-xl border border-white/10 bg-white/[0.02]">
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
               className="w-full px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
             >
-              <span>Ajustes Avançados (Ano {ano}, Redução LC 214, Créditos {creditosPct}%)</span>
+              <span>Ajustes Fiscais (Ano {ano}, Redução LC 214, Créditos {creditosPct}%)</span>
               {showAdvanced ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
 
@@ -719,7 +714,7 @@ export default function DrLiCalculadora2027({
                 </label>
 
                 <label className="col-span-2 space-y-1">
-                  <span className="text-[11px] text-slate-400">Classificação Tributária (cClassTrib · LC 214)</span>
+                  <span className="text-[11px] text-slate-400">Classificação LC 214 (cClassTrib)</span>
                   <select
                     value={classificacaoRtc}
                     onChange={(e) => setClassificacaoRtc(e.target.value)}
@@ -733,7 +728,7 @@ export default function DrLiCalculadora2027({
                 </label>
 
                 <label className="col-span-2 space-y-1">
-                  <span className="text-[11px] text-slate-400">Custo Direto da Obra/Serviço (opcional · R$)</span>
+                  <span className="text-[11px] text-slate-400">Custo Direto (opcional · R$)</span>
                   <input
                     type="number"
                     min="0"
@@ -749,19 +744,20 @@ export default function DrLiCalculadora2027({
           </div>
 
           {simError && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200 space-y-2">
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200 space-y-1.5">
               <p>{simError}</p>
-              <Link
-                href="/planos"
-                className="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:underline"
-              >
-                <span>Ver planos para continuar simulando</span>
-                <ArrowRight size={12} />
-              </Link>
+              {simError.toLowerCase().includes("limite") && (
+                <Link
+                  href="/planos"
+                  className="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:underline"
+                >
+                  <span>Ver planos para simulações ilimitadas</span>
+                  <ArrowRight size={12} />
+                </Link>
+              )}
             </div>
           )}
 
-          {/* Botão Principal de Cálculo (consome 1 simulação da cota no trial) */}
           <button
             type="button"
             onClick={() => runSimulation(true)}
@@ -773,112 +769,158 @@ export default function DrLiCalculadora2027({
           </button>
         </div>
 
-        {/* DIREITA: O QUE MUDA EM 2027 + INSIGHTS + CHECK-UP A4 DO DR. LI */}
+        {/* DIREITA: RESUMO LIMPO + DETALHAMENTO EXPANSÍVEL + GERADOR DE FOLHA A4 + HISTÓRICO EXPANSÍVEL */}
         <div className="xl:col-span-7 space-y-4">
-          {/* Card 1: O que SAI, o que ENTRA e o que PERMANECE em 2027 */}
-          {simResult && comp && brk && sl && (
-            <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-4">
-              {/* Alerta de Risco */}
-              <div
-                className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                  risk === "ALTO"
-                    ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-                    : risk === "MODERADO"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                }`}
-              >
-                {risk === "ALTO" ? (
-                  <ShieldAlert size={16} className="shrink-0 mt-0.5" />
-                ) : risk === "MODERADO" ? (
-                  <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-                ) : (
-                  <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className="font-semibold">
-                    {ano} · {simResult.transition_phase?.phase}
-                  </p>
-                  <p className="mt-0.5">{simResult.alert_message}</p>
-                </div>
+          {/* Card 1: Resumo Executivo Limpo (apenas o essencial visível; detalhes no acordeão) */}
+          <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-4">
+            {!simResult ? (
+              <div className="py-6 text-center space-y-1.5">
+                <Calculator size={24} className="mx-auto text-amber-400/80" />
+                <p className="text-sm font-semibold text-ink">
+                  Selecione uma licitação do Kanban ou digite o valor na calculadora
+                </p>
+                <p className="text-xs text-ink-muted max-w-md mx-auto">
+                  O Dr. Li compara na hora o regime atual com as regras oficiais de {ano} (LC nº 214/2025) e mostra o seu piso seguro de lance.
+                </p>
               </div>
-
-              {/* 3 Colunas: SAI / ENTRA / FICA */}
-              {changes && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3.5 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                      Sai em {ano}
-                    </span>
-                    <p className="font-semibold text-ink">
-                      {changes.sai?.[0]?.tributo} ({changes.sai?.[0]?.status})
+            ) : (
+              <>
+                {/* Veredito em 1 faixa */}
+                <div
+                  className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+                    risk === "ALTO"
+                      ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
+                      : risk === "MODERADO"
+                      ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  }`}
+                >
+                  {risk === "ALTO" ? (
+                    <ShieldAlert size={16} className="shrink-0 mt-0.5" />
+                  ) : risk === "MODERADO" ? (
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <p className="font-semibold">
+                      {ano} · {simResult.transition_phase?.phase}
                     </p>
-                    <p className="text-[11px] text-ink-muted leading-relaxed">
-                      {changes.sai?.[0]?.detalhe}
+                    <p className="mt-0.5">{simResult.alert_message}</p>
+                  </div>
+                </div>
+
+                {/* Comparativo Direto (2 números limpos) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-hairline bg-surface p-3.5">
+                    <p className="text-[11px] text-ink-muted">Antes da Reforma (Hoje)</p>
+                    <p className="text-lg font-bold text-ink tabular-nums mt-0.5">
+                      {brl(sl.preco_minimo_atual)}
+                    </p>
+                    <p className="text-[11px] text-ink-muted tabular-nums">
+                      Carga efetiva: {comp.legacy_effective_rate_pct.toFixed(2)}% ({brl(comp.legacy_tax_value)})
                     </p>
                   </div>
-
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                      Entra em {ano}
-                    </span>
-                    <p className="font-semibold text-ink">
-                      CBS {brk.cbs_rate_pct}% + IBS {(brk.ibs_uf_rate_pct + brk.ibs_mun_rate_pct).toFixed(2)}%
+                  <div className="rounded-xl border border-brand/35 bg-brand/[0.05] p-3.5">
+                    <p className="text-[11px] text-brand-ink font-semibold">
+                      Piso Seguro Protegido ({ano})
                     </p>
-                    <p className="text-[11px] text-ink-muted leading-relaxed">
-                      CBS {brl(brk.cbs_value)} · IBS {brl(brk.ibs_uf_value + brk.ibs_mun_value)} · Créditos -{brl(brk.creditos_iva_value)}
+                    <p className="text-lg font-bold text-ink tabular-nums mt-0.5">
+                      {brl(sl.preco_minimo_rtc)}
                     </p>
-                  </div>
-
-                  <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3.5 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
-                      Permanece em {ano}
-                    </span>
-                    <p className="font-semibold text-ink">
-                      {changes.permanece?.[0]?.tributo} ({changes.permanece?.[0]?.peso_pct}%)
-                    </p>
-                    <p className="text-[11px] text-ink-muted leading-relaxed">
-                      {changes.permanece?.[0]?.detalhe}
+                    <p className="text-[11px] text-ink-muted tabular-nums">
+                      Carga {ano}: {comp.rtc_effective_rate_pct.toFixed(2)}% ({comp.delta_rate_pp >= 0 ? "+" : ""}
+                      {comp.delta_rate_pp.toFixed(2)} p.p.)
                     </p>
                   </div>
                 </div>
-              )}
 
-              {/* Insights Estratégicos do Dr. Li */}
-              {Array.isArray(simResult.insights) && simResult.insights.length > 0 && (
-                <div className="rounded-xl border border-hairline bg-surface p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                    <TrendingUp size={14} className="text-amber-400" />
-                    <span>Insights Estratégicos do Dr. Li para Licitação &amp; Empresa</span>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-ink-secondary">
-                    {simResult.insights.map((ins: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 size={13} className="text-amber-400 shrink-0 mt-0.5" />
-                        <span>{ins}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {/* Acordeão Expansível: Detalhamento Técnico 2027 + Insights (fechado por padrão para não poluir) */}
+                <div className="rounded-xl border border-hairline bg-surface overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails2027((v) => !v)}
+                    className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-ink hover:bg-hover/60 transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <TrendingUp size={14} className="text-amber-400" />
+                      <span>Ver detalhamento técnico {ano} (O que sai/entra + Insights do Dr. Li)</span>
+                    </span>
+                    {showDetails2027 ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                  </button>
+
+                  {showDetails2027 && (
+                    <div className="px-4 pb-4 pt-2 border-t border-hairline space-y-3">
+                      {changes && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                          <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3 space-y-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                              Sai em {ano}
+                            </span>
+                            <p className="font-semibold text-ink">{changes.sai?.[0]?.tributo}</p>
+                            <p className="text-[11px] text-ink-muted leading-relaxed">
+                              {changes.sai?.[0]?.detalhe}
+                            </p>
+                          </div>
+
+                          <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 space-y-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                              Entra em {ano}
+                            </span>
+                            <p className="font-semibold text-ink">
+                              CBS {brk.cbs_rate_pct}% + IBS {(brk.ibs_uf_rate_pct + brk.ibs_mun_rate_pct).toFixed(2)}%
+                            </p>
+                            <p className="text-[11px] text-ink-muted leading-relaxed">
+                              CBS {brl(brk.cbs_value)} · IBS {brl(brk.ibs_uf_value + brk.ibs_mun_value)} · Créditos -{brl(brk.creditos_iva_value)}
+                            </p>
+                          </div>
+
+                          <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3 space-y-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                              Permanece em {ano}
+                            </span>
+                            <p className="font-semibold text-ink">
+                              {changes.permanece?.[0]?.tributo} ({changes.permanece?.[0]?.peso_pct}%)
+                            </p>
+                            <p className="text-[11px] text-ink-muted leading-relaxed">
+                              {changes.permanece?.[0]?.detalhe}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {Array.isArray(simResult.insights) && simResult.insights.length > 0 && (
+                        <ul className="space-y-1.5 text-xs text-ink-secondary pt-1">
+                          {simResult.insights.map((ins: string, i: number) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <CheckCircle2 size={13} className="text-amber-400 shrink-0 mt-0.5" />
+                              <span>{ins}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
+              </>
+            )}
+          </div>
 
-          {/* Card 2: CHECK-UP COMPLETO A4 DO DR. LI (PRÉ-PREGÃO OU REEQUILÍBRIO ART. 124) */}
+          {/* Card 2: Gerador Limpo de Relatório A4 + Histórico Expansível */}
           <div className="rounded-2xl border border-brand/30 bg-elevated p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
                   <FileCheck2 size={16} className="text-[#E04400]" />
-                  <span>Check-up Completo &amp; Relatório A4 · Dr. Li</span>
+                  <span>Relatório Completo A4 · Dr. Li</span>
                 </h3>
                 <p className="text-xs text-ink-muted mt-0.5">
-                  O Dr. Li cruza este cálculo com os artigos literais do Código Licitatório e monta o arquivo A4 pronto para baixar ou enviar no WhatsApp.
+                  Abre a folha A4 completa com memória de cálculo, comparativo de regimes e artigos literais — pronta para baixar ou enviar no WhatsApp.
                 </p>
               </div>
             </div>
 
-            {/* Escolha do Modo do Documento A4 */}
+            {/* Seletor de Tipo (2 pílulas limpas) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <button
                 type="button"
@@ -891,7 +933,7 @@ export default function DrLiCalculadora2027({
               >
                 <p className="font-semibold">Check-up de Lance Seguro (Pré-Pregão)</p>
                 <p className="text-[11px] text-ink-muted mt-0.5">
-                  Piso Stop-Loss 2027 + comparativo de regimes + parecer técnico A4.
+                  Piso Stop-Loss {ano} + detalhamento técnico completo em folha A4.
                 </p>
               </button>
 
@@ -911,41 +953,57 @@ export default function DrLiCalculadora2027({
               </button>
             </div>
 
-            {/* Campos de identificação para o A4 */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <input
-                type="text"
-                value={orgaoContratante}
-                onChange={(e) => setOrgaoContratante(e.target.value)}
-                placeholder="Órgão contratante (ex.: Prefeitura de SP)"
-                className="h-9 px-3 rounded-xl border border-hairline-strong bg-surface text-ink focus:outline-none focus:border-brand"
-              />
-              <input
-                type="text"
-                value={numeroContrato}
-                onChange={(e) => setNumeroContrato(e.target.value)}
-                placeholder="Nº do Edital ou Contrato"
-                className="h-9 px-3 rounded-xl border border-hairline-strong bg-surface text-ink focus:outline-none focus:border-brand"
-              />
-              <input
-                type="text"
-                value={objetoContrato}
-                onChange={(e) => setObjetoContrato(e.target.value)}
-                placeholder="Objeto resumido"
-                className="h-9 px-3 rounded-xl border border-hairline-strong bg-surface text-ink focus:outline-none focus:border-brand"
-              />
+            {/* Campos de identificação recolhíveis (já vêm preenchidos pelo Kanban!) */}
+            <div className="rounded-xl border border-hairline bg-surface overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowEditReportMeta((v) => !v)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                <span className="truncate">
+                  Identificação na folha A4:{" "}
+                  <strong className="text-ink">
+                    {orgaoContratante || "Órgão não informado"} · {numeroContrato || "Edital/Contrato"}
+                  </strong>
+                </span>
+                {showEditReportMeta ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+              {showEditReportMeta && (
+                <div className="px-3.5 pb-3.5 pt-2 border-t border-hairline grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <input
+                    type="text"
+                    value={orgaoContratante}
+                    onChange={(e) => setOrgaoContratante(e.target.value)}
+                    placeholder="Órgão contratante"
+                    className="h-9 px-3 rounded-xl border border-hairline-strong bg-elevated text-ink focus:outline-none focus:border-brand"
+                  />
+                  <input
+                    type="text"
+                    value={numeroContrato}
+                    onChange={(e) => setNumeroContrato(e.target.value)}
+                    placeholder="Nº Edital / Contrato"
+                    className="h-9 px-3 rounded-xl border border-hairline-strong bg-elevated text-ink focus:outline-none focus:border-brand"
+                  />
+                  <input
+                    type="text"
+                    value={objetoContrato}
+                    onChange={(e) => setObjetoContrato(e.target.value)}
+                    placeholder="Objeto resumido"
+                    className="h-9 px-3 rounded-xl border border-hairline-strong bg-elevated text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
+              )}
             </div>
 
             {reportError && (
               <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300 flex flex-wrap items-center justify-between gap-2">
                 <span>{reportError}</span>
-                <Link
-                  href="/planos"
-                  className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:underline"
-                >
-                  <span>Conhecer Planos</span>
-                  <ArrowRight size={12} />
-                </Link>
+                {reportError.toLowerCase().includes("limite") && (
+                  <Link href="/planos" className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:underline">
+                    <span>Conhecer Planos</span>
+                    <ArrowRight size={12} />
+                  </Link>
+                )}
               </div>
             )}
 
@@ -959,78 +1017,169 @@ export default function DrLiCalculadora2027({
                 <FileCheck2 size={15} />
                 <span>
                   {loadingReport
-                    ? "Dr. Li elaborando documento A4..."
+                    ? "Dr. Li montando folha A4..."
                     : reportMode === "REEQUILIBRIO_ART124"
-                    ? "Gerar Requerimento A4 + Memória de Cálculo"
-                    : "Gerar Check-up Completo A4 · Dr. Li"}
+                    ? "Gerar Folha A4 · Reequilíbrio Art. 124"
+                    : "Gerar Folha A4 · Relatório Completo"}
                 </span>
               </button>
 
               {!quota?.is_unlimited && (
                 <span className="text-[11px] text-ink-muted">
                   Restam <strong className="text-ink">{quota?.report_remaining ?? 3}</strong> de{" "}
-                  {quota?.report_limit ?? 3} relatórios A4 no teste ·{" "}
+                  {quota?.report_limit ?? 3} relatórios A4 ·{" "}
                   <Link href="/planos" className="text-brand-ink font-semibold hover:underline">
-                    Fazer upgrade
+                    Ver Planos
                   </Link>
                 </span>
               )}
             </div>
 
-            {/* Prévia do Documento A4 Gerado + Botões Baixar PDF A4 e Enviar WhatsApp */}
-            {reportResult && (
-              <div className="pt-4 border-t border-hairline space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold text-ink">{reportResult.report_title}</p>
-                    <p className="text-[11px] text-ink-muted">
-                      Salvo automaticamente em <strong>Dossiês &amp; Relatórios A4 · Dr. Li</strong>
+            {/* Histórico Expansível de Relatórios Gerados */}
+            <div className="rounded-xl border border-hairline bg-surface overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHistory((v) => !v)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <History size={14} className="text-amber-400" />
+                  <span>Histórico de Relatórios A4 ({calcReports.length})</span>
+                </span>
+                {showHistory ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+
+              {showHistory && (
+                <div className="px-3.5 pb-3.5 pt-2 border-t border-hairline space-y-2">
+                  {calcReports.length === 0 ? (
+                    <p className="text-xs text-ink-muted py-2">
+                      Nenhum relatório gerado ainda. Clique no botão acima para abrir sua primeira folha A4.
                     </p>
+                  ) : (
+                    calcReports.slice(0, 8).map((rep) => (
+                      <div
+                        key={rep.id}
+                        className="rounded-lg border border-hairline bg-elevated p-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink truncate">{rep.title}</p>
+                          <p className="text-[10px] text-ink-muted truncate">{rep.summary}</p>
+                        </div>
+                        {rep.metadata?.report_text && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setA4ModalDoc({
+                                title: rep.title,
+                                text: rep.metadata?.report_text,
+                                whatsapp: rep.metadata?.whatsapp_text,
+                              })
+                            }
+                            className="h-7 px-2.5 rounded-lg bg-brand/15 hover:bg-brand/25 text-brand-ink text-[11px] font-semibold shrink-0 cursor-pointer"
+                          >
+                            Abrir Folha A4
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Selos Exclusivos em SVG */}
+      <DrLiCredibilitySeals />
+
+      {/* MODAL FOLHA A4 VISUAL (Baixar PDF A4 ou Enviar pelo WhatsApp) */}
+      {a4ModalDoc && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#0D1322] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Barra de ações do Modal A4 */}
+            <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#090E1A]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src="/blog/dr-li-avatar.jpg"
+                  alt="Dr. Li"
+                  className="w-8 h-8 rounded-full object-cover border border-amber-500/40 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">{a4ModalDoc.title}</p>
+                  <p className="text-[10px] text-slate-400">
+                    Folha A4 Oficial · Escritório do Dr. Li (salva no histórico)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handlePrintA4(a4ModalDoc.title, a4ModalDoc.text)}
+                  className="h-9 px-3.5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer size={13} />
+                  <span>Baixar PDF A4</span>
+                </button>
+                {a4ModalDoc.whatsapp && (
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(a4ModalDoc.whatsapp)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <MessageCircle size={13} />
+                    <span>Enviar no WhatsApp</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleCopyText(a4ModalDoc.text)}
+                  className="h-9 px-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedReport ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                  <span>{copiedReport ? "Copiado" : "Copiar"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setA4ModalDoc(null)}
+                  className="w-9 h-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Folha A4 Branca Real */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-900/70">
+              <div className="max-w-[760px] mx-auto bg-white text-slate-900 rounded-md shadow-xl p-6 sm:p-10 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E04400] pb-4">
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">
+                      Dr. Li · Escritório Jurídico &amp; Tributário (Prospect-On)
+                    </p>
+                    <p className="text-[11px] text-slate-500">{a4ModalDoc.title}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handlePrintA4}
-                      className="h-9 px-3.5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer size={13} />
-                      <span>Baixar PDF A4</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSendWhatsApp}
-                      className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <MessageCircle size={13} />
-                      <span>Enviar no WhatsApp</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyReport}
-                      className="h-9 px-3 rounded-xl border border-hairline bg-surface hover:bg-hover text-xs text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedReport ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                      <span>{copiedReport ? "Copiado" : "Copiar"}</span>
-                    </button>
-                  </div>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200">
+                    Base Verificada · LC 214/2025 &amp; Lei 14.133/2021
+                  </span>
                 </div>
 
-                <pre className="rounded-xl border border-hairline bg-surface p-4 text-[11px] text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed max-h-[340px] overflow-y-auto">
-                  {reportResult.report_text}
+                <pre className="text-[12px] text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
+                  {a4ModalDoc.text}
                 </pre>
 
-                {Array.isArray(reportResult.cited_articles) && reportResult.cited_articles.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-[11px] font-semibold text-ink-muted">
-                      Embasamento legal citado automaticamente:
-                    </span>
-                    {reportResult.cited_articles.map((a: any) => (
+                {Array.isArray(a4ModalDoc.cited_articles) && a4ModalDoc.cited_articles.length > 0 && (
+                  <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-500">Fontes oficiais citadas:</span>
+                    {a4ModalDoc.cited_articles.map((a: any) => (
                       <a
                         key={`${a.norm_short}-${a.article}`}
                         href={a.source_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand/10 border border-brand/25 text-brand-ink text-[11px] font-medium hover:underline"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-800 text-[11px] font-medium hover:underline"
                       >
                         <span>{a.label}</span>
                         <ExternalLink size={10} />
@@ -1039,13 +1188,10 @@ export default function DrLiCalculadora2027({
                   </div>
                 )}
               </div>
-            )}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Selos de Credibilidade Verificada */}
-      <DrLiCredibilitySeals />
+      )}
     </div>
   );
 }
