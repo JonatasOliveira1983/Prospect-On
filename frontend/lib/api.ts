@@ -311,6 +311,11 @@ export const api = {
       method: 'POST',
       headers: { ...getUserIdHeader() },
     }),
+  getCompanyReadinessReport: (companyId: string) =>
+    fetch(`${BACKEND}/api/user/companies/${encodeURIComponent(companyId)}/readiness-report`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   deleteUserCompany: (companyId: string) =>
     fetch(`${BACKEND}/api/user/companies/${encodeURIComponent(companyId)}`, {
       method: 'DELETE',

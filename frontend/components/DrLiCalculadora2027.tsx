@@ -174,6 +174,12 @@ export default function DrLiCalculadora2027({
           if (def.uf && UFS.includes(String(def.uf).toUpperCase())) {
             setUfDestino(String(def.uf).toUpperCase());
           }
+          if (def.tax_regime && ["SIMPLES_NACIONAL", "LUCRO_PRESUMIDO", "LUCRO_REAL"].includes(String(def.tax_regime).toUpperCase())) {
+            setRegimeAtual(String(def.tax_regime).toUpperCase());
+          }
+          if (def.min_margin && Number(def.min_margin) > 0) {
+            setMargemPct(String(Math.round(Number(def.min_margin))));
+          }
           if (def.cnae_principal || def.atividade_principal) {
             setClassificacaoRtc(
               inferClassFromText(`${def.cnae_principal || ""} ${def.atividade_principal || ""}`)
@@ -249,6 +255,12 @@ export default function DrLiCalculadora2027({
     setEmpresaCnpj(comp.cnpj || "");
     if (comp.uf && UFS.includes(String(comp.uf).toUpperCase())) {
       setUfDestino(String(comp.uf).toUpperCase());
+    }
+    if (comp.tax_regime && ["SIMPLES_NACIONAL", "LUCRO_PRESUMIDO", "LUCRO_REAL"].includes(String(comp.tax_regime).toUpperCase())) {
+      setRegimeAtual(String(comp.tax_regime).toUpperCase());
+    }
+    if (comp.min_margin && Number(comp.min_margin) > 0) {
+      setMargemPct(String(Math.round(Number(comp.min_margin))));
     }
     const inferred = inferClassFromText(`${comp.cnae_principal || ""} ${comp.atividade_principal || ""}`);
     setClassificacaoRtc(inferred);

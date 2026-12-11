@@ -2032,6 +2032,7 @@ class UserCompanySchema(BaseModel):
     capacity_notes: Optional[str] = ""
     is_default: Optional[bool] = None
     logo_data: Optional[str] = None
+    tax_regime: Optional[str] = None
 
 
 @app.get("/api/user/companies/lookup-cnpj/{cnpj}")
@@ -2118,6 +2119,187 @@ async def clear_default_company_endpoint(x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
     db.clear_default_user_companies(uid)
     return {"success": True}
+
+
+@app.get("/api/user/companies/{company_id}/readiness-report")
+async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str = Header(None)):
+    """
+    Gera o Raio-X / Relatório Completo da Empresa Participante (Folha A4 + WhatsApp),
+    consolidando Perfil Cadastral, Regime Tributário (impacto 2027), Certidões do Cofre da Laura
+    e Atestados Técnicos — servindo como base oficial para o Dr. Li e a Calculadora 2027.
+    """
+    uid = _require_user_id(x_user_id)
+    from src.services.rtc_tax_service import infer_classificacao_from_text, simulate_rtc_bidding
+
+    companies = db.get_user_companies(uid)
+    comp = next(
+        (c for c in companies if c.get("id") == company_id or c.get("id") == f"{uid}:{company_id}"),
+        None,
+    )
+    if not comp:
+        raise HTTPException(status_code=404, detail="Empresa participante não encontrada.")
+
+    docs = db.get_user_documents(uid, company_id=comp["id"]) or []
+    regime = (comp.get("tax_regime") or "").strip().upper()
+    regime_labels = {
+        "SIMPLES_NACIONAL": "Simples Nacional",
+        "LUCRO_PRESUMIDO": "Lucro Presumido",
+        "LUCRO_REAL": "Lucro Real",
+    }
+    regime_label = regime_labels.get(regime, "NÃO INFORMADO (definir no cadastro)")
+
+    porte_str = (comp.get("porte") or "").strip()
+    is_me_epp = any(k in porte_str.upper() for k in ("MICRO", "PEQUENO", "ME", "EPP"))
+
+    cnae_full = f"{comp.get('cnae_principal') or ''} {comp.get('niche') or ''}".strip()
+    cls_code = infer_classificacao_from_text(cnae_full)
+    uf_clean = (comp.get("uf") or "SP").strip().upper()
+    if len(uf_clean) != 2:
+        uf_clean = "SP"
+
+    sim_2027 = simulate_rtc_bidding(
+        valor_operacao=100000.0,
+        uf_destino=uf_clean,
+        ano=2027,
+        regime_atual=regime if regime in regime_labels else "LUCRO_PRESUMIDO",
+        tipo_operacao="SERVICO",
+        classificacao_rtc=cls_code,
+        creditos_insumos_pct=15.0,
+        margem_desejada_pct=float(comp.get("min_margin") or 15.0),
+    )
+
+    core_checklist = [
+        ("CONTRATO_SOCIAL", "Contrato Social / Cartão CNPJ"),
+        ("CND_FEDERAL", "CND Federal / PGFN"),
+        ("FGTS", "CRF / FGTS"),
+        ("CNDT", "CNDT (Trabalhista)"),
+        ("CND_ESTADUAL", "CND Estadual"),
+        ("CND_MUNICIPAL", "CND Municipal"),
+        ("ATESTADO_TECNICO", "Atestado de Capacidade Técnica / CAT"),
+    ]
+
+    docs_by_type: Dict[str, List[Dict[str, Any]]] = {}
+    for d in docs:
+        dt = (d.get("doc_type") or "OUTRO").strip().upper()
+        docs_by_type.setdefault(dt, []).append(d)
+
+    checklist_items = []
+    ok_count = 0
+    expired_count = 0
+    missing_labels = []
+    for code, label in core_checklist:
+        matched = docs_by_type.get(code, [])
+        if not matched:
+            checklist_items.append({"code": code, "label": label, "status": "FALTANDO", "detail": "Nenhum arquivo anexado no Cofre"})
+            missing_labels.append(label)
+        else:
+            has_expired = any((m.get("validity_status") or "").upper() == "EXPIRED" for m in matched)
+            has_expiring = any((m.get("validity_status") or "").upper() == "EXPIRING_SOON" for m in matched)
+            if has_expired:
+                expired_count += 1
+                checklist_items.append({"code": code, "label": label, "status": "VENCIDO", "detail": f"{len(matched)} doc(s) — atenção à validade"})
+            elif has_expiring:
+                ok_count += 1
+                checklist_items.append({"code": code, "label": label, "status": "VENCENDO", "detail": f"{len(matched)} doc(s) — próximo do vencimento"})
+            else:
+                ok_count += 1
+                checklist_items.append({"code": code, "label": label, "status": "OK", "detail": f"{len(matched)} doc(s) no Cofre da Laura"})
+
+    atestados = docs_by_type.get("ATESTADO_TECNICO", [])
+    has_atestado = len(atestados) > 0
+    total_core = len(core_checklist)
+    regime_ok = regime in regime_labels
+    score = int(round(((ok_count + (1 if regime_ok else 0)) / (total_core + 1)) * 100))
+
+    if score >= 85 and expired_count == 0 and regime_ok:
+        verdict = "APTA PARA LICITAR — Perfil tributário e documentação principal regularizados."
+    elif score >= 50:
+        verdict = "PARCIALMENTE APTA — Complete o regime/certidões pendentes antes do próximo pregão."
+    else:
+        verdict = "CADASTRO INCOMPLETO — Defina o Regime Tributário e suba as certidões e atestados no Cofre da Laura."
+
+    brand = (comp.get("nome_fantasia") or comp.get("razao_social") or "Empresa").strip()
+    data_hoje = datetime.now().strftime("%d/%m/%Y")
+    cls_obj = sim_2027["inputs"]["classificacao_rtc"]
+    comp_27 = sim_2027["comparison"]
+
+    checklist_lines = "\n".join(
+        f"• [{item['status']}] {item['label']} — {item['detail']}" for item in checklist_items
+    )
+    docs_lines = "\n".join(
+        f"• {d.get('title') or d.get('file_name') or d.get('doc_type')} ({d.get('doc_type')})"
+        f"{' · Validade: ' + d['expiry_date'] if d.get('expiry_date') else ''}"
+        f"{' · [Lido pela Laura]' if d.get('has_extracted_text') else ''}"
+        for d in docs
+    ) or "• Nenhum documento anexado ainda no Cofre da Laura."
+
+    report_title = f"Raio-X Completo da Empresa Participante · {brand}"
+    report_text = f"""RAIO-X COMPLETO DA EMPRESA PARTICIPANTE (HABILITAÇÃO & PERFIL FISCAL 2027)
+Elaborado por: Cofre da Laura & Dr. Li (Prospect-On)
+Data: {data_hoje} | Índice de Prontidão: {score}%
+
+1. IDENTIFICAÇÃO CADASTRAL & ENQUADRAMENTO
+• Marca / Nome Fantasia: {brand}
+• Razão Social: {comp.get('razao_social') or 'Não informada'}
+• CNPJ: {comp.get('cnpj') or 'Não informado'}
+• Porte: {porte_str or 'Não informado'} {'(Direito a Empate Ficto ME/EPP — LC nº 123/2006)' if is_me_epp else ''}
+• Sede: {comp.get('city') or 'Não informada'} / {comp.get('uf') or 'BRASIL'}
+• CNAE Principal: {comp.get('cnae_principal') or 'Não informado'}
+• Nicho de Atuação: {comp.get('niche') or 'Não informado'}
+• Margem Mínima Alvo: {float(comp.get('min_margin') or 15.0):.1f}%
+
+2. PERFIL TRIBUTÁRIO & PROJEÇÃO REFORMA 2027 (BASE PARA O DR. LI)
+• Regime Tributário Cadastrado: {regime_label}
+• Classificação LC nº 214/2025 sugerida pelo CNAE: CST {cls_obj['cst']} · cClassTrib {cls_obj['cClassTrib']} ({cls_obj['label']})
+• Referência de Impacto em 2027 (extinção PIS/COFINS + entrada CBS/IBS):
+  - Carga Efetiva Atual estimada: {comp_27['legacy_effective_rate_pct']:.2f}%
+  - Carga Efetiva 2027 estimada: {comp_27['rtc_effective_rate_pct']:.2f}% (Delta: {comp_27['delta_rate_pp']:+.2f} p.p.)
+  - Uso automático: Estes parâmetros alimentam diretamente a Calculadora 2027 · Dr. Li e os Dossiês de Editais.
+
+3. CHECKLIST DE HABILITAÇÃO PARA LICITAÇÕES ({ok_count}/{total_core} ITENS PRINCIPAIS OK)
+{checklist_lines}
+
+4. ACERVO & DOCUMENTOS NO COFRE DA LAURA ({len(docs)} ARQUIVO(S) ANEXADO(S))
+• Atestado de Capacidade Técnica / CAT: {'SIM — ' + str(len(atestados)) + ' documento(s) anexado(s)' if has_atestado else 'NÃO ANEXADO AINDA'}
+{docs_lines}
+
+5. VEREDITO DE PRONTIDÃO
+• {verdict}
+{f'• Itens pendentes: {", ".join(missing_labels)}' if missing_labels else '• Documentação base completa no Cofre da Laura.'}
+"""
+
+    whatsapp_text = (
+        f"*Raio-X da Empresa · {brand} (Prospect-On)*\n"
+        f"• CNPJ: {comp.get('cnpj') or 'Não informado'}\n"
+        f"• Regime Tributário: *{regime_label}*\n"
+        f"• Prontidão para Licitar: *{score}%* ({ok_count}/{total_core} itens OK)\n"
+        f"• Atestado Técnico: {'Anexado' if has_atestado else 'Pendente'}\n"
+        f"• Projeção 2027 (LC 214): {comp_27['legacy_effective_rate_pct']:.2f}% -> {comp_27['rtc_effective_rate_pct']:.2f}% ({comp_27['delta_rate_pp']:+.2f} p.p.)\n\n"
+        f"_{verdict}_"
+    )
+
+    return {
+        "company": comp,
+        "report_title": report_title,
+        "report_text": report_text,
+        "whatsapp_text": whatsapp_text,
+        "summary": {
+            "score": score,
+            "verdict": verdict,
+            "regime": regime,
+            "regime_label": regime_label,
+            "is_me_epp": is_me_epp,
+            "docs_total": len(docs),
+            "core_ok": ok_count,
+            "core_total": total_core,
+            "expired_count": expired_count,
+            "has_atestado": has_atestado,
+            "atestados_count": len(atestados),
+            "missing_labels": missing_labels,
+            "delta_2027_pp": comp_27["delta_rate_pp"],
+        },
+        "checklist": checklist_items,
+    }
 
 
 @app.delete("/api/user/companies/{company_id}")

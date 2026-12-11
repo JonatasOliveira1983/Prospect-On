@@ -152,6 +152,10 @@ class Database:
                 self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
             except Exception:
                 pass
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN tax_regime TEXT DEFAULT ''")
+            except Exception:
+                pass
 
             # 0.3 Auditoria de Atividades de Usuários (Login, Troca de Senha, Voucher, Admin)
             self._run_query(conn, """
@@ -261,6 +265,10 @@ class Database:
             """)
             try:
                 self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN tax_regime TEXT DEFAULT ''")
             except Exception:
                 pass
             
@@ -628,6 +636,10 @@ class Database:
                 self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
             except Exception:
                 pass
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN tax_regime TEXT DEFAULT ''")
+            except Exception:
+                pass
             for col, col_type in [
                 ("pipeline_stage", "TEXT DEFAULT 'ANALISANDO'"),
                 ("bid_value", "REAL DEFAULT 0"),
@@ -673,6 +685,10 @@ class Database:
                 self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
             except Exception:
                 pass
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN tax_regime TEXT DEFAULT ''")
+            except Exception:
+                pass
             for col, col_type in [
                 ("company_id", "TEXT DEFAULT ''"),
                 ("file_name", "TEXT DEFAULT ''"),
@@ -710,6 +726,10 @@ class Database:
             """)
             try:
                 self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN logo_data TEXT DEFAULT ''")
+            except Exception:
+                pass
+            try:
+                self._run_query(conn, "ALTER TABLE user_companies ADD COLUMN tax_regime TEXT DEFAULT ''")
             except Exception:
                 pass
 
@@ -2758,7 +2778,7 @@ class Database:
         with self._get_connection() as conn:
             cur = self._run_query(
                 conn,
-                "SELECT created_at, is_default, logo_data FROM user_companies WHERE id = ? AND user_id = ?",
+                "SELECT created_at, is_default, logo_data, tax_regime FROM user_companies WHERE id = ? AND user_id = ?",
                 (comp_id, user_id),
             )
             existing = cur.fetchone()
@@ -2769,6 +2789,10 @@ class Database:
                 logo_val = (comp.get("logo_data") or "").strip()
             else:
                 logo_val = (existing[2] or "") if existing else ""
+            if comp.get("tax_regime") is not None:
+                tax_regime_val = (comp.get("tax_regime") or "").strip().upper()
+            else:
+                tax_regime_val = (existing[3] or "") if existing else ""
 
             if make_default:
                 self._run_query(
@@ -2797,6 +2821,7 @@ class Database:
                 created_at,
                 now_str,
                 logo_val,
+                tax_regime_val,
             )
             if self.is_postgres:
                 self._run_query(
@@ -2805,8 +2830,8 @@ class Database:
                     INSERT INTO user_companies (
                         id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
                         cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
-                        capacity_notes, is_default, created_at, updated_at, logo_data
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        capacity_notes, is_default, created_at, updated_at, logo_data, tax_regime
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (id) DO UPDATE SET
                         cnpj = EXCLUDED.cnpj,
                         razao_social = EXCLUDED.razao_social,
@@ -2823,7 +2848,8 @@ class Database:
                         capacity_notes = EXCLUDED.capacity_notes,
                         is_default = EXCLUDED.is_default,
                         updated_at = EXCLUDED.updated_at,
-                        logo_data = EXCLUDED.logo_data
+                        logo_data = EXCLUDED.logo_data,
+                        tax_regime = EXCLUDED.tax_regime
                     """,
                     params,
                 )
@@ -2834,8 +2860,8 @@ class Database:
                     INSERT OR REPLACE INTO user_companies (
                         id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
                         cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
-                        capacity_notes, is_default, created_at, updated_at, logo_data
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        capacity_notes, is_default, created_at, updated_at, logo_data, tax_regime
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     params,
                 )
@@ -2872,7 +2898,7 @@ class Database:
                     """
                     SELECT id, user_id, cnpj, razao_social, nome_fantasia, porte, situacao_cadastral,
                            cnae_principal, cnaes_secundarios, uf, city, address, niche, min_margin,
-                           capacity_notes, is_default, created_at, updated_at, logo_data
+                           capacity_notes, is_default, created_at, updated_at, logo_data, tax_regime
                     FROM user_companies
                     WHERE user_id = ?
                     ORDER BY is_default DESC, updated_at DESC
@@ -2901,6 +2927,7 @@ class Database:
                     "created_at": r[16] or "",
                     "updated_at": r[17] or "",
                     "logo_data": r[18] or "",
+                    "tax_regime": (r[19] or "") if len(r) > 19 else "",
                 }
                 for r in rows
             ]

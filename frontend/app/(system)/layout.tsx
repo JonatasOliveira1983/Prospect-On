@@ -44,10 +44,15 @@ export default function SystemLayout({
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [viewMode, setViewMode] = useState<"desktop" | "app">("desktop");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
 
   useEffect(() => {
+    const savedSidebar = localStorage.getItem("sidebarOpen");
+    if (savedSidebar === "false") {
+      setSidebarOpen(false);
+    }
     const savedMode = localStorage.getItem("viewMode");
     if (
       savedMode === "app" ||
@@ -61,6 +66,16 @@ export default function SystemLayout({
     window.addEventListener("viewmodechange", onModeChange);
     return () => window.removeEventListener("viewmodechange", onModeChange);
   }, []);
+
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("sidebarOpen", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const toggleViewMode = (mode: "desktop" | "app") => {
     setViewMode(mode);
@@ -171,18 +186,29 @@ export default function SystemLayout({
   return (
     <div className="bg-canvas text-ink min-h-screen">
       <div className="flex min-h-screen">
-        {viewMode === "desktop" && <Sidebar />}
+        {viewMode === "desktop" && sidebarOpen && <Sidebar />}
         <main
-          className={`flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-colors duration-150 ${
+          className={`flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-all duration-200 ${
             viewMode === "desktop"
-              ? "w-full lg:pl-64"
+              ? sidebarOpen
+                ? "w-full lg:pl-64"
+                : "w-full"
               : "w-full max-w-[480px] mx-auto border-x border-hairline bg-canvas"
           }`}
         >
-          {/* Barra Superior Enxuta (Utilitários + Busca Rápida; navegação principal fica na Sidebar esquerda) */}
+          {/* Barra Superior Enxuta (Hambúrguer retrátil + Utilitários + Busca Rápida) */}
           {viewMode === "desktop" && (
             <header className="hidden lg:flex sticky top-0 z-40 w-full h-14 px-6 bg-surface/95 backdrop-blur-md border-b border-hairline items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0 flex-1">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  title={sidebarOpen ? "Recolher menu lateral" : "Abrir menu lateral"}
+                  aria-label={sidebarOpen ? "Recolher menu lateral" : "Abrir menu lateral"}
+                  className="w-9 h-9 rounded-lg border border-hairline bg-elevated/70 hover:bg-elevated text-ink-secondary hover:text-ink inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                >
+                  <Menu size={18} />
+                </button>
                 <span className="text-sm font-semibold text-ink whitespace-nowrap shrink-0">
                   {pageTitle}
                 </span>

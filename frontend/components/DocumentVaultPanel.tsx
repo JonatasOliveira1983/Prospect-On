@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   Plus,
@@ -18,6 +19,14 @@ import {
   Image as ImageIcon,
   Pin,
   FolderOpen,
+  ChevronDown,
+  ChevronUp,
+  FileCheck2,
+  MessageCircle,
+  Printer,
+  Copy,
+  X,
+  Calculator,
 } from "lucide-react";
 import { api } from "../lib/api";
 
@@ -110,9 +119,18 @@ export default function DocumentVaultPanel() {
   const [address, setAddress] = useState("");
   const [niche, setNiche] = useState("");
   const [minMargin, setMinMargin] = useState("15");
+  const [taxRegime, setTaxRegime] = useState("");
   const [logoData, setLogoData] = useState("");
   const [savingComp, setSavingComp] = useState(false);
   const [togglingCompId, setTogglingCompId] = useState<string | null>(null);
+
+  // Acordeões (fechados por padrão na edição para não exigir scroll) + Raio-X A4 da Empresa
+  const [openIdentity, setOpenIdentity] = useState(false);
+  const [openVaultDocs, setOpenVaultDocs] = useState(false);
+  const [readinessData, setReadinessData] = useState<any>(null);
+  const [loadingReadiness, setLoadingReadiness] = useState(false);
+  const [showReadinessModal, setShowReadinessModal] = useState(false);
+  const [copiedReadiness, setCopiedReadiness] = useState(false);
 
   // Documentos da empresa em edição/visualização
   const [docs, setDocs] = useState<any[]>([]);
@@ -142,8 +160,10 @@ export default function DocumentVaultPanel() {
       setAddress("");
       setNiche("");
       setMinMargin("15");
+      setTaxRegime("");
       setLogoData("");
       setDocs([]);
+      setReadinessData(null);
       return;
     }
     setEditingCompanyId(comp.id || "");
@@ -159,7 +179,25 @@ export default function DocumentVaultPanel() {
     setAddress(comp.address || "");
     setNiche(comp.niche || "");
     setMinMargin(String(comp.min_margin ?? 15));
+    setTaxRegime(comp.tax_regime || "");
     setLogoData(comp.logo_data || "");
+  };
+
+  const loadReadiness = async (companyId?: string) => {
+    if (!companyId) {
+      setReadinessData(null);
+      return;
+    }
+    setLoadingReadiness(true);
+    try {
+      const res = await api.getCompanyReadinessReport(companyId);
+      if (res.ok) {
+        setReadinessData(await res.json());
+      }
+    } catch {
+    } finally {
+      setLoadingReadiness(false);
+    }
   };
 
   const loadCompanies = async (syncId?: string) => {
@@ -205,6 +243,7 @@ export default function DocumentVaultPanel() {
   useEffect(() => {
     if (viewMode === "detail" && editingCompanyId) {
       loadDocs(editingCompanyId);
+      loadReadiness(editingCompanyId);
     }
   }, [viewMode, editingCompanyId]);
 
@@ -213,6 +252,9 @@ export default function DocumentVaultPanel() {
     setDocMsg("");
     setSelectedFile(null);
     setTitle("");
+    setOpenIdentity(!comp);
+    setOpenVaultDocs(false);
+    setShowReadinessModal(false);
     setViewMode("detail");
   };
 
@@ -287,6 +329,7 @@ export default function DocumentVaultPanel() {
         address: address.trim(),
         niche: niche.trim(),
         min_margin: parseFloat(minMargin) || 15,
+        tax_regime: taxRegime,
         logo_data: logoData,
         is_default: existingComp ? existingComp.is_default : companies.length === 0,
       });
@@ -294,8 +337,11 @@ export default function DocumentVaultPanel() {
         const d = await res.json();
         const savedId = d.item?.id || editingCompanyId;
         await loadCompanies(savedId);
-        if (savedId) setEditingCompanyId(savedId);
-        setCompNotice("Empresa salva com sucesso! Agora você já pode anexar as certidões e fixá-la como ativa.");
+        if (savedId) {
+          setEditingCompanyId(savedId);
+          loadReadiness(savedId);
+        }
+        setCompNotice("Empresa e Regime Tributário salvos! O Dr. Li e a Calculadora 2027 já usam esses dados.");
         window.dispatchEvent(new Event("activecompanychange"));
       } else {
         setLookupError("Não foi possível salvar os dados da empresa.");
@@ -619,7 +665,22 @@ export default function DocumentVaultPanel() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {editingCompanyId && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!readinessData) {
+                  await loadReadiness(editingCompanyId);
+                }
+                setShowReadinessModal(true);
+              }}
+              className="h-9 px-3.5 rounded-lg bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm"
+            >
+              <FileCheck2 size={14} />
+              <span>{loadingReadiness ? "Gerando Raio-X..." : "Raio-X Completo A4"}</span>
+            </button>
+          )}
           {currentCompany && (
             <button
               type="button"
@@ -649,19 +710,110 @@ export default function DocumentVaultPanel() {
         </div>
       </div>
 
-      {/* Bloco 1 — Identidade, Logo e Consulta Automática de CNPJ */}
-      <section className="bg-elevated border border-hairline rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-            <Building2 size={16} strokeWidth={1.5} className="text-brand-ink" />
-            <span>Identidade, Logo e Dados Cadastrais</span>
-          </h3>
-          <p className="text-xs text-ink-muted">
-            O nome principal e o logo desta empresa aparecem automaticamente na Captação PNCP, no cabeçalho dos Dossiês A4 e nos documentos gerados.
-          </p>
-        </div>
+      {/* Resumo Executivo no Cabeçalho (sem precisar rolar a tela) */}
+      {editingCompanyId && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl border border-hairline bg-elevated p-3.5 space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              Regime Tributário (Base Dr. Li)
+            </span>
+            <p className={`text-sm font-bold ${taxRegime ? "text-ink" : "text-amber-400"}`}>
+              {taxRegime === "SIMPLES_NACIONAL"
+                ? "Simples Nacional"
+                : taxRegime === "LUCRO_PRESUMIDO"
+                ? "Lucro Presumido"
+                : taxRegime === "LUCRO_REAL"
+                ? "Lucro Real"
+                : "Não definido"}
+            </p>
+            <p className="text-[11px] text-ink-muted">
+              {porte || "Porte não informado"} · Margem {minMargin || "15"}%
+            </p>
+          </div>
 
-        <form onSubmit={handleSaveCompany} className="space-y-4">
+          <div className="rounded-xl border border-hairline bg-elevated p-3.5 space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              Prontidão p/ Licitar
+            </span>
+            <p className="text-sm font-bold text-ink tabular-nums">
+              {readinessData?.summary
+                ? `${readinessData.summary.score}% (${readinessData.summary.core_ok}/${readinessData.summary.core_total} itens OK)`
+                : `${docs.length} arquivo(s) no Cofre`}
+            </p>
+            <p className="text-[11px] text-ink-muted truncate">
+              {readinessData?.summary?.expired_count > 0
+                ? `${readinessData.summary.expired_count} certidão(ões) vencida(s)`
+                : readinessData?.summary?.missing_labels?.length
+                ? `Faltam: ${readinessData.summary.missing_labels.slice(0, 2).join(", ")}`
+                : "Documentação principal conferida"}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-hairline bg-elevated p-3.5 space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              Acervo / Atestado Técnico
+            </span>
+            <p
+              className={`text-sm font-bold ${
+                readinessData?.summary?.has_atestado ? "text-emerald-400" : "text-amber-400"
+              }`}
+            >
+              {readinessData?.summary?.has_atestado
+                ? `Anexado (${readinessData.summary.atestados_count})`
+                : "Pendente no Cofre"}
+            </p>
+            <p className="text-[11px] text-ink-muted truncate">
+              {cnaePrincipal || "Informe o CNAE principal"}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-brand/30 bg-brand/[0.05] p-3.5 flex flex-col justify-between gap-1.5">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                Conexão Reforma 2027
+              </span>
+              <p className="text-xs font-semibold text-ink mt-0.5">
+                {readinessData?.summary
+                  ? `Impacto estimado: ${readinessData.summary.delta_2027_pp >= 0 ? "+" : ""}${readinessData.summary.delta_2027_pp.toFixed(2)} p.p.`
+                  : "Sincronizado com o Dr. Li"}
+              </p>
+            </div>
+            <Link
+              href="/dr-li?tab=calculadora"
+              className="text-[11px] font-semibold text-brand-ink hover:underline inline-flex items-center gap-1"
+            >
+              <Calculator size={12} />
+              <span>Abrir na Calculadora 2027 →</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Bloco 1 — Identidade, Logo, Dados Cadastrais & Regime Tributário (Expansível) */}
+      <section className="bg-elevated border border-hairline rounded-xl shadow-sm overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenIdentity((v) => !v)}
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-surface/50 transition-colors cursor-pointer"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+              <Building2 size={16} strokeWidth={1.5} className="text-brand-ink shrink-0" />
+              <span>Identidade, Dados Cadastrais &amp; Regime Tributário</span>
+            </h3>
+            <p className="text-xs text-ink-muted truncate">
+              {razaoSocial || "Preencha o CNPJ, Regime Tributário (Simples/Presumido/Real) e CNAE — base para a Calculadora 2027 e o Dr. Li."}
+            </p>
+          </div>
+          <span className="h-8 px-3 rounded-lg border border-hairline bg-surface text-xs font-semibold text-ink-secondary inline-flex items-center gap-1.5 shrink-0">
+            <span>{openIdentity ? "Recolher" : "Expandir"}</span>
+            {openIdentity ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </span>
+        </button>
+
+        {openIdentity && (
+          <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-2 border-t border-hairline">
+            <form onSubmit={handleSaveCompany} className="space-y-4">
           {/* Upload de Logo + Nome Principal */}
           <div className="bg-surface border border-hairline rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="w-20 h-20 rounded-xl bg-white border border-hairline-strong flex items-center justify-center overflow-hidden shrink-0">
@@ -781,17 +933,37 @@ export default function DocumentVaultPanel() {
               placeholder="Margem mínima %"
               className="h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted focus:border-brand outline-none tabular-nums"
             />
+            <div className="lg:col-span-2 space-y-1">
+              <label className="block text-[11px] font-medium text-ink-secondary">
+                Regime Tributário (usado na Calculadora 2027 &amp; Dr. Li) *
+              </label>
+              <select
+                value={taxRegime}
+                onChange={(e) => setTaxRegime(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs font-semibold text-ink focus:border-brand outline-none"
+              >
+                <option value="">Selecione o regime tributário...</option>
+                <option value="SIMPLES_NACIONAL">Simples Nacional</option>
+                <option value="LUCRO_PRESUMIDO">Lucro Presumido</option>
+                <option value="LUCRO_REAL">Lucro Real</option>
+              </select>
+            </div>
+            <div className="lg:col-span-2 space-y-1">
+              <label className="block text-[11px] font-medium text-ink-secondary">
+                Nicho de licitação (ex: pintura predial, engenharia)
+              </label>
+              <input
+                value={niche}
+                onChange={(e) => setNiche(e.target.value)}
+                placeholder="Nicho de licitação (ex: pintura predial)"
+                className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted focus:border-brand outline-none"
+              />
+            </div>
             <input
               value={cnaePrincipal}
               onChange={(e) => setCnaePrincipal(e.target.value)}
               placeholder="CNAE principal"
-              className="lg:col-span-2 h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted focus:border-brand outline-none"
-            />
-            <input
-              value={niche}
-              onChange={(e) => setNiche(e.target.value)}
-              placeholder="Nicho de licitação (ex: pintura predial)"
-              className="lg:col-span-2 h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted focus:border-brand outline-none"
+              className="lg:col-span-4 h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink placeholder:text-ink-muted focus:border-brand outline-none"
             />
           </div>
 
@@ -811,20 +983,35 @@ export default function DocumentVaultPanel() {
               </span>
             </button>
           </div>
-        </form>
+            </form>
+          </div>
+        )}
       </section>
 
-      {/* Bloco 2 — Documentos & Certidões da Empresa (Cofre da Laura) */}
-      <section className="bg-elevated border border-hairline rounded-xl p-5 sm:p-6 space-y-5 shadow-sm">
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-            <ShieldCheck size={16} strokeWidth={1.5} className="text-brand-ink" />
-            <span>Cofre da Laura — Documentos e Certidões · {displayBrand}</span>
-          </h3>
-          <p className="text-xs text-ink-muted">
-            Envie PDFs ou imagens do Contrato Social, CNDs, FGTS, CNDT e Atestados Técnicos para a Laura auditar cada edital automaticamente.
-          </p>
-        </div>
+      {/* Bloco 2 — Documentos & Certidões da Empresa (Cofre da Laura · Expansível) */}
+      <section className="bg-elevated border border-hairline rounded-xl shadow-sm overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenVaultDocs((v) => !v)}
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-surface/50 transition-colors cursor-pointer"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+              <ShieldCheck size={16} strokeWidth={1.5} className="text-brand-ink shrink-0" />
+              <span>Cofre da Laura — Documentos, Certidões &amp; Atestados ({docs.length})</span>
+            </h3>
+            <p className="text-xs text-ink-muted truncate">
+              Envie Contrato Social, CNDs, FGTS, CNDT e Atestados Técnicos para a Laura auditar editais e compor o Raio-X A4.
+            </p>
+          </div>
+          <span className="h-8 px-3 rounded-lg border border-hairline bg-surface text-xs font-semibold text-ink-secondary inline-flex items-center gap-1.5 shrink-0">
+            <span>{openVaultDocs ? "Recolher" : "Expandir"}</span>
+            {openVaultDocs ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </span>
+        </button>
+
+        {openVaultDocs && (
+          <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-3 border-t border-hairline space-y-5">
 
         {!editingCompanyId ? (
           <div className="p-5 rounded-xl bg-surface border border-hairline text-xs text-ink-secondary">
@@ -960,7 +1147,97 @@ export default function DocumentVaultPanel() {
             )}
           </>
         )}
+          </div>
+        )}
       </section>
+
+      {/* Modal Folha A4: Raio-X Completo da Empresa Participante */}
+      {showReadinessModal && readinessData && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#0D1322] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#090E1A]">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">{readinessData.report_title}</p>
+                <p className="text-[10px] text-slate-400">
+                  Base oficial da empresa para o Dr. Li, Calculadora 2027 e Dossiês de Editais
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const w = window.open("", "_blank", "width=880,height=980");
+                    if (!w) return;
+                    const safeTitle = String(readinessData.report_title || "").replace(/</g, "&lt;");
+                    const safeBody = String(readinessData.report_text || "").replace(/</g, "&lt;");
+                    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>${safeTitle}</title><style>@page{size:A4;margin:18mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;line-height:1.55;font-size:11.5px}.header{border-bottom:2px solid #E04400;padding-bottom:10px;margin-bottom:16px}pre{white-space:pre-wrap;font-family:"Segoe UI",Arial,sans-serif;margin:0}</style></head><body><div class="header"><strong>${safeTitle}</strong></div><pre>${safeBody}</pre></body></html>`);
+                    w.document.close();
+                    w.focus();
+                    w.print();
+                  }}
+                  className="h-9 px-3.5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer size={13} />
+                  <span>Baixar PDF A4</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(readinessData.whatsapp_text || "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <MessageCircle size={13} />
+                  <span>Enviar no WhatsApp</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(readinessData.report_text || "");
+                      setCopiedReadiness(true);
+                      setTimeout(() => setCopiedReadiness(false), 2500);
+                    } catch {}
+                  }}
+                  className="h-9 px-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedReadiness ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                  <span>{copiedReadiness ? "Copiado" : "Copiar"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReadinessModal(false)}
+                  className="w-9 h-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-900/70">
+              <div className="max-w-[760px] mx-auto bg-white text-slate-900 rounded-md shadow-xl p-6 sm:p-10 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E04400] pb-4">
+                  <div className="flex items-center gap-3">
+                    {logoData && (
+                      <img src={logoData} alt={displayBrand} className="w-11 h-11 rounded-lg object-contain border border-slate-200 p-1" />
+                    )}
+                    <div>
+                      <p className="text-sm font-extrabold text-slate-900">{readinessData.report_title}</p>
+                      <p className="text-[11px] text-slate-500">Cofre da Laura &amp; Dr. Li · Prospect-On</p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200">
+                    Prontidão: {readinessData.summary?.score ?? 0}%
+                  </span>
+                </div>
+
+                <pre className="text-[12px] text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
+                  {readinessData.report_text}
+                </pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
