@@ -697,6 +697,11 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
+  adminSystemHealth: () =>
+    fetch(`${BACKEND}/api/admin/system-health`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
 };
 
 export const WS_URL = BACKEND

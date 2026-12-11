@@ -39,6 +39,7 @@ import InfraCapacityPanel, {
 import AdminMemoryGraphPanel, {
   ArchitectureMemoryPayload,
 } from "../../../components/AdminMemoryGraphPanel";
+import AdminHealthTrafficLight from "../../../components/AdminHealthTrafficLight";
 import { swrGet, swrSet } from "../../../lib/swrCache";
 
 type AdminTab = "overview" | "infra" | "memory" | "vouchers" | "emails" | "users";
@@ -896,6 +897,9 @@ export default function AdminControlPanelPage() {
           {/* ABA 1 — VISÃO GERAL */}
           {activeTab === "overview" && data && (
             <div className="space-y-6">
+              {/* Semáforo de Saúde & Segurança em Tempo Real */}
+              <AdminHealthTrafficLight />
+
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div className="bg-elevated border border-hairline rounded-xl p-4">
                   <p className="text-xs text-ink-muted">Usuários</p>
