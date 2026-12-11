@@ -452,8 +452,31 @@ async def stream_agentic_bidding_chat(
 
     yield {
         "type": "thinking",
-        "text": f"Analisando intenção ({laya_cls.get('intent', 'conversa')}) e selecionando agentes...",
+        "text": f"Oráculo Nacional · Cérebro Agêntico ({laya_cls.get('intent', 'análise')}) consultando memória e ferramentas...",
     }
+
+    # 0. Cérebro Agêntico Unificado (Padrão Hermes: DeepSeek Native Tool Calling + Memória Persistente + Todas as Ferramentas)
+    if not confirmed and not special.startswith("nav:") and special != "next_page":
+        try:
+            from src.engine.oracle_brain import run_oracle_brain_stream
+
+            async for ev in run_oracle_brain_stream(
+                message=msg_clean,
+                history=history,
+                profile=profile,
+                active_comp=active_comp,
+                companies=comps,
+                docs=docs,
+                results_pool=results_pool,
+                saved_pool=saved_pool,
+                user_id=user_id,
+                db=db,
+                enrich_fn=enrich_search_items_with_triage,
+            ):
+                yield ev
+            return
+        except Exception as brain_exc:
+            logger.warning(f"OracleBrain fallback para fluxo determinístico: {brain_exc}")
 
     tool_calls_log: List[Dict[str, Any]] = []
 
