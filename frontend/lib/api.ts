@@ -590,6 +590,22 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
+  generateDrLiLegalPlaybookReport: (payload: {
+    playbook_id: string;
+    orgao_contratante?: string;
+    numero_edital?: string;
+    objeto?: string;
+    empresa_nome?: string;
+    empresa_cnpj?: string;
+    ponto_contestado?: string;
+    article_norm?: string;
+    article_num?: string;
+  }) =>
+    fetch(`${BACKEND}/api/dr-li/legal-playbook-report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
   generateReequilibrio: (payload: {
     orgao_contratante: string;
     numero_contrato: string;

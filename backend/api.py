@@ -3194,6 +3194,18 @@ class DrLiCheckupReportSchema(BaseModel):
     observacoes: str = ""
 
 
+class DrLiLegalPlaybookSchema(BaseModel):
+    playbook_id: str = "IMPUGNACAO_EDITAL"  # IMPUGNACAO_EDITAL | RECURSO_INABILITACAO | LANCE_INEXEQUIVEL | EMPATE_FICTO_MEEPP | ORCAMENTO_SIGILOSO | ESCLARECIMENTO_EDITAL | ARTIGO_AVULSO
+    orgao_contratante: str = ""
+    numero_edital: str = ""
+    objeto: str = ""
+    empresa_nome: str = ""
+    empresa_cnpj: str = ""
+    ponto_contestado: str = ""
+    article_norm: str = ""
+    article_num: str = ""
+
+
 class ReequilibrioRequestSchema(BaseModel):
     orgao_contratante: str
     numero_contrato: str
@@ -3690,6 +3702,196 @@ Data: {data_hoje} | Origem: {body.origem_tipo} — {body.origem_label}
             "pct_ajuste": pct_ajuste,
             "stop_loss_rtc": sl["preco_minimo_rtc"],
         },
+        "quota": quota,
+    }
+
+
+@app.post("/api/dr-li/legal-playbook-report")
+async def generate_drli_legal_playbook_report_endpoint(
+    body: DrLiLegalPlaybookSchema,
+    x_user_id: str = Header(None),
+):
+    """
+    Gera Peça Jurídica / Orientação Executiva A4 a partir do Código Licitatório · Dr. Li
+    (Impugnação Art. 164, Recurso Art. 165, Diligência de Inexequibilidade Art. 59, Empate Ficto LC 123, etc.),
+    com artigos literais verificados do Planalto e resumo pronto para WhatsApp.
+    """
+    from src.services.legal_knowledge_service import get_article
+
+    quota = _get_drli_quota_status(x_user_id)
+    if not quota["is_unlimited"] and (quota["report_remaining"] or 0) <= 0:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "QUOTA_EXCEEDED_REPORT",
+                "message": "Você atingiu o limite de 3 Relatórios/Peças A4 gratuitos do Dr. Li no período de teste. Conheça os planos para gerar documentos ilimitados.",
+                "quota": quota,
+            },
+        )
+
+    pb = (body.playbook_id or "IMPUGNACAO_EDITAL").strip().upper()
+    orgao = body.orgao_contratante.strip() or "ÓRGÃO LICITANTE / COMISSÃO DE CONTRATAÇÃO"
+    edital = body.numero_edital.strip() or "[Nº DO EDITAL / PREGÃO]"
+    objeto = body.objeto.strip() or "[OBJETO DA LICITAÇÃO]"
+    empresa = body.empresa_nome.strip() or "[RAZÃO SOCIAL DA LICITANTE]"
+    cnpj = body.empresa_cnpj.strip() or "[CNPJ DA LICITANTE]"
+    ponto = body.ponto_contestado.strip()
+    data_hoje = datetime.now().strftime("%d/%m/%Y")
+
+    # Mapa de artigos literais verificados para cada situação prática
+    playbook_meta: Dict[str, Dict[str, Any]] = {
+        "IMPUGNACAO_EDITAL": {
+            "title": f"Impugnação ao Edital (Art. 164) · {orgao}",
+            "doc_type": "IMPUGNAÇÃO AO EDITAL DE LICITAÇÃO",
+            "prazo": "Até 3 (três) dias úteis antes da data de abertura do certame (Art. 164, Lei nº 14.133/2021).",
+            "articles": [("LEI_14133_2021", "164"), ("LEI_14133_2021", "67"), ("LEI_14133_2021", "9")],
+            "default_fatos": "O instrumento convocatório contém exigências de habilitação técnica ou especificações que restringem indevidamente a competitividade, em desacordo com os arts. 9º e 67 da Lei nº 14.133/2021.",
+            "pedido": "a) O acolhimento da presente impugnação com efeito suspensivo sobre a cláusula restritiva;\nb) A retificação do edital para adequação aos limites legais da Lei nº 14.133/2021 e republicação do prazo de abertura.",
+        },
+        "RECURSO_INABILITACAO": {
+            "title": f"Recurso Administrativo (Art. 165) · {orgao}",
+            "doc_type": "RECURSO ADMINISTRATIVO CONTRA INABILITAÇÃO / DESCLASSIFICAÇÃO",
+            "prazo": "Manifestação imediata de intenção de recorrer na sessão e razões recursais em 3 (três) dias úteis (Art. 165, I, Lei nº 14.133/2021).",
+            "articles": [("LEI_14133_2021", "165"), ("LEI_14133_2021", "64"), ("LEI_14133_2021", "12")],
+            "default_fatos": "A decisão de inabilitação/desclassificação deixou de observar o formalismo moderado e a possibilidade de diligência saneadora previstos nos arts. 12 e 64 da Lei nº 14.133/2021.",
+            "pedido": "a) A reconsideração da decisão pelo Pregoeiro/Agente de Contratação no prazo de 3 dias úteis;\nb) Subsidiariamente, o encaminhamento à Autoridade Superior para reforma da decisão e reabilitação da Recorrente no certame.",
+        },
+        "LANCE_INEXEQUIVEL": {
+            "title": f"Pedido de Diligência de Exequibilidade (Art. 59) · {orgao}",
+            "doc_type": "MANIFESTAÇÃO POR INEXEQUIBILIDADE DE PROPOSTA (ART. 59)",
+            "prazo": "Protocolar durante a fase de julgamento/aceitação da proposta ou como razão recursal (Art. 59, § 2º e § 4º, Lei nº 14.133/2021).",
+            "articles": [("LEI_14133_2021", "59"), ("LEI_14133_2021", "11")],
+            "default_fatos": "O lance ofertado apresenta indícios objetivos de inexequibilidade (incompatibilidade com custos de insumos, encargos sociais e tributos vigentes), exigindo diligência formal de comprovação de exequibilidade.",
+            "pedido": "a) A abertura de diligência formal (Art. 59, § 2º) exigindo planilha aberta de custos, encargos e tributos da licitante;\nb) Não comprovada a exequibilidade, a desclassificação da proposta nos termos do Art. 59, III, da Lei nº 14.133/2021.",
+        },
+        "EMPATE_FICTO_MEEPP": {
+            "title": f"Requerimento de Empate Ficto ME/EPP (LC 123) · {orgao}",
+            "doc_type": "REQUERIMENTO DE DIREITO DE PREFERÊNCIA — EMPATE FICTO (ME/EPP)",
+            "prazo": "Convocação no sistema em até 5 minutos após o encerramento dos lances no Pregão (Art. 45, § 3º, LC nº 123/2006).",
+            "articles": [("LC_123_2006", "44"), ("LC_123_2006", "45")],
+            "default_fatos": "A Requerente, regularmente enquadrada como Microempresa/Empresa de Pequeno Porte, apresentou proposta dentro da margem legal de empate ficto (até 5% no pregão / 10% nas demais modalidades), fazendo jus ao direito de preferência.",
+            "pedido": "a) O reconhecimento imediato da condição de ME/EPP e abertura de prazo para apresentação de proposta inferior àquela considerada vencedora;\nb) A observância integral dos arts. 44 e 45 da Lei Complementar nº 123/2006.",
+        },
+        "ORCAMENTO_SIGILOSO": {
+            "title": f"Orientação & Pedido sobre Orçamento Sigiloso (Art. 24) · {orgao}",
+            "doc_type": "ORIENTAÇÃO JURÍDICA & PEDIDO DE ESCLARECIMENTO — ORÇAMENTO SIGILOSO",
+            "prazo": "Pedido de esclarecimento até 3 (três) dias úteis antes da abertura (Art. 164) e verificação da divulgação obrigatória dos quantitativos.",
+            "articles": [("LEI_14133_2021", "24"), ("LEI_14133_2021", "164")],
+            "default_fatos": "Embora o Art. 24 da Lei nº 14.133/2021 autorize o orçamento sigiloso desde que justificado, permanece obrigatória a divulgação integral do detalhamento dos quantitativos e informações técnicas necessárias à formulação da proposta.",
+            "pedido": "a) Confirmação da justificativa formal do sigilo orçamentário nos autos do processo;\nb) Disponibilização completa dos quantitativos, memória técnica e critérios de aceitabilidade para formulação segura da proposta.",
+        },
+        "ESCLARECIMENTO_EDITAL": {
+            "title": f"Pedido de Esclarecimento ao Edital (Art. 164) · {orgao}",
+            "doc_type": "PEDIDO FORMAL DE ESCLARECIMENTO AO EDITAL",
+            "prazo": "Até 3 (três) dias úteis antes da data de abertura do certame (Art. 164, Lei nº 14.133/2021).",
+            "articles": [("LEI_14133_2021", "164"), ("LEI_14133_2021", "5")],
+            "default_fatos": "Há pontos técnicos/comerciais no edital e Termo de Referência que demandam esclarecimento formal vinculante antes da apresentação das propostas.",
+            "pedido": "a) Resposta formal e vinculante no portal da licitação no prazo legal de até 3 (três) dias úteis, limitado ao último dia útil anterior à abertura.",
+        },
+    }
+
+    cfg = playbook_meta.get(pb, playbook_meta["ESCLARECIMENTO_EDITAL"])
+    cited_articles = []
+    if pb == "ARTIGO_AVULSO" and body.article_norm and body.article_num:
+        custom_art = get_article(body.article_norm, body.article_num)
+        if custom_art:
+            cited_articles.append(custom_art)
+            cfg = {
+                "title": f"Orientação Jurídica ({custom_art['label']}) · {orgao}",
+                "doc_type": f"MANIFESTAÇÃO FUNDAMENTADA — {custom_art['label'].upper()}",
+                "prazo": "Observar o prazo específico do edital e da Lei nº 14.133/2021.",
+                "default_fatos": f"Manifestação formal baseada na aplicação direta do {custom_art['label']} ({custom_art['norm_title']}) ao certame em referência.",
+                "pedido": "a) O recebimento e apreciação formal da presente manifestação com base no dispositivo legal transcrito;\nb) Decisão motivada nos autos do processo licitatório.",
+            }
+    else:
+        for norm_id, art_num in cfg["articles"]:
+            a = get_article(norm_id, art_num)
+            if a:
+                cited_articles.append(a)
+
+    fatos_texto = ponto if ponto else cfg["default_fatos"]
+    artigos_block = "\n\n".join(
+        f"• {a['label']} ({a['norm_title']}):\n\"{a['text'][:700]}\"\nFonte oficial: {a['source_url']}"
+        for a in cited_articles
+    ) or "• Lei nº 14.133/2021 (Nova Lei de Licitações e Contratos Administrativos)."
+
+    report_text = f"""ILUSTRÍSSIMO(A) SENHOR(A) PREGOEIRO(A) / AGENTE DE CONTRATAÇÃO
+{orgao.upper()}
+
+Ref.: Edital / Pregão nº {edital}
+Objeto: {objeto}
+Assunto: {cfg['doc_type']}
+
+{empresa}, pessoa jurídica de direito privado, inscrita no CNPJ nº {cnpj}, interessada/participante do certame em epígrafe, vem, respeitosamente, apresentar a presente manifestação formal, pelos fatos e fundamentos jurídicos verificados a seguir.
+
+1. PRAZO E TEMPESTIVIDADE
+• Regra aplicável: {cfg['prazo']}
+
+2. DOS FATOS E DO PONTO SUSCITADO
+{fatos_texto}
+
+3. DO EMBASAMENTO LEGAL VERIFICADO (CÓDIGO LICITATÓRIO · DR. LI)
+{artigos_block}
+
+4. DO PEDIDO
+Diante do exposto, requer-se a Vossa Senhoria:
+{cfg['pedido']}
+
+Nestes termos, pede deferimento.
+
+Data: {data_hoje}.
+
+______________________________________________________
+{empresa}
+CNPJ: {cnpj}
+"""
+
+    whatsapp_text = (
+        f"*Dr. Li · Código Licitatório (Prospect-On)*\n"
+        f"*{cfg['title']}*\n\n"
+        f"• Edital: {edital}\n"
+        f"• Prazo Legal: {cfg['prazo']}\n"
+        f"• Base Citada: {', '.join(a['label'] for a in cited_articles) or 'Lei 14.133/2021'}\n\n"
+        f"_Peça A4 pronta gerada no Escritório do Dr. Li._"
+    )
+
+    if x_user_id and str(x_user_id).strip().isdigit():
+        try:
+            db.add_trial_memory(
+                user_id=int(str(x_user_id).strip()),
+                user_email="",
+                memory_type="drli_a4_report",
+                title=cfg["title"],
+                summary=f"Peça Jurídica A4 · Edital {edital} · {', '.join(a['label'] for a in cited_articles[:2])}",
+                metadata={
+                    "report_mode": "PECA_JURIDICA",
+                    "playbook_id": pb,
+                    "orgao": orgao,
+                    "numero_edital": edital,
+                    "report_text": report_text,
+                    "whatsapp_text": whatsapp_text,
+                },
+            )
+            quota = _get_drli_quota_status(x_user_id)
+        except Exception as e:
+            logger.warning(f"Erro ao salvar peça jurídica A4 do Dr. Li: {e}")
+
+    return {
+        "playbook_id": pb,
+        "report_title": cfg["title"],
+        "prazo": cfg["prazo"],
+        "report_text": report_text,
+        "whatsapp_text": whatsapp_text,
+        "cited_articles": [
+            {
+                "label": a["label"],
+                "norm_short": a["norm_short"],
+                "article": a["article"],
+                "source_url": a["source_url"],
+                "excerpt": a["text"][:450],
+            }
+            for a in cited_articles
+        ],
         "quota": quota,
     }
 

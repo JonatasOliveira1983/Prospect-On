@@ -6,34 +6,18 @@ import {
   ArrowRight,
   BookOpen,
   Calculator,
-  Check,
-  Copy,
-  ExternalLink,
   FileText,
-  MessageCircle,
-  Printer,
   Scale,
-  Search,
   Sparkles,
 } from "lucide-react";
 import { IconDrLi } from "../../../components/ProspectIcons";
 import DrLiCalculadora2027, { DrLiQuotaStatus } from "../../../components/DrLiCalculadora2027";
+import DrLiCodigoLicitatorio from "../../../components/DrLiCodigoLicitatorio";
+import DrLiDossiesHub from "../../../components/DrLiDossiesHub";
 import DrLiCredibilitySeals from "../../../components/DrLiCredibilitySeals";
 import { api } from "../../../lib/api";
 
 type DrLiTab = "overview" | "calculadora" | "codigo" | "dossies";
-
-interface LegalArticle {
-  norm_id: string;
-  norm_short: string;
-  norm_title: string;
-  category: string;
-  article: string;
-  label: string;
-  text: string;
-  source_url: string;
-  repo_url: string;
-}
 
 const TOOL_CARDS: Array<{
   id: DrLiTab;
@@ -60,7 +44,7 @@ const TOOL_CARDS: Array<{
     badge: "944 artigos oficiais · Planalto",
     logo: "/dr-li/logo-codigo-licitatorio.webp",
     summary:
-      "Motor jurídico verificado com a Lei nº 14.133/2021, LC nº 123/2006 (ME/EPP) e LC nº 214/2025. Embasa automaticamente os relatórios A4 do Dr. Li e permite consultas rápidas por situação prática de pregão.",
+      "Escolha o que aconteceu no seu pregão (impugnação, recurso, lance inexequível, empate ficto ME/EPP, orçamento sigiloso) e gere a Peça Jurídica A4 pronta com citações literais do Planalto — sem precisar ler muros de texto.",
     cta: "Abrir Código Licitatório",
   },
   {
@@ -69,7 +53,7 @@ const TOOL_CARDS: Array<{
     badge: "Central de Documentos A4 & WhatsApp",
     logo: "/dr-li/logo-dossies-a4.webp",
     summary:
-      "Todos os seus Check-ups Tributários 2027, Requerimentos de Reequilíbrio (Art. 124) e Dossiês Executivos de Editais reunidos num só lugar — prontos para baixar em PDF A4 ou enviar pelo WhatsApp.",
+      "Todos os seus Check-ups Tributários 2027, Requerimentos de Reequilíbrio (Art. 124), Peças Jurídicas e Editais do Kanban reunidos num só lugar — prontos para visualizar, baixar em PDF A4 ou enviar pelo WhatsApp.",
     cta: "Abrir Dossiês & Relatórios A4",
   },
 ];
@@ -79,17 +63,8 @@ export default function DrLiCentralPage() {
   const [calcDefaultMode, setCalcDefaultMode] = useState<"CHECKUP_PRE_PREGAO" | "REEQUILIBRIO_ART124">(
     "CHECKUP_PRE_PREGAO"
   );
-
-  // Cota & Relatórios recentes do Dr. Li
   const [quota, setQuota] = useState<DrLiQuotaStatus | null>(null);
-
-  // Estado Código Licitatório
   const [normsInfo, setNormsInfo] = useState<any>(null);
-  const [legalQuery, setLegalQuery] = useState("");
-  const [selectedNorm, setSelectedNorm] = useState("");
-  const [articles, setArticles] = useState<LegalArticle[]>([]);
-  const [loadingLegal, setLoadingLegal] = useState(false);
-  const [copiedId, setCopiedId] = useState("");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -121,66 +96,6 @@ export default function DrLiCentralPage() {
       .then((d) => d && setQuota(d))
       .catch(() => {});
   }, []);
-
-  const runLegalSearch = async (qStr = legalQuery, normStr = selectedNorm) => {
-    setLoadingLegal(true);
-    try {
-      const res = await api.searchLegalArticles(qStr, normStr, 15);
-      if (res.ok) {
-        const d = await res.json();
-        setArticles(d.items || []);
-      }
-    } catch {
-    } finally {
-      setLoadingLegal(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeTab === "codigo") {
-      runLegalSearch(legalQuery, selectedNorm);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, selectedNorm]);
-
-  const handleCopyArticle = async (art: LegalArticle) => {
-    const formatted = `${art.label} (${art.norm_title})\n${art.text}\nFonte oficial: ${art.source_url}`;
-    try {
-      await navigator.clipboard.writeText(formatted);
-      setCopiedId(`${art.norm_id}-${art.article}`);
-      setTimeout(() => setCopiedId(""), 2500);
-    } catch {}
-  };
-
-  const handlePrintSavedReport = (title: string, reportText: string) => {
-    if (!reportText) return;
-    const w = window.open("", "_blank", "width=880,height=980");
-    if (!w) return;
-    const safeTitle = String(title || "Relatório A4 · Dr. Li").replace(/</g, "&lt;");
-    const safeBody = String(reportText).replace(/</g, "&lt;");
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>${safeTitle}</title>
-      <style>
-        @page { size: A4; margin: 18mm; }
-        body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; line-height: 1.55; font-size: 11.5px; }
-        .header { display:flex; align-items:center; justify-content:space-between; border-bottom: 2px solid #E04400; padding-bottom: 10px; margin-bottom: 16px; }
-        .brand { font-size: 15px; font-weight: 800; color: #0f172a; }
-        .sub { font-size: 10px; color: #475569; margin-top: 2px; }
-        .seal { font-size: 9.5px; font-weight: 700; color: #9a3412; background: #fff7ed; border: 1px solid #fdba74; padding: 4px 8px; border-radius: 999px; }
-        pre { white-space: pre-wrap; font-family: "Segoe UI", Arial, sans-serif; margin: 0; }
-      </style></head><body>
-      <div class="header">
-        <div>
-          <div class="brand">Dr. Li · Escritório Jurídico &amp; Tributário (Prospect-On)</div>
-          <div class="sub">${safeTitle}</div>
-        </div>
-        <div class="seal">Base Verificada · LC 214/2025 &amp; Lei 14.133/2021</div>
-      </div>
-      <pre>${safeBody}</pre>
-      </body></html>`);
-    w.document.close();
-    w.focus();
-    w.print();
-  };
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -325,248 +240,26 @@ export default function DrLiCentralPage() {
 
       {/* ABA 3: CÓDIGO LICITATÓRIO · DR. LI */}
       {activeTab === "codigo" && (
-        <div className="space-y-4">
-          {/* Caixa de apresentação com Logo + Resumo */}
-          <div className="rounded-2xl border border-hairline bg-elevated p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <img
-              src="/dr-li/logo-codigo-licitatorio.webp"
-              alt="Logomarca Código Licitatório · Dr. Li"
-              className="w-16 h-16 rounded-2xl border border-amber-500/30 shadow-lg shrink-0 object-cover"
-            />
-            <div className="space-y-1">
-              <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                Base Legal Verificada · Planalto ({normsInfo?.total_articles || 944} artigos)
-              </span>
-              <h2 className="text-lg font-bold text-ink">Código Licitatório · Dr. Li</h2>
-              <p className="text-xs text-ink-secondary max-w-3xl leading-relaxed">
-                Consulte em segundos os artigos oficiais da Lei nº 14.133/2021, LC nº 123/2006 (ME/EPP) e LC nº 214/2025 (Reforma Tributária). Esta base também alimenta automaticamente as citações literais dos <strong>Check-ups A4</strong> e <strong>Requerimentos</strong> do Dr. Li.
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                runLegalSearch(legalQuery, selectedNorm);
-              }}
-              className="flex flex-col sm:flex-row gap-2.5"
-            >
-              <div className="relative flex-1">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-                <input
-                  type="text"
-                  value={legalQuery}
-                  onChange={(e) => setLegalQuery(e.target.value)}
-                  placeholder="Busque por situação prática ou artigo (ex: 'Art. 67 atestado', 'sigiloso', 'empate ficto', 'reequilíbrio')..."
-                  className="w-full h-10 pl-10 pr-4 rounded-xl border border-hairline-strong bg-surface text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
-                />
-              </div>
-              <select
-                value={selectedNorm}
-                onChange={(e) => setSelectedNorm(e.target.value)}
-                className="h-10 px-3 rounded-xl border border-hairline-strong bg-surface text-xs text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="">Todas as normas ({normsInfo?.total_articles || 944} arts.)</option>
-                {(normsInfo?.norms || []).map((n: any) => (
-                  <option key={n.id} value={n.id}>
-                    {n.short_name} ({n.articles_count} arts.)
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                disabled={loadingLegal}
-                className="h-10 px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                {loadingLegal ? "Buscando..." : "Pesquisar"}
-              </button>
-            </form>
-
-            <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-              <span className="text-ink-muted mr-1">Situações frequentes:</span>
-              {[
-                { label: "Orçamento sigiloso (Art. 24)", q: "Art. 24 sigiloso" },
-                { label: "Exigência de atestado (Art. 67)", q: "Art. 67 atestado" },
-                { label: "Dispensa eletrônica (Art. 75)", q: "Art. 75 dispensa" },
-                { label: "Reequilíbrio 2027 (Art. 124)", q: "Art. 124 reequilíbrio" },
-                { label: "Impugnação de edital (Art. 164)", q: "Art. 164 impugnação" },
-                { label: "Empate ficto ME/EPP", q: "empate ficto" },
-              ].map((tag) => (
-                <button
-                  key={tag.label}
-                  type="button"
-                  onClick={() => {
-                    setLegalQuery(tag.q);
-                    runLegalSearch(tag.q, selectedNorm);
-                  }}
-                  className="px-2.5 py-1 rounded-full border border-hairline bg-surface hover:border-brand/40 text-ink-secondary hover:text-brand-ink transition-colors cursor-pointer"
-                >
-                  {tag.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {articles.length === 0 && !loadingLegal && (
-              <div className="rounded-2xl border border-hairline bg-elevated p-8 text-center text-xs text-ink-muted">
-                Nenhum artigo encontrado para esta busca. Tente um dos atalhos acima.
-              </div>
-            )}
-            {articles.map((art) => {
-              const key = `${art.norm_id}-${art.article}`;
-              return (
-                <div
-                  key={key}
-                  className="rounded-2xl border border-hairline bg-elevated p-5 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-xs font-bold text-brand-ink">{art.label}</span>
-                      <span className="text-[11px] text-ink-muted ml-2">{art.norm_title}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyArticle(art)}
-                        className="h-7 px-2.5 rounded-lg border border-hairline bg-surface hover:bg-hover text-[11px] text-ink-secondary inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        {copiedId === key ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                        <span>{copiedId === key ? "Copiado" : "Copiar citação"}</span>
-                      </button>
-                      <a
-                        href={art.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-7 px-2.5 rounded-lg border border-hairline bg-surface hover:bg-hover text-[11px] text-ink-secondary inline-flex items-center gap-1"
-                      >
-                        <span>Fonte oficial</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    </div>
-                  </div>
-                  <p className="text-xs text-ink-secondary whitespace-pre-wrap leading-relaxed">
-                    {art.text}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          <DrLiCredibilitySeals />
-        </div>
+        <DrLiCodigoLicitatorio
+          quota={quota}
+          onQuotaUpdate={(q) => setQuota(q)}
+          onOpenCalculadoraReequilibrio={() => {
+            setCalcDefaultMode("REEQUILIBRIO_ART124");
+            setActiveTab("calculadora");
+          }}
+        />
       )}
 
       {/* ABA 4: DOSSIÊS & RELATÓRIOS A4 · DR. LI */}
       {activeTab === "dossies" && (
-        <div className="space-y-4">
-          {/* Caixa de apresentação com Logo + Resumo */}
-          <div className="rounded-2xl border border-hairline bg-elevated p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <img
-                src="/dr-li/logo-dossies-a4.webp"
-                alt="Logomarca Dossiês & Relatórios A4 · Dr. Li"
-                className="w-16 h-16 rounded-2xl border border-amber-500/30 shadow-lg shrink-0 object-cover"
-              />
-              <div className="space-y-1">
-                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                  Arquivo Executivo · PDF A4 &amp; WhatsApp
-                </span>
-                <h2 className="text-lg font-bold text-ink">Dossiês &amp; Relatórios A4 · Dr. Li</h2>
-                <p className="text-xs text-ink-secondary max-w-2xl leading-relaxed">
-                  Central com todos os <strong>Check-ups da Calculadora 2027</strong>, <strong>Requerimentos de Reequilíbrio (Art. 124)</strong> e acesso direto aos <strong>Dossiês Executivos de Editais</strong> do seu Kanban.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab("calculadora")}
-                className="h-9 px-3.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Calculator size={13} />
-                <span>Novo Check-up 2027</span>
-              </button>
-              <Link
-                href="/captacao-oportunidades?tab=saved"
-                className="h-9 px-3.5 rounded-xl border border-hairline-strong bg-surface hover:bg-hover text-ink text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <span>Dossiês no Kanban</span>
-                <ArrowRight size={13} />
-              </Link>
-            </div>
-          </div>
-
-          {/* Lista de Relatórios A4 gerados pelo Dr. Li */}
-          <div className="rounded-2xl border border-hairline bg-elevated p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-ink">
-                Relatórios A4 Gerados Recentemente ({quota?.recent_reports?.length || 0})
-              </h3>
-              {!quota?.is_unlimited && (
-                <Link href="/planos" className="text-xs font-semibold text-brand-ink hover:underline">
-                  {quota?.report_remaining ?? 3} de {quota?.report_limit ?? 3} relatórios restantes no teste →
-                </Link>
-              )}
-            </div>
-
-            {(!quota?.recent_reports || quota.recent_reports.length === 0) ? (
-              <div className="rounded-xl border border-dashed border-hairline-strong bg-surface p-8 text-center space-y-2">
-                <p className="text-xs font-semibold text-ink">
-                  Nenhum Relatório A4 gerado ainda na Calculadora 2027.
-                </p>
-                <p className="text-xs text-ink-muted">
-                  Faça uma simulação na <strong>Calculadora 2027 · Dr. Li</strong> e clique em{" "}
-                  <em>&ldquo;Gerar Check-up Completo A4&rdquo;</em> — ele aparecerá salvo aqui automaticamente.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {quota.recent_reports.map((rep) => (
-                  <div
-                    key={rep.id}
-                    className="rounded-xl border border-hairline bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-xs font-bold text-ink truncate">{rep.title}</p>
-                      <p className="text-[11px] text-ink-secondary">{rep.summary}</p>
-                      <p className="text-[10px] text-ink-muted">
-                        Gerado em {rep.created_at ? new Date(rep.created_at).toLocaleString("pt-BR") : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {rep.metadata?.report_text && (
-                        <button
-                          type="button"
-                          onClick={() => handlePrintSavedReport(rep.title, rep.metadata?.report_text)}
-                          className="h-8 px-3 rounded-lg bg-[#E04400] hover:bg-[#c83b00] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Printer size={12} />
-                          <span>PDF A4</span>
-                        </button>
-                      )}
-                      {rep.metadata?.whatsapp_text && (
-                        <a
-                          href={`https://wa.me/?text=${encodeURIComponent(rep.metadata.whatsapp_text)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
-                        >
-                          <MessageCircle size={12} />
-                          <span>WhatsApp</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <DrLiCredibilitySeals />
-        </div>
+        <DrLiDossiesHub
+          quota={quota}
+          onOpenCalculadora={() => {
+            setCalcDefaultMode("CHECKUP_PRE_PREGAO");
+            setActiveTab("calculadora");
+          }}
+          onOpenCodigo={() => setActiveTab("codigo")}
+        />
       )}
     </div>
   );
