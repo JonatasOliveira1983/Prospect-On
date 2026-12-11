@@ -2275,25 +2275,36 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         hay = f"{title_n}\n{body_n}"
         tags: List[str] = []
 
+        # Documentos-resumo (Ficha Cadastral / Dossiê) alimentam dados cadastrais/regime,
+        # mas NÃO substituem certidões oficiais no checklist de habilitação.
+        is_summary_doc = any(
+            k in title_n
+            for k in ("ficha cadastral", "dossie executivo", "dossie de habilitacao", "declaracao unificada")
+        )
+        if is_summary_doc:
+            if "declaracao" in title_n:
+                return ["DECLARACAO"]
+            return ["FICHA_RESUMO"]
+
         if any(k in hay for k in ("regularidade do empregador", "fgts", "crf - fgts", "crf/fgts", "caixa economica federal")):
             tags.append("FGTS")
         if any(k in hay for k in ("cndt", "debitos trabalhistas", "justica do trabalho", "tribunal superior do trabalho")):
             tags.append("CNDT")
         if any(k in title_n for k in ("atestado", "capacidade tecnica", "acervo")) or raw_type == "ATESTADO_TECNICO":
             tags.append("ATESTADO_TECNICO")
-        if any(k in title_n for k in ("contrato social", "cartao cnpj", "ficha cadastral")) or raw_type in ("CONTRATO_SOCIAL", "CNPJ"):
+        if any(k in title_n for k in ("contrato social", "cartao cnpj")) or raw_type in ("CONTRATO_SOCIAL", "CNPJ"):
             tags.append("CONTRATO_SOCIAL")
-        if any(k in hay for k in ("cnd estadual", "debitos estaduais", "inscricao estadual", "cadesp")) or raw_type in ("CND_ESTADUAL", "INSCRICAO_ESTADUAL"):
+        if any(k in title_n for k in ("cnd estadual", "debitos estaduais", "inscricao estadual", "cadesp")) or raw_type in ("CND_ESTADUAL", "INSCRICAO_ESTADUAL"):
             tags.append("CND_ESTADUAL")
-        if any(k in hay for k in ("cnd municipal", "debitos municipais", "inscricao municipal", "ccm")) or raw_type in ("CND_MUNICIPAL", "INSCRICAO_MUNICIPAL"):
+        if any(k in title_n for k in ("cnd municipal", "debitos municipais", "inscricao municipal", "ccm")) or raw_type in ("CND_MUNICIPAL", "INSCRICAO_MUNICIPAL"):
             tags.append("CND_MUNICIPAL")
-        if any(k in hay for k in ("receita federal", "pgfn", "tributos federais", "divida ativa da uniao")) or (raw_type == "CND_FEDERAL" and "FGTS" not in tags):
+        if any(k in hay for k in ("receita federal", "pgfn", "tributos federais", "divida ativa da uniao")) or (raw_type == "CND_FEDERAL" and "FGTS" not in tags and "CNDT" not in tags):
             tags.append("CND_FEDERAL")
         if any(k in title_n for k in ("balanco", "patrimonial")) or raw_type == "BALANCO":
             tags.append("BALANCO")
         if any(k in title_n for k in ("alvara", "licenca de funcionamento")) or raw_type == "ALVARA":
             tags.append("ALVARA")
-        if any(k in title_n for k in ("declaracao", "unificada")) or raw_type.startswith("DECL"):
+        if any(k in title_n for k in ("declaracao",)) or raw_type.startswith("DECL"):
             tags.append("DECLARACAO")
         if not tags:
             tags.append(raw_type or "OUTRO")
@@ -2305,11 +2316,24 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         source = "Informada"
         if not date_str:
             txt = d.get("extracted_text") or ""
-            patterns = [
-                r"(?:v[áa]lida?\s+at[ée]|validade\s*[:\-]?\s*|vencimento\s*[:\-]?\s*|expira\s+em\s*[:\-]?\s*)(\d{2}/\d{2}/\d{4})",
-                r"validade\s*[:\-]?\s*\d{2}/\d{2}/\d{4}\s+a\s+(\d{2}/\d{2}/\d{4})",
+            # 1º: Intervalos (ex.: Caixa/FGTS "Validade: 19/03/2026 a 17/04/2026") -> pega SEMPRE a data final!
+            range_patterns = [
+                r"(?:validade|vig[êe]ncia|per[íi]odo)[^\n]{0,40}?\d{2}/\d{2}/\d{4}\s*(?:a|at[ée]|-)\s*(\d{2}/\d{2}/\d{4})",
+                r"de\s+\d{2}/\d{2}/\d{4}\s+(?:a|at[ée])\s+(\d{2}/\d{2}/\d{4})",
             ]
-            for pat in patterns:
+            for pat in range_patterns:
+                m = re.search(pat, txt, flags=re.IGNORECASE)
+                if m:
+                    date_str = m.group(1)
+                    source = "Aferida pela Laura"
+                    break
+        if not date_str:
+            txt = d.get("extracted_text") or ""
+            # 2º: Data única de validade/vencimento (PGFN/Receita Federal, CNDT, Estaduais/Municipais)
+            single_patterns = [
+                r"(?:v[áa]lida?\s+at[ée]|validade\s*[:\-]?\s*|vencimento\s*[:\-]?\s*|expira\s+em\s*[:\-]?\s*|data\s+de\s+validade\s*[:\-]?\s*)(\d{2}/\d{2}/\d{4})",
+            ]
+            for pat in single_patterns:
                 m = re.search(pat, txt, flags=re.IGNORECASE)
                 if m:
                     date_str = m.group(1)
@@ -2388,16 +2412,23 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
             })
             missing_labels.append(label)
         else:
-            primary = matched[0]
-            has_expired = any(m["validity_status"] == "EXPIRED" for m in matched)
-            has_expiring = any(m["validity_status"] == "EXPIRING_SOON" for m in matched)
-            if has_expired:
+            expired_doc = next((m for m in matched if m["validity_status"] == "EXPIRED"), None)
+            expiring_doc = next((m for m in matched if m["validity_status"] == "EXPIRING_SOON"), None)
+            dated_doc = next((m for m in matched if m["validity_status"] == "VALID"), None)
+            if expired_doc:
+                primary = expired_doc
                 expired_count += 1
                 st = "VENCIDO"
-            elif has_expiring:
+            elif expiring_doc:
+                primary = expiring_doc
                 ok_count += 1
                 st = "VENCENDO"
+            elif dated_doc:
+                primary = dated_doc
+                ok_count += 1
+                st = "OK"
             else:
+                primary = matched[0]
                 ok_count += 1
                 st = "OK"
             checklist_items.append({

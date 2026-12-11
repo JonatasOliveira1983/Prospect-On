@@ -1153,7 +1153,19 @@ export default function DocumentVaultPanel() {
               </div>
             ) : (
               <div className="divide-y divide-hairline border border-hairline rounded-xl bg-canvas overflow-hidden">
-                {docs.map((d) => (
+                {docs.map((d) => {
+                  const audited = (readinessData?.vault_inventory || []).find(
+                    (it: any) => it.id === d.id
+                  );
+                  const effStatus =
+                    audited && audited.validity_status !== "SEM_VALIDADE"
+                      ? audited.validity_status
+                      : d.validity_status;
+                  const effDays =
+                    audited && audited.days_to_expiry !== null && audited.days_to_expiry !== undefined
+                      ? audited.days_to_expiry
+                      : d.days_to_expiry;
+                  return (
                   <div
                     key={d.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
@@ -1162,7 +1174,7 @@ export default function DocumentVaultPanel() {
                       <div className="flex flex-wrap items-center gap-2">
                         <FileText size={14} strokeWidth={1.5} className="text-ink-muted shrink-0" />
                         <span className="text-xs font-medium text-ink truncate">{d.title}</span>
-                        {badgeFor(d.validity_status, d.days_to_expiry)}
+                        {badgeFor(effStatus, effDays)}
                         {d.has_extracted_text && (
                           <span className="px-2 py-0.5 rounded-md bg-surface border border-hairline text-[11px] text-ink-secondary">
                             Lido pela Laura
@@ -1170,9 +1182,13 @@ export default function DocumentVaultPanel() {
                         )}
                       </div>
                       <p className="text-[11px] text-ink-muted pl-5">
-                        {d.doc_type}
+                        {audited?.effective_type || d.doc_type}
                         {d.file_name ? ` · ${d.file_name}` : ""}
-                        {d.expiry_date ? ` · Vencimento: ${d.expiry_date}` : ""}
+                        {audited?.expiry_display && audited.validity_status !== "SEM_VALIDADE"
+                          ? ` · ${audited.expiry_display}`
+                          : d.expiry_date
+                          ? ` · Vencimento: ${d.expiry_date}`
+                          : ""}
                       </p>
                     </div>
 
@@ -1198,7 +1214,8 @@ export default function DocumentVaultPanel() {
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
