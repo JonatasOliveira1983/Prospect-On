@@ -2253,7 +2253,7 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         ),
         "endereco_completo": _extract_after_label(
             all_extracted,
-            [r"ENDERE[ÇC]O\s+DA\s+SEDE\s*[:\n]+\s*([^\n]{6,120})"],
+            [r"^ENDERE[ÇC]O\s+DA\s+SEDE\s*[:\n]+\s*([^\n]{6,120})"],
         ),
         "telefone": _extract_after_label(
             all_extracted,

@@ -258,13 +258,20 @@ def simulate_rtc_bidding(
         2,
     )
 
-    # No IVA Dual (LC 214), não-cumulatividade é plena sobre insumos tributados (exceto Simples por fora)
+    # No IVA Dual (LC 214), não-cumulatividade é plena sobre insumos tributados (exceto Simples por dentro)
     iva_nominal_rate = cbs_rate + ibs_uf_rate + ibs_mun_rate
     iva_credit_discount = cred_pct if reg_key != "SIMPLES_NACIONAL" else 0.0
     iva_effective_rate = round(iva_nominal_rate * (1.0 - iva_credit_discount), 2)
 
-    # Em 2026 (ano teste), CBS/IBS 1% são compensáveis com PIS/COFINS no Lucro Presumido/Real
-    if year_clamped == 2026 and reg_key != "SIMPLES_NACIONAL":
+    # Pela LC nº 214/2025 (Art. 41), empresas no Simples Nacional recolhem CBS/IBS POR DENTRO do DAS
+    # (mantendo a carga unificada do DAS, sem somar CBS/IBS por fora).
+    # Em 2026 (ano teste), CBS/IBS 1% são compensáveis com PIS/COFINS no Lucro Presumido/Real.
+    if reg_key == "SIMPLES_NACIONAL":
+        total_rtc_effective_rate = round(legacy_effective_rate + is_rate, 2)
+        cbs_rate = 0.0
+        ibs_uf_rate = 0.0
+        ibs_mun_rate = 0.0
+    elif year_clamped == 2026:
         total_rtc_effective_rate = round(legacy_effective_rate + is_rate, 2)
     else:
         total_rtc_effective_rate = round(residual_legacy_rate + iva_effective_rate + is_rate, 2)
@@ -299,7 +306,13 @@ def simulate_rtc_bidding(
         else 0.0
     )
 
-    if delta_rate_pp > 1.5:
+    if reg_key == "SIMPLES_NACIONAL":
+        alerta = (
+            f"Simples Nacional (recolhimento por dentro do DAS — Art. 41 LC 214/2025): em {year_clamped} sua carga "
+            f"própria mantém a faixa unificada ({total_rtc_effective_rate:.2f}%), sem acréscimo de CBS/IBS por fora."
+        )
+        risco = "FAVORAVEL"
+    elif delta_rate_pp > 1.5:
         alerta = (
             f"Atenção: aumento estimado de +{delta_rate_pp:.2f} p.p. na carga tributária em {year_clamped}. "
             f"Ajuste o Stop-Loss em +{reequilibrio_pct:.2f}% ou avalie pedido de Reequilíbrio (Art. 124 Lei 14.133)."
@@ -320,7 +333,7 @@ def simulate_rtc_bidding(
     # Comparativo rápido entre regimes para o mesmo cenário
     regime_comparison: List[Dict[str, Any]] = []
     for rk, rlabel in [
-        ("SIMPLES_NACIONAL", "Simples Nacional"),
+        ("SIMPLES_NACIONAL", "Simples Nacional (DAS por dentro)"),
         ("LUCRO_PRESUMIDO", "Lucro Presumido"),
         ("LUCRO_REAL", "Lucro Real"),
     ]:
@@ -329,15 +342,17 @@ def simulate_rtc_bidding(
             r_icms_iss = 9.5 if is_goods else 11.5
             r_cred_leg = 0.0
             r_cred_iva = 0.0
+            r_leg_eff = round(r_icms_iss, 2)
+            r_rtc_eff = round(r_leg_eff + is_rate, 2)
         else:
             r_pis = REGIME_CURRENT_RATES[rk]["pis_cofins"]
             r_icms_iss = UF_ICMS_MODAL[uf] if is_goods else 5.0
             r_cred_leg = cred_pct * (0.75 if (rk == "LUCRO_REAL" and is_goods) else 0.35 if rk == "LUCRO_REAL" else 0.50 if is_goods else 0.0)
             r_cred_iva = cred_pct
-        r_leg_eff = round((r_pis + r_icms_iss) * (1.0 - r_cred_leg), 2)
-        r_res_leg = round((r_pis * sched["legacy_pis_cofins_weight"] + r_icms_iss * sched["legacy_icms_iss_weight"]) * (1.0 - r_cred_leg), 2)
-        r_iva_eff = round(iva_nominal_rate * (1.0 - r_cred_iva), 2)
-        r_rtc_eff = round(r_leg_eff + is_rate, 2) if (year_clamped == 2026 and rk != "SIMPLES_NACIONAL") else round(r_res_leg + r_iva_eff + is_rate, 2)
+            r_leg_eff = round((r_pis + r_icms_iss) * (1.0 - r_cred_leg), 2)
+            r_res_leg = round((r_pis * sched["legacy_pis_cofins_weight"] + r_icms_iss * sched["legacy_icms_iss_weight"]) * (1.0 - r_cred_leg), 2)
+            r_iva_eff = round(iva_nominal_rate * (1.0 - r_cred_iva), 2)
+            r_rtc_eff = round(r_leg_eff + is_rate, 2) if year_clamped == 2026 else round(r_res_leg + r_iva_eff + is_rate, 2)
         r_denom = max(0.15, 1.0 - (r_rtc_eff + m_pct) / 100.0)
         regime_comparison.append(
             {
