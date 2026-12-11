@@ -19,7 +19,7 @@ from src.services.company_readiness_service import build_company_readiness_repor
 from src.utils.logger import logger
 
 SICAF_API_FORNECEDOR_URL = (
-    "https://dadosabertos.compras.gov.br/modulo-fornecedor/1_consultarFornecedor"
+    "https://dadosabertos.compras.gov.br/modulo-fornecedor/2_consultarComprovanteNivelCadastramento"
 )
 SICAF_PORTAL_URL = "https://www3.comprasnet.gov.br/sicaf-web/"
 GOVBR_SICAF_INFO_URL = (
@@ -150,7 +150,7 @@ async def query_sicaf_official(cnpj: str) -> Dict[str, Any]:
         async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
             resp = await client.get(
                 SICAF_API_FORNECEDOR_URL,
-                params={"cnpj": digits, "pagina": 1, "tamanhoPagina": 10},
+                params={"niFornecedor": digits, "pagina": 1, "tamanhoPagina": 20},
                 headers={
                     "Accept": "application/json",
                     "User-Agent": "ProspectOn-SICAF-Diagnostic/1.0",
@@ -162,13 +162,14 @@ async def query_sicaf_official(cnpj: str) -> Dict[str, Any]:
                 "registered": None,
                 "cnpj": digits,
                 "checked_at": checked_at,
-                "source": "API Dados Abertos · Compras.gov.br (Módulo Fornecedor)",
+                "source": "API Dados Abertos · Compras.gov.br (SICAF Níveis)",
                 "source_url": SICAF_PORTAL_URL,
                 "message": (
                     f"O servidor oficial do Compras.gov.br retornou HTTP {resp.status_code} nesta consulta. "
                     "Você pode tentar novamente em instantes ou verificar diretamente no SICAF Digital (Gov.br)."
                 ),
                 "record": None,
+                "comprovantes": [],
             }
 
         data = resp.json() if resp.content else {}
@@ -179,44 +180,61 @@ async def query_sicaf_official(cnpj: str) -> Dict[str, Any]:
                 "registered": False,
                 "cnpj": digits,
                 "checked_at": checked_at,
-                "source": "API Dados Abertos · Compras.gov.br (Módulo Fornecedor)",
+                "source": "API Dados Abertos · Compras.gov.br (SICAF Níveis)",
                 "source_url": SICAF_PORTAL_URL,
                 "message": (
-                    "CNPJ não localizado na base pública de fornecedores do SICAF (Compras.gov.br). "
-                    "Para participar de pregões e dispensas federais, é necessário realizar o Credenciamento "
-                    "no SICAF Digital via Gov.br com e-CPF."
+                    "CNPJ não localizado na base pública de comprovantes do SICAF (Compras.gov.br). "
+                    "Para participar de pregões e dispensas federais, realize o Credenciamento no SICAF Digital via Gov.br com e-CPF."
                 ),
                 "record": None,
+                "comprovantes": [],
             }
 
-        rec = resultados[0] or {}
-        ativo_flag = rec.get("ativo")
-        hab_flag = rec.get("habilitadoLicitar")
-        status_code = "ATIVO_NO_SICAF" if (ativo_flag is not False) else "INATIVO_NO_SICAF"
+        rec0 = resultados[0] or {}
+        comprovantes = []
+        vencidas_count = 0
+        validas_count = 0
+        for row in resultados[:12]:
+            sit = str(row.get("situacao") or "").strip()
+            if "vencid" in sit.lower():
+                vencidas_count += 1
+            elif "válid" in sit.lower() or "valid" in sit.lower():
+                validas_count += 1
+            comprovantes.append(
+                {
+                    "tipo": row.get("tipoCertidaoNome") or "Certidão SICAF",
+                    "abrangencia": row.get("abrangencia") or "Federal",
+                    "validade": row.get("dataValidade") or "Não informada",
+                    "situacao": sit or "Registrada",
+                    "orgao_emissor": row.get("orgaoEmissor") or "",
+                    "uf": row.get("uf") or "",
+                }
+            )
+
+        status_code = "ATIVO_COM_PENDENCIAS" if vencidas_count > 0 else "ATIVO_NO_SICAF"
+        msg = (
+            f"CNPJ localizado no SICAF Oficial ({len(resultados)} registro(s) públicos: {validas_count} válida(s), {vencidas_count} vencida(s))."
+            if vencidas_count > 0
+            else f"CNPJ ativo no SICAF Oficial ({len(resultados)} comprovante(s) válido(s) no Compras.gov.br)."
+        )
 
         return {
             "status": status_code,
             "registered": True,
             "cnpj": digits,
             "checked_at": checked_at,
-            "source": "API Dados Abertos · Compras.gov.br (Módulo Fornecedor)",
+            "source": "API Dados Abertos · Compras.gov.br (SICAF Níveis)",
             "source_url": SICAF_PORTAL_URL,
-            "message": (
-                "CNPJ localizado na base oficial de fornecedores do SICAF (Compras.gov.br)."
-                if status_code == "ATIVO_NO_SICAF"
-                else "CNPJ consta no SICAF, porém com indicação de inatividade — recomenda-se atualização via Gov.br."
-            ),
+            "message": msg,
             "record": {
-                "nome": rec.get("nome") or rec.get("razaoSocial") or "",
-                "cnpj": rec.get("cnpj") or digits,
-                "uf": rec.get("ufSigla") or rec.get("uf") or "",
-                "municipio": rec.get("nomeMunicipio") or "",
-                "porte": rec.get("porteEmpresaNome") or rec.get("porte") or "",
-                "natureza_juridica": rec.get("naturezaJuridicaNome") or "",
-                "ativo": ativo_flag,
-                "habilitado_licitar": hab_flag,
-                "cnae_principal": rec.get("cnaePrincipal") or rec.get("codigoCnae") or "",
+                "nome": rec0.get("nomeRazaoSocialFornecedor") or "",
+                "cnpj": rec0.get("niFornecedor") or digits,
+                "uf": rec0.get("uf") or "",
+                "total_comprovantes": len(resultados),
+                "validas": validas_count,
+                "vencidas": vencidas_count,
             },
+            "comprovantes": comprovantes,
         }
     except Exception as exc:
         logger.warning(f"SICAF official API query error for {digits}: {exc}")
@@ -281,22 +299,24 @@ async def build_sicaf_6_levels_diagnostic(
     sicaf_official = await query_sicaf_official(cnpj)
     laura_rep = await build_company_readiness_report(db, int(user_id), company, docs)
 
-    checklist_by_key: Dict[str, Dict[str, Any]] = {}
+    checklist_by_code: Dict[str, Dict[str, Any]] = {}
     for row in laura_rep.get("checklist") or []:
-        checklist_by_key[str(row.get("key") or "")] = row
+        code_key = str(row.get("code") or row.get("key") or "").strip().upper()
+        if code_key:
+            checklist_by_code[code_key] = row
 
-    def _pick(key: str, fallback_label: str) -> Dict[str, Any]:
-        found = checklist_by_key.get(key)
+    def _pick(code: str, fallback_label: str) -> Dict[str, Any]:
+        found = checklist_by_code.get(code.upper())
         if found:
             return {
-                "key": key,
+                "key": code.lower(),
                 "label": found.get("label") or fallback_label,
                 "status": found.get("status") or "PENDENTE",
-                "validity": found.get("validity_label") or found.get("validity") or "Sem validade no documento",
-                "doc_title": found.get("doc_title") or "",
+                "validity": found.get("validity_display") or found.get("validity") or "Sem validade no documento",
+                "doc_title": found.get("matched_doc_title") or found.get("doc_title") or "",
             }
         return {
-            "key": key,
+            "key": code.lower(),
             "label": fallback_label,
             "status": "PENDENTE",
             "validity": "Não anexado no Cofre da Laura",
@@ -319,7 +339,7 @@ async def build_sicaf_6_levels_diagnostic(
             "label": "Acesso Gov.br (Selo Ouro / e-CPF A1 ou Nuvem)",
             "status": "OK" if sicaf_reg else "PENDENTE",
             "validity": (
-                "Fornecedor localizado no SICAF"
+                "Fornecedor localizado no SICAF Oficial"
                 if sicaf_reg
                 else "Necessário e-CPF A1/Nuvem do responsável legal para credenciar no Gov.br"
             ),
@@ -328,22 +348,22 @@ async def build_sicaf_6_levels_diagnostic(
     ]
 
     nivel_2_items = [
-        _pick("contrato_social", "Contrato Social / Ato Constitutivo"),
+        _pick("CONTRATO_SOCIAL", "Contrato Social / Ato Constitutivo"),
     ]
     nivel_3_items = [
-        _pick("cnd_federal", "CND Federal / PGFN (Receita Federal)"),
-        _pick("fgts", "CRF / FGTS (Regularidade do Empregador)"),
-        _pick("cndt", "CNDT (Certidão Negativa Trabalhista)"),
+        _pick("CND_FEDERAL", "CND Federal / PGFN (Receita Federal)"),
+        _pick("FGTS", "CRF / FGTS (Regularidade do Empregador)"),
+        _pick("CNDT", "CNDT (Certidão Negativa Trabalhista)"),
     ]
     nivel_4_items = [
-        _pick("cnd_estadual", "Regularidade / Inscrição Estadual (CADESP)"),
-        _pick("cnd_municipal", "Regularidade / Inscrição Municipal (CCM)"),
+        _pick("CND_ESTADUAL", "Regularidade / Inscrição Estadual (CADESP)"),
+        _pick("CND_MUNICIPAL", "Regularidade / Inscrição Municipal (CCM)"),
     ]
     nivel_5_items = [
-        _pick("atestado_tecnico", "Atestado de Capacidade Técnica / CAT / CREA"),
+        _pick("ATESTADO_TECNICO", "Atestado de Capacidade Técnica / CAT / CREA"),
     ]
     nivel_6_items = [
-        _pick("balanco", "Balanço Patrimonial / Qualificação Econômico-Financeira"),
+        _pick("BALANCO", "Balanço Patrimonial / Qualificação Econômico-Financeira"),
     ]
 
     levels = [
