@@ -302,8 +302,12 @@ export const api = {
     }),
   biddingMyHistory: () =>
     fetch(`${BACKEND}/api/bidding/my-history`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
-  biddingDigestRun: () =>
-    fetch(`${BACKEND}/api/bidding/digest/run`, { method: 'POST', headers: { ...getUserIdHeader() } }),
+  biddingDigestRun: (body?: { niche?: string; uf?: string; days?: number }) =>
+    fetch(`${BACKEND}/api/bidding/digest/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body || {}),
+    }),
   lookupCompanyCnpj: (cnpj: string) =>
     fetch(`${BACKEND}/api/user/companies/lookup-cnpj/${encodeURIComponent(cnpj)}`, {
       cache: 'no-store',

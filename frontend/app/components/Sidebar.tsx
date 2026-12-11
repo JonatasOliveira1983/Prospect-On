@@ -117,21 +117,21 @@ function SidebarNavContent() {
       label: "Boletim diário",
       href: "/boletins",
       active: pathname === "/boletins",
-      locked: true,
+      locked: false,
     },
     {
       icon: TrendingUp,
       label: "Mercado e Catmat",
       href: "/mercado",
       active: pathname === "/mercado",
-      locked: true,
+      locked: false,
     },
     {
       icon: Radio,
       label: "Sala de disputa",
       href: "/sala-disputa",
       active: pathname === "/sala-disputa",
-      locked: true,
+      locked: false,
     },
   ];
 

@@ -2764,38 +2764,78 @@ async def get_my_bidding_history(x_user_id: str = Header(None)):
     return db.get_user_bidding_metrics(uid)
 
 
+class DigestRunSchema(BaseModel):
+    niche: Optional[str] = ""
+    uf: Optional[str] = ""
+    days: Optional[int] = 7
+
+
 @app.post("/api/bidding/digest/run")
-async def run_daily_bidding_digest(x_user_id: str = Header(None)):
+async def run_daily_bidding_digest(
+    body: Optional[DigestRunSchema] = None,
+    x_user_id: str = Header(None),
+):
     uid = _require_user_id(x_user_id)
-    profile = db.get_user_profile_settings(uid)
-    niche = (profile.get("niche") or "").strip()
-    uf = (profile.get("target_ufs") or "BRASIL").split(",")[0].strip().upper() or "BRASIL"
+    profile, companies, active_comp, docs = _get_active_company_context(uid)
+    default_niche = (
+        (active_comp or {}).get("niche")
+        or (active_comp or {}).get("cnae_principal")
+        or profile.get("niche")
+        or ""
+    ).strip()
+    default_uf = (
+        (active_comp or {}).get("uf")
+        or (profile.get("target_ufs") or "BRASIL").split(",")[0]
+        or "BRASIL"
+    ).strip().upper()
+
+    niche = ((body.niche if body else "") or default_niche).strip()
+    uf = ((body.uf if body else "") or default_uf or "BRASIL").strip().upper()
+    days_back = max(1, min(30, int((body.days if body and body.days else 7))))
+
     from datetime import datetime, timedelta
     dt_to = datetime.now().strftime("%Y-%m-%d")
-    dt_from = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d")
+    dt_from = (datetime.now() - timedelta(days=days_back)).strftime("%Y-%m-%d")
 
     search_res = await search_pncp_cloud(
-        keyword=niche,
+        keyword=niche or "servicos",
         niche=niche,
         uf=uf,
         date_from=dt_from,
         date_to=dt_to,
         page=1,
-        page_size=10,
+        page_size=12,
+        limit=12,
+        open_only=True,
     )
-    docs = db.get_user_documents(uid)
-    expiring_docs = [d for d in docs if d.get("validity_status") in ("VENCE_EM_BREVE", "VENCIDO")]
+    expiring_docs = [d for d in (docs or []) if d.get("validity_status") in ("VENCE_EM_BREVE", "EXPIRING_SOON", "VENCIDO", "EXPIRED")]
 
     prefs = profile.get("preferences") or {}
     prefs["digest_last_run"] = datetime.now().isoformat()
     db.upsert_user_profile_settings(uid, {"preferences": prefs})
 
+    opps = search_res.get("items", [])[:12]
+    brand = (active_comp or {}).get("nome_fantasia") or (active_comp or {}).get("razao_social") or "Sua Empresa"
+    wa_lines = [
+        f"*Boletim Argos · Radar Diário ({brand})*",
+        f"Filtro: {niche or 'Geral'} | UF: {uf} | Últimos {days_back} dias",
+        f"Encontradas: {len(opps)} oportunidade(s) abertas",
+        "",
+    ]
+    for i, o in enumerate(opps[:5], 1):
+        val = float(o.get("estimated_value") or o.get("valor_estimado") or 0)
+        val_txt = f"R$ {val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if val > 0 else "Valor no edital"
+        wa_lines.append(f"{i}. [{o.get('source_portal') or 'PNCP'}] {o.get('orgao') or 'Órgão'} ({o.get('uf') or uf}) — {str(o.get('objeto') or '')[:90]} ({val_txt})")
+
     return {
         "generated_at": datetime.now().strftime("%d/%m/%Y às %H:%M"),
-        "filters": {"niche": niche or "Geral", "uf": uf, "period": f"{dt_from} a {dt_to}"},
-        "new_opportunities_count": len(search_res.get("items", [])),
-        "opportunities": search_res.get("items", [])[:8],
+        "active_company": brand,
+        "filters": {"niche": niche or "Geral", "uf": uf, "days": days_back, "period": f"{dt_from} a {dt_to}"},
+        "sources_receipt": search_res.get("sources_receipt") or {},
+        "new_opportunities_count": len(opps),
+        "opportunities": opps,
         "expiring_documents": expiring_docs,
+        "whatsapp_text": "\n".join(wa_lines),
     }
 
 
