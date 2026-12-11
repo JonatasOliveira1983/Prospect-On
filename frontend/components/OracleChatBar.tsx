@@ -546,8 +546,8 @@ export default function OracleChatBar({
       aria-label="Oráculo"
       className="w-full flex-1 flex flex-col min-h-[calc(100vh-5rem)] lg:min-h-[calc(100vh-3rem)]"
     >
-      {/* Cabeçalho fixo (sticky) sempre visível no topo da conversa */}
-      <div className="sticky top-14 lg:top-0 z-30 bg-canvas/95 backdrop-blur-md pt-1 pb-3 mb-2 border-b border-hairline flex items-center justify-between gap-4 shrink-0">
+      {/* Cabeçalho fixo (sticky) sempre visível logo abaixo da barra global h-14 */}
+      <div className="sticky top-14 z-30 bg-canvas/95 backdrop-blur-md py-2.5 mb-2 border-b border-hairline flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
