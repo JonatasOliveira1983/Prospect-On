@@ -726,10 +726,8 @@ export default function DocumentVaultPanel() {
             <button
               type="button"
               onClick={async () => {
-                if (!readinessData) {
-                  await loadReadiness(editingCompanyId);
-                }
                 setShowReadinessModal(true);
+                await loadReadiness(editingCompanyId);
               }}
               className="h-9 px-3.5 rounded-lg bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm"
             >
@@ -1231,6 +1229,8 @@ export default function DocumentVaultPanel() {
           logoData={logoData}
           displayBrand={displayBrand}
           onClose={() => setShowReadinessModal(false)}
+          onRefresh={() => loadReadiness(editingCompanyId)}
+          refreshing={loadingReadiness}
         />
       )}
 

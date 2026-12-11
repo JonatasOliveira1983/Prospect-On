@@ -10,6 +10,7 @@ import {
   FileCheck2,
   MessageCircle,
   Printer,
+  RefreshCw,
   ShieldCheck,
   TrendingUp,
   X,
@@ -20,6 +21,8 @@ interface CompanyReadinessA4ModalProps {
   logoData?: string;
   displayBrand: string;
   onClose: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 function statusPill(status: string) {
@@ -41,6 +44,8 @@ export default function CompanyReadinessA4Modal({
   logoData,
   displayBrand,
   onClose,
+  onRefresh,
+  refreshing = false,
 }: CompanyReadinessA4ModalProps) {
   const printableRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -116,6 +121,18 @@ export default function CompanyReadinessA4Modal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={refreshing}
+                className="h-9 px-3 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                title="Recalcular e atualizar o Raio-X com os dados mais recentes"
+              >
+                <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
+                <span>{refreshing ? "Atualizando..." : "Refazer Raio-X"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handlePrintFormattedA4}
