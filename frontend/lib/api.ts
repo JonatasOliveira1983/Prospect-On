@@ -681,6 +681,22 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
+  getAssessoriaPackages: () =>
+    fetch(`${BACKEND}/api/assessoria/packages`, { cache: 'no-store' }),
+  createAssessoriaCheckout: (payload: {
+    package_id: string;
+    billing_type: 'PIX' | 'CREDIT_CARD' | 'BOLETO' | 'UNDEFINED';
+    name: string;
+    email: string;
+    cpf_cnpj: string;
+    phone?: string;
+    company_name?: string;
+  }) =>
+    fetch(`${BACKEND}/api/assessoria/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const WS_URL = BACKEND

@@ -99,6 +99,13 @@ function SidebarNavContent() {
       locked: false,
     },
     {
+      icon: Sparkles,
+      label: "Assessoria & Mentoria",
+      href: "/assessoria",
+      active: pathname === "/assessoria",
+      locked: false,
+    },
+    {
       icon: Compass,
       label: "Captação Nacional",
       href: "/captacao-oportunidades?tab=search",

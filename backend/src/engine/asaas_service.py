@@ -213,3 +213,170 @@ def get_asaas_payment_status(payment_id: str) -> Dict[str, Any]:
             "invoice_url": p.get("invoiceUrl"),
             "value": p.get("value"),
         }
+
+
+ASSESSORIA_PACKAGES: Dict[str, Dict[str, Any]] = {
+    "sicaf_start": {
+        "id": "sicaf_start",
+        "tier": "START",
+        "name": "Habilitação SICAF Completa (6 Níveis)",
+        "price": 497.0,
+        "price_label": "R$ 497",
+        "payment_note": "Pagamento único · Pix, Cartão ou Boleto",
+        "tagline": "Para empresas que querem sair do zero e ficar 100% habilitadas para disputar no Compras.gov.br.",
+        "deliverables": [
+            "Diagnóstico oficial do CNPJ no SICAF + Auditoria dos 6 Níveis no Cofre da Laura",
+            "Conferência de todas as certidões (Federal, FGTS, Trabalhista, Estadual, Municipal, Contrato Social e Balanço)",
+            "Orientação passo a passo para emissão do e-CPF/e-CNPJ e acesso Gov.br Selo Ouro",
+            "Acompanhamento guiado do protocolo dos 6 Níveis até a aprovação no SICAF Digital",
+            "Entrega do Raio-X Executivo A4 de Habilitação + Cofre configurado com alertas de validade",
+        ],
+    },
+    "mentoria_pro": {
+        "id": "mentoria_pro",
+        "tier": "PRO",
+        "name": "Mentoria Estratégica & Precificação 2027",
+        "price": 997.0,
+        "price_label": "R$ 997",
+        "payment_note": "Pagamento único · Pix, Cartão ou Boleto",
+        "tagline": "Para empresas que querem analisar editais reais, precificar sem prejuízo na Reforma 2027 e disputar com método.",
+        "highlight": True,
+        "deliverables": [
+            "Tudo do pacote START (Habilitação SICAF 6 Níveis) incluído",
+            "2 sessões individuais ao vivo (online) de mentoria prática",
+            "Análise completa de 1 edital real do seu nicho com Dossiê Executivo A4 (Dr. Li)",
+            "Simulação tributária personalizada na Calculadora 2027 (LC 214/2025) com Piso Seguro de Lance (Stop-Loss)",
+            "Configuração do Boletim Argos, Mercado Atlas (CATMAT/Preços) e estratégia na Sala Sentinela",
+            "Suporte prioritário por 15 dias direto no WhatsApp",
+        ],
+    },
+    "assessoria_vip": {
+        "id": "assessoria_vip",
+        "tier": "VIP",
+        "name": "Operação Licitatória Completa (High-Ticket)",
+        "price": 19997.0,
+        "price_label": "R$ 19.997",
+        "payment_note": "Pix, Cartão ou Boleto · Atendimento VIP Direto",
+        "tagline": "Para empresas que querem estruturar um setor completo de vendas ao Governo, do edital ao contrato assinado.",
+        "deliverables": [
+            "Implantação 360º completa da operação licitatória (até 3 CNPJs/filiais) com SICAF 6 Níveis e Cofre auditados",
+            "Acompanhamento executivo por 90 dias com reuniões semanais de estratégia e gestão do Kanban",
+            "Curadoria semanal de oportunidades reais nos portais oficiais filtradas por CNAE, UF e margem alvo",
+            "Elaboração assistida de até 10 Dossiês Executivos A4 completos (Ciclo 360º + Reforma 2027 + Stop-Loss)",
+            "Apoio estratégico em esclarecimentos, impugnações e recursos (Lei nº 14.133/2021) com o Dr. Li",
+            "Plano Enterprise do Prospect-On incluído por 6 meses + linha direta VIP no WhatsApp",
+        ],
+    },
+}
+
+
+def get_assessoria_packages() -> list[Dict[str, Any]]:
+    return list(ASSESSORIA_PACKAGES.values())
+
+
+def create_asaas_service_checkout(
+    package_id: str,
+    billing_type: str,
+    name: str,
+    email: str,
+    cpf_cnpj: str,
+    phone: str = "",
+    company_name: str = "",
+) -> Dict[str, Any]:
+    """Cria cobrança avulsa (POST /v3/payments) no Asaas para pacotes de Assessoria & Mentoria."""
+    pkg_key = (package_id or "").strip().lower()
+    if pkg_key not in ASSESSORIA_PACKAGES:
+        raise ValueError(f"Pacote de assessoria inválido: {package_id}")
+
+    pkg = ASSESSORIA_PACKAGES[pkg_key]
+    value = float(pkg["price"])
+
+    btype = (billing_type or "UNDEFINED").strip().upper()
+    if btype not in ("PIX", "CREDIT_CARD", "BOLETO", "UNDEFINED"):
+        btype = "UNDEFINED"
+
+    clean_doc = _clean_digits(cpf_cnpj)
+    if len(clean_doc) not in (11, 14):
+        raise ValueError("Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.")
+
+    clean_phone = _clean_digits(phone)
+    clean_email = (email or "").strip().lower()
+    clean_name = (name or "").strip() or clean_email.split("@")[0]
+
+    base = _asaas_base_url()
+    headers = _asaas_headers()
+
+    with httpx.Client(timeout=25.0) as client:
+        customer_id: Optional[str] = None
+        r_find = client.get(f"{base}/customers", params={"cpfCnpj": clean_doc}, headers=headers)
+        if r_find.status_code == 200:
+            items = r_find.json().get("data") or []
+            if items:
+                customer_id = items[0].get("id")
+
+        if not customer_id:
+            cust_payload: Dict[str, Any] = {
+                "name": clean_name,
+                "email": clean_email,
+                "cpfCnpj": clean_doc,
+                "notificationDisabled": False,
+            }
+            if len(clean_phone) >= 10:
+                cust_payload["mobilePhone"] = clean_phone
+            r_create = client.post(f"{base}/customers", json=cust_payload, headers=headers)
+            if r_create.status_code not in (200, 201):
+                err_body = r_create.json() if r_create.headers.get("content-type", "").startswith("application/json") else {"raw": r_create.text}
+                err_msg = (err_body.get("errors") or [{}])[0].get("description") if isinstance(err_body, dict) and err_body.get("errors") else str(err_body)
+                raise RuntimeError(f"Erro ao cadastrar cliente no Asaas: {err_msg}")
+            customer_id = r_create.json().get("id")
+
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        comp_suffix = f" · {company_name.strip()}" if company_name and company_name.strip() else ""
+        ext_ref = f"prospecton_service:{pkg_key}:{clean_email}"
+
+        pay_payload: Dict[str, Any] = {
+            "customer": customer_id,
+            "billingType": btype,
+            "value": value,
+            "dueDate": today_str,
+            "description": f"Prospect-On Assessoria — {pkg['tier']} {pkg['name']}{comp_suffix}"[:250],
+            "externalReference": ext_ref,
+        }
+        r_pay = client.post(f"{base}/payments", json=pay_payload, headers=headers)
+        if r_pay.status_code not in (200, 201):
+            err_body = r_pay.json() if r_pay.headers.get("content-type", "").startswith("application/json") else {"raw": r_pay.text}
+            err_msg = (err_body.get("errors") or [{}])[0].get("description") if isinstance(err_body, dict) and err_body.get("errors") else str(err_body)
+            raise RuntimeError(f"Erro ao gerar cobrança no Asaas: {err_msg}")
+
+        p0 = r_pay.json()
+        payment_id = p0.get("id")
+        invoice_url = p0.get("invoiceUrl")
+        bank_slip_url = p0.get("bankSlipUrl")
+        payment_status = p0.get("status") or "PENDING"
+        pix_qr_code = None
+        pix_copy_paste = None
+
+        if payment_id and btype in ("PIX", "UNDEFINED"):
+            r_pix = client.get(f"{base}/payments/{payment_id}/pixQrCode", headers=headers)
+            if r_pix.status_code == 200:
+                pix_data = r_pix.json()
+                pix_qr_code = pix_data.get("encodedImage")
+                pix_copy_paste = pix_data.get("payload")
+
+        logger.info(
+            f"Asaas Service Checkout: pay={payment_id} pkg={pkg_key} value={value} email={clean_email}"
+        )
+
+        return {
+            "success": True,
+            "customer_id": customer_id,
+            "payment_id": payment_id,
+            "invoice_url": invoice_url,
+            "bank_slip_url": bank_slip_url,
+            "pix_qr_code": pix_qr_code,
+            "pix_copy_paste": pix_copy_paste,
+            "status": payment_status,
+            "package": pkg,
+            "value": value,
+            "billing_type": btype,
+        }

@@ -357,21 +357,21 @@ export default function SicafCertificadoPage() {
       {/* 2. SELOS VETORIAIS DE CREDIBILIDADE (SICAF + CERTISIGN + LAURA) */}
       <SicafOfficialSeals />
 
-      {/* 3. VITRINE DE CONVERSÃO: O QUE VOCÊ DESTRAVA + EMISSÃO IMEDIATA (SEMPRE VISÍVEL) */}
+      {/* 3. VITRINE LIMPA DE CERTIFICADO DIGITAL (CERTISIGNCLUB) */}
       <section className="space-y-5">
         <div className="space-y-1.5">
           <p className="text-xs font-bold uppercase tracking-wider text-brand-ink">
-            Passo 1 · Emissão Oficial CertisignClub &amp; Assessoria
+            Passo 1 · Emissão Oficial de Certificado Digital (CertisignClub)
           </p>
           <h2 className="text-2xl sm:text-[28px] font-bold text-ink tracking-tight">
-            Escolha o que sua empresa precisa para entrar no SICAF hoje
+            Emita seu Certificado Digital ICP-Brasil por videoconferência
           </h2>
           <p className="text-[15px] sm:text-base text-ink-secondary max-w-3xl leading-relaxed">
-            Ao concluir a emissão pela loja oficial da Certisign abaixo, você faz a validação por <strong>videoconferência no celular ou computador</strong> e recebe seu certificado com validade jurídica ICP-Brasil — pronto para entrar no Gov.br e habilitar seu CNPJ.
+            Ao concluir a emissão pela loja oficial da Certisign abaixo, você faz a validação por <strong>videoconferência no celular ou computador</strong> e recebe seu certificado com validade jurídica nacional — pronto para entrar no Gov.br e habilitar seu CNPJ no SICAF.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Card 1: e-CPF (Obrigatório para Gov.br & SICAF) */}
           <div className="rounded-2xl border-2 border-[#E04400]/45 bg-elevated p-6 flex flex-col justify-between space-y-5 shadow-lg">
             <div className="space-y-4">
@@ -467,69 +467,26 @@ export default function SicafCertificadoPage() {
               <ExternalLink size={16} />
             </a>
           </div>
+        </div>
 
-          {/* Card 3: Assessoria SICAF Completa */}
-          <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-elevated to-amber-500/[0.06] p-6 flex flex-col justify-between space-y-5">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="w-11 h-11 rounded-xl bg-brand/15 text-brand-ink flex items-center justify-center">
-                  <Sparkles size={22} />
-                </span>
-                <span className="px-3 py-1 rounded-full bg-brand/15 text-brand-ink text-sm font-bold">
-                  {partner.assessoria_price || "R$ 497,00"}
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <h3 className="text-xl font-bold text-ink">
-                  {partner.assessoria_label || "Assessoria SICAF Completa (6 Níveis)"}
-                </h3>
-                <p className="text-[15px] text-ink-secondary leading-relaxed">
-                  Quer economizar tempo e evitar indeferimento por documento errado? Fazemos o protocolo completo com você.
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 text-[15px] text-ink-secondary pt-2 border-t border-hairline">
-                <li className="flex items-start gap-2.5">
-                  <Check size={18} className="text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Conferência de todos os 6 níveis com a Laura</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Check size={18} className="text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Acompanhamento do cadastro até aprovação no SICAF</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Check size={18} className="text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Cofre configurado com alertas automáticos de validade</span>
-                </li>
-              </ul>
-            </div>
-
-            {partner.assessoria_url ? (
-              <a
-                href={partner.assessoria_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-12 px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <span>Quero Assessoria SICAF</span>
-                <ArrowUpRight size={16} />
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => isAdmin && setShowConfigModal(true)}
-                className="h-12 px-5 rounded-xl border border-brand/35 bg-brand/10 text-brand-ink text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Video size={16} />
-                <span>
-                  {isAdmin
-                    ? "Ativar link WhatsApp/Checkout (Admin)"
-                    : "Solicitar com nossa equipe"}
-                </span>
-              </button>
-            )}
+        {/* Faixa elegante levando para a página exclusiva de Assessoria & Mentoria */}
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-elevated via-elevated to-amber-500/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-base font-bold text-ink">
+              Prefere que nossa equipe faça todo o SICAF e acompanhe suas licitações?
+            </p>
+            <p className="text-[15px] text-ink-secondary">
+              Conheça nossos pacotes de <strong>Assessoria &amp; Mentoria Prospect-On</strong> (Start SICAF, Mentoria Reforma 2027 e Operação VIP).
+            </p>
           </div>
+          <Link
+            href="/assessoria"
+            className="h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+          >
+            <Sparkles size={16} />
+            <span>Ver Assessoria &amp; Mentoria</span>
+            <ArrowUpRight size={16} />
+          </Link>
         </div>
       </section>
 

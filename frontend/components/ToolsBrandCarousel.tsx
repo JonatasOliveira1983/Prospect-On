@@ -130,6 +130,19 @@ const BRAND_SLIDES: BrandToolSlide[] = [
     panelHref: "/sicaf",
     panelCta: "Abrir Central SICAF & Certificado",
   },
+  {
+    id: "assessoria-mentoria",
+    name: "Assessoria & Mentoria · Prospect-On",
+    suite: "Serviços Especializados & VIP",
+    tagline: "Acompanhamento humano do SICAF ao contrato assinado com o Governo",
+    description:
+      "Pacotes Start SICAF (6 Níveis), Mentoria Estratégica & Precificação Reforma 2027 e Operação VIP High-Ticket com checkout Asaas e atendimento direto no WhatsApp.",
+    proof: "Start R$ 497 · Pro R$ 997 · VIP R$ 19.997",
+    logo: "/tools/logo-assessoria-mentoria.webp",
+    bannerBg: "/banners/tools/banner-assessoria-mentoria.webp",
+    panelHref: "/assessoria",
+    panelCta: "Conhecer Assessoria & Mentoria",
+  },
 ];
 
 interface ToolsBrandCarouselProps {

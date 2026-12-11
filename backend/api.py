@@ -4558,13 +4558,13 @@ class SicafPartnerConfigSchema(BaseModel):
 
 @app.get("/api/sicaf/diagnostic")
 async def get_sicaf_diagnostic_endpoint(
-    company_id: Optional[int] = None,
+    company_id: Optional[str] = None,
     x_user_id: str = Header(None),
 ):
     """
     Central SICAF & Certificado · Laura:
     Consulta real do CNPJ na API Dados Abertos Compras.gov.br + Raio-X dos 6 Níveis do SICAF
-    cruzado com o Cofre da Laura + links dinâmicos do parceiro CertisignClub e Assessoria SICAF.
+    cruzado com o Cofre da Laura + links dinâmicos do parceiro CertisignClub.
     """
     from src.services.sicaf_service import build_sicaf_6_levels_diagnostic
 
@@ -4574,11 +4574,12 @@ async def get_sicaf_diagnostic_endpoint(
     if uid > 0:
         companies = db.get_user_companies(uid) or []
         if company_id:
-            company = next((c for c in companies if int(c.get("id") or 0) == int(company_id)), None)
+            company = next((c for c in companies if str(c.get("id") or "") == str(company_id)), None)
         if not company:
             company = next((c for c in companies if c.get("is_active")), None) or (companies[0] if companies else None)
         if company:
-            docs = db.get_user_documents(uid, company_id=int(company.get("id") or 0)) or []
+            comp_id_str = str(company.get("id") or "")
+            docs = db.get_user_documents(uid, company_id=comp_id_str) or []
             if not docs:
                 docs = db.get_user_documents(uid) or []
 
@@ -4607,6 +4608,71 @@ async def update_sicaf_partner_config_endpoint(
 
     updated = save_sicaf_partner_config(db, body.dict(exclude_none=True))
     return {"ok": True, "config": updated}
+
+
+class AssessoriaCheckoutSchema(BaseModel):
+    package_id: str
+    billing_type: str = "UNDEFINED"
+    name: str
+    email: str
+    cpf_cnpj: str
+    phone: str = ""
+    company_name: str = ""
+
+
+@app.get("/api/assessoria/packages")
+async def get_assessoria_packages_endpoint():
+    from src.engine.asaas_service import get_assessoria_packages
+    return {
+        "items": get_assessoria_packages(),
+        "whatsapp_number": "5511939461138",
+        "whatsapp_display": "(11) 93946-1138",
+    }
+
+
+@app.post("/api/assessoria/checkout")
+async def create_assessoria_checkout_endpoint(
+    body: AssessoriaCheckoutSchema,
+    x_user_id: str = Header(None),
+):
+    from src.engine.asaas_service import create_asaas_service_checkout
+
+    try:
+        result = create_asaas_service_checkout(
+            package_id=body.package_id,
+            billing_type=body.billing_type,
+            name=body.name,
+            email=body.email,
+            cpf_cnpj=body.cpf_cnpj,
+            phone=body.phone,
+            company_name=body.company_name,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as exc:
+        logger.error(f"Asaas Assessoria Checkout Error: {exc}")
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    try:
+        uid = int(str(x_user_id).strip()) if x_user_id and str(x_user_id).strip().isdigit() else 0
+        if uid > 0:
+            db.add_trial_memory(
+                user_id=uid,
+                user_email=body.email,
+                memory_type="assessoria_checkout",
+                title=f"Checkout Assessoria · {result['package']['tier']} ({result['package']['price_label']})",
+                summary=f"Pacote {result['package']['name']} · {body.billing_type} · Pay {result.get('payment_id')}",
+                metadata={
+                    "package_id": body.package_id,
+                    "payment_id": result.get("payment_id"),
+                    "value": result.get("value"),
+                    "company_name": body.company_name,
+                },
+            )
+    except Exception as me:
+        logger.warning(f"Assessoria memory log warning: {me}")
+
+    return result
 
 
 if __name__ == "__main__":
