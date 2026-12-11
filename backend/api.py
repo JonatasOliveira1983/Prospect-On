@@ -3169,6 +3169,29 @@ class RtcSimulateSchema(BaseModel):
     imposto_seletivo_pct: float = 0.0
     custo_direto: float = 0.0
     margem_desejada_pct: float = 15.0
+    count_quota: bool = False
+    origem_label: str = "Cálculo Avulso"
+
+
+class DrLiCheckupReportSchema(BaseModel):
+    report_mode: str = "CHECKUP_PRE_PREGAO"  # CHECKUP_PRE_PREGAO | REEQUILIBRIO_ART124
+    origem_tipo: str = "AVULSO"  # AVULSO | KANBAN | EDITAL | DOSSIE
+    origem_label: str = "Simulação Avulsa"
+    orgao_contratante: str = ""
+    numero_contrato: str = ""
+    objeto_contrato: str = ""
+    empresa_nome: str = ""
+    empresa_cnpj: str = ""
+    valor_operacao: float = 250000.0
+    custo_direto: float = 0.0
+    uf_destino: str = "SP"
+    ano: int = 2027
+    regime_atual: str = "LUCRO_PRESUMIDO"
+    tipo_operacao: str = "SERVICO"
+    classificacao_rtc: str = "PADRAO"
+    creditos_insumos_pct: float = 15.0
+    margem_desejada_pct: float = 15.0
+    observacoes: str = ""
 
 
 class ReequilibrioRequestSchema(BaseModel):
@@ -3344,10 +3367,91 @@ async def get_rtc_reference_endpoint():
     return get_rtc_reference_catalog()
 
 
+DRLI_TRIAL_SIM_LIMIT = 10
+DRLI_TRIAL_REPORT_LIMIT = 3
+_PAID_PLAN_TIERS = {"STARTER", "PRO", "ENTERPRISE", "ELITE", "BUSINESS", "ADMIN", "VITALICIO"}
+
+
+def _get_drli_quota_status(x_user_id: Optional[str]) -> Dict[str, Any]:
+    """Retorna cota de uso da Calculadora 2027 e Relatórios A4 do Dr. Li (10 simulações / 3 relatórios no trial de 15 dias)."""
+    uid = None
+    user = None
+    try:
+        if x_user_id and str(x_user_id).strip().isdigit():
+            uid = int(str(x_user_id).strip())
+            user = db.get_user_by_id(uid)
+    except Exception:
+        user = None
+
+    plan_tier = ((user or {}).get("plan_tier") or "TRIAL_15D").strip().upper()
+    email = ((user or {}).get("email") or "").strip().lower()
+    role = ((user or {}).get("role") or "").strip().lower()
+    is_unlimited = (
+        email == "jonatasprojetos2013@gmail.com"
+        or role == "admin"
+        or plan_tier in _PAID_PLAN_TIERS
+    )
+
+    sim_used = 0
+    report_used = 0
+    recent_reports = []
+    if uid:
+        try:
+            mems = db.get_trial_memories(uid, limit=200) or []
+            for m in mems:
+                mtype = m.get("memory_type") or ""
+                if mtype == "drli_calc_sim":
+                    sim_used += 1
+                elif mtype == "drli_a4_report":
+                    report_used += 1
+                    if len(recent_reports) < 20:
+                        recent_reports.append(
+                            {
+                                "id": m.get("id"),
+                                "title": m.get("title"),
+                                "summary": m.get("summary"),
+                                "created_at": m.get("created_at"),
+                                "metadata": m.get("metadata") or {},
+                            }
+                        )
+        except Exception as e:
+            logger.warning(f"DrLi quota lookup fallback: {e}")
+
+    return {
+        "plan_tier": plan_tier,
+        "is_unlimited": is_unlimited,
+        "sim_used": sim_used,
+        "sim_limit": None if is_unlimited else DRLI_TRIAL_SIM_LIMIT,
+        "sim_remaining": None if is_unlimited else max(0, DRLI_TRIAL_SIM_LIMIT - sim_used),
+        "report_used": report_used,
+        "report_limit": None if is_unlimited else DRLI_TRIAL_REPORT_LIMIT,
+        "report_remaining": None if is_unlimited else max(0, DRLI_TRIAL_REPORT_LIMIT - report_used),
+        "recent_reports": recent_reports,
+    }
+
+
+@app.get("/api/dr-li/quota")
+async def get_drli_quota_endpoint(x_user_id: str = Header(None)):
+    return _get_drli_quota_status(x_user_id)
+
+
 @app.post("/api/tax/rtc/simulate")
-async def simulate_rtc_endpoint(body: RtcSimulateSchema):
+async def simulate_rtc_endpoint(body: RtcSimulateSchema, x_user_id: str = Header(None)):
     from src.services.rtc_tax_service import simulate_rtc_bidding
-    return simulate_rtc_bidding(
+
+    quota = _get_drli_quota_status(x_user_id)
+    if body.count_quota and not quota["is_unlimited"]:
+        if (quota["sim_remaining"] or 0) <= 0:
+            raise HTTPException(
+                status_code=402,
+                detail={
+                    "code": "QUOTA_EXCEEDED_SIM",
+                    "message": "Você atingiu o limite de 10 simulações gratuitas da Calculadora 2027 no teste de 15 dias. Assine um plano para simulações ilimitadas.",
+                    "quota": quota,
+                },
+            )
+
+    result = simulate_rtc_bidding(
         valor_operacao=body.valor_operacao,
         uf_destino=body.uf_destino,
         ano=body.ano,
@@ -3359,6 +3463,235 @@ async def simulate_rtc_endpoint(body: RtcSimulateSchema):
         custo_direto=body.custo_direto,
         margem_desejada_pct=body.margem_desejada_pct,
     )
+
+    if body.count_quota and x_user_id and str(x_user_id).strip().isdigit():
+        try:
+            db.add_trial_memory(
+                user_id=int(str(x_user_id).strip()),
+                user_email="",
+                memory_type="drli_calc_sim",
+                title=f"Calculadora 2027 · {body.origem_label or 'Simulação'} ({body.uf_destino})",
+                summary=f"Valor R$ {body.valor_operacao:,.2f} | {body.ano} | Delta {result['comparison']['delta_rate_pp']:+.2f} p.p.",
+                metadata={
+                    "uf": body.uf_destino,
+                    "ano": body.ano,
+                    "valor_operacao": body.valor_operacao,
+                    "regime": body.regime_atual,
+                    "origem": body.origem_label,
+                },
+            )
+            quota = _get_drli_quota_status(x_user_id)
+        except Exception as e:
+            logger.warning(f"Erro ao registrar uso da calculadora: {e}")
+
+    result["quota"] = quota
+    return result
+
+
+@app.post("/api/dr-li/checkup-report")
+async def generate_drli_checkup_report_endpoint(
+    body: DrLiCheckupReportSchema,
+    x_user_id: str = Header(None),
+):
+    """
+    Gera o Relatório / Check-up Completo A4 do Dr. Li (Pré-Pregão ou Reequilíbrio Art. 124),
+    cruzando a Calculadora 2027 (LC 214/2025 · Metodologia Receita Federal) com o Código Licitatório
+    verificado (Planalto), pronto para download A4 e envio pelo WhatsApp.
+    """
+    from src.services.rtc_tax_service import simulate_rtc_bidding
+    from src.services.legal_knowledge_service import get_article
+
+    quota = _get_drli_quota_status(x_user_id)
+    if not quota["is_unlimited"] and (quota["report_remaining"] or 0) <= 0:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "QUOTA_EXCEEDED_REPORT",
+                "message": "Você atingiu o limite de 3 Relatórios A4 gratuitos do Dr. Li no período de teste. Conheça os planos para gerar relatórios ilimitados.",
+                "quota": quota,
+            },
+        )
+
+    sim = simulate_rtc_bidding(
+        valor_operacao=body.valor_operacao,
+        custo_direto=body.custo_direto,
+        uf_destino=body.uf_destino,
+        ano=body.ano,
+        regime_atual=body.regime_atual,
+        tipo_operacao=body.tipo_operacao,
+        classificacao_rtc=body.classificacao_rtc,
+        creditos_insumos_pct=body.creditos_insumos_pct,
+        margem_desejada_pct=body.margem_desejada_pct,
+    )
+
+    art124 = get_article("LEI_14133_2021", "124")
+    art134 = get_article("LEI_14133_2021", "134")
+    art59 = get_article("LEI_14133_2021", "59")
+    lc214_art1 = get_article("LC_214_2025", "1")
+
+    mode = (body.report_mode or "CHECKUP_PRE_PREGAO").strip().upper()
+    cited_articles = (
+        [a for a in (art124, art134, lc214_art1) if a]
+        if mode == "REEQUILIBRIO_ART124"
+        else [a for a in (art59, art124, art134, lc214_art1) if a]
+    )
+
+    def brl(v: float) -> str:
+        return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    empresa_label = body.empresa_nome.strip() or "Empresa Participante (não informada)"
+    cnpj_label = body.empresa_cnpj.strip() or "Não informado"
+    orgao_label = body.orgao_contratante.strip() or "Órgão Público Contratante"
+    objeto_label = body.objeto_contrato.strip() or body.origem_label or "Objeto da Licitação / Contrato"
+    num_label = body.numero_contrato.strip() or "A definir"
+    data_hoje = datetime.now().strftime("%d/%m/%Y")
+
+    comp = sim["comparison"]
+    brk = sim["breakdown"]
+    sl = sim["stop_loss"]
+    cls = sim["inputs"]["classificacao_rtc"]
+    novo_valor_proposto = round(body.valor_operacao + max(0.0, comp["delta_tax_value"]), 2)
+    pct_ajuste = round((max(0.0, comp["delta_tax_value"]) / body.valor_operacao) * 100.0, 2) if body.valor_operacao > 0 else 0.0
+
+    insights_md = "\n".join(f"• {ins}" for ins in (sim.get("insights") or []))
+    regimes_md = "\n".join(
+        f"• {r['label']}: Atual {r['legacy_rate_pct']:.2f}% -> {body.ano}: {r['rtc_rate_pct']:.2f}% ({r['delta_pp']:+.2f} p.p.) | Piso Seguro: {brl(r['stop_loss_rtc'])}"
+        for r in (sim.get("regime_comparison") or [])
+    )
+
+    if mode == "REEQUILIBRIO_ART124":
+        report_title = f"Requerimento de Reequilíbrio (Art. 124) · {orgao_label}"
+        art124_excerpt = art124["text"][:650] if art124 else "Art. 124, II, 'd' da Lei nº 14.133/2021."
+        art134_excerpt = art134["text"][:500] if art134 else "Art. 134 da Lei nº 14.133/2021 (Fato do Príncipe tributário)."
+        report_text = f"""ILUSTRÍSSIMO(A) SENHOR(A) GESTOR(A) DE CONTRATOS / AUTORIDADE COMPETENTE
+{orgao_label.upper()}
+
+Ref.: Contrato / Processo nº {num_label}
+Objeto: {objeto_label}
+Assunto: REQUERIMENTO DE REEQUILÍBRIO ECONÔMICO-FINANCEIRO — REFORMA TRIBUTÁRIA {body.ano} (LC Nº 214/2025)
+
+{empresa_label}, inscrita no CNPJ nº {cnpj_label}, vem, respeitosamente, com fundamento nos arts. 124, II, "d", e 134 da Lei nº 14.133/2021 e na Lei Complementar nº 214/2025, requerer o REEQUILÍBRIO ECONÔMICO-FINANCEIRO do instrumento em epígrafe, conforme memória de cálculo abaixo.
+
+1. IMPACTO TRIBUTÁRIO SUPERVENIENTE ({body.ano} — {sim['transition_phase']['phase']})
+• Regime original da proposta: {body.regime_atual.replace('_', ' ')} (carga efetiva estimada: {comp['legacy_effective_rate_pct']:.2f}% · {brl(comp['legacy_tax_value'])})
+• Mudança legal em {body.ano}: Extinção de PIS/COFINS e vigência de CBS ({brk['cbs_rate_pct']:.2f}%) + IBS ({brk['ibs_uf_rate_pct'] + brk['ibs_mun_rate_pct']:.2f}%)
+• Classificação Tributária (LC 214/2025): CST {cls['cst']} · cClassTrib {cls['cClassTrib']} — {cls['label']}
+• Créditos de insumos ({sim['inputs']['creditos_insumos_pct']:.1f}%): -{brl(brk['creditos_iva_value'])}
+• Nova carga efetiva estimada ({body.ano}): {comp['rtc_effective_rate_pct']:.2f}% ({brl(comp['rtc_tax_value'])})
+• Variação líquida (Delta): {comp['delta_rate_pp']:+.2f} p.p. ({brl(comp['delta_tax_value'])})
+• Valor contratual vigente: {brl(body.valor_operacao)} -> Novo valor reequilibrado sugerido: {brl(novo_valor_proposto)} (+{pct_ajuste:.2f}%)
+
+2. EMBASAMENTO LEGAL VERIFICADO (CÓDIGO LICITATÓRIO · DR. LI)
+• {art124['label'] if art124 else 'Art. 124 · Lei nº 14.133/2021'}: "{art124_excerpt}"
+• {art134['label'] if art134 else 'Art. 134 · Lei nº 14.133/2021'}: "{art134_excerpt}"
+
+3. PEDIDO
+Requer-se o deferimento do Termo Aditivo recompondo o valor de {brl(body.valor_operacao)} para {brl(novo_valor_proposto)}, restabelecendo a equação econômico-financeira original.
+{f'Observações: {body.observacoes.strip()}' if body.observacoes.strip() else ''}
+
+{sim['inputs']['uf_destino']}, {data_hoje}.
+______________________________________________________
+{empresa_label} · CNPJ: {cnpj_label}
+"""
+    else:
+        report_title = f"Check-up Tributário 2027 & Lance Seguro · {body.origem_label or objeto_label}"
+        report_text = f"""CHECK-UP EXECUTIVO DE LANCE SEGURO & REFORMA TRIBUTÁRIA {body.ano}
+Elaborado por: Dr. Li · Inteligência Jurídica & Fiscal (Prospect-On)
+Data: {data_hoje} | Origem: {body.origem_tipo} — {body.origem_label}
+
+1. IDENTIFICAÇÃO DA OPERAÇÃO
+• Empresa: {empresa_label} (CNPJ: {cnpj_label})
+• Órgão / Processo: {orgao_label} · Ref.: {num_label}
+• Objeto: {objeto_label}
+• UF do Órgão: {sim['inputs']['uf_destino']} | Regime Atual: {body.regime_atual.replace('_', ' ')} | Tipo: {sim['inputs']['tipo_operacao']}
+• Classificação LC 214/2025: CST {cls['cst']} · cClassTrib {cls['cClassTrib']} ({cls['label']})
+
+2. RAIO-X DA TRANSIÇÃO {body.ano} (O QUE MUDA NA PRÁTICA)
+• Fase Oficial: {sim['transition_phase']['phase']}
+• Carga Efetiva Antes da Reforma: {comp['legacy_effective_rate_pct']:.2f}% ({brl(comp['legacy_tax_value'])})
+• Carga Efetiva Pós-Reforma ({body.ano}): {comp['rtc_effective_rate_pct']:.2f}% ({brl(comp['rtc_tax_value'])})
+• Variação Tributária (Delta): {comp['delta_rate_pp']:+.2f} p.p. ({brl(comp['delta_tax_value'])})
+• Composição IVA Dual: CBS {brk['cbs_rate_pct']:.2f}% ({brl(brk['cbs_value'])}) | IBS UF {brk['ibs_uf_rate_pct']:.2f}% ({brl(brk['ibs_uf_value'])}) | IBS Mun {brk['ibs_mun_rate_pct']:.2f}% ({brl(brk['ibs_mun_value'])}) | Créditos: -{brl(brk['creditos_iva_value'])}
+
+3. TRAVA DE STOP-LOSS (PREÇO MÍNIMO SEGURO PARA O PREGÃO)
+• Valor de Referência / Edital: {brl(body.valor_operacao)}
+• Custo Direto Base: {brl(sim['inputs']['custo_direto'])} | Margem Alvo: {sim['inputs']['margem_desejada_pct']:.1f}%
+• Piso Seguro Atual (Pré-Reforma): {brl(sl['preco_minimo_atual'])}
+• Piso Seguro Protegido ({body.ano}): {brl(sl['preco_minimo_rtc'])} (Ajuste BDI necessário: {sl['reequilibrio_necessario_pct']:+.2f}%)
+
+4. COMPARATIVO ESTRATÉGICO ENTRE REGIMES ({body.ano})
+{regimes_md}
+
+5. INSIGHTS E RECOMENDAÇÕES DO DR. LI
+{insights_md}
+{f'• Observações da operação: {body.observacoes.strip()}' if body.observacoes.strip() else ''}
+
+6. FUNDAMENTAÇÃO LEGAL VERIFICADA
+• Lei Complementar nº 214/2025 (Reforma Tributária — CBS e IBS)
+• Lei nº 14.133/2021 — Art. 59 (exequibilidade de propostas), Art. 124, II, "d" e Art. 134 (reequilíbrio por alteração tributária)
+• Nota Técnica: Cálculos baseados nas regras públicas da LC nº 214/2025 e metodologia aberta ReceitaFederal/calculadora-rtc-regime-regular (MIT). Documento de apoio gerencial.
+"""
+
+    whatsapp_text = (
+        f"*Dr. Li · Calculadora 2027 (Prospect-On)*\n"
+        f"*{report_title}*\n\n"
+        f"• Valor: {brl(body.valor_operacao)} ({sim['inputs']['uf_destino']})\n"
+        f"• Carga Atual: {comp['legacy_effective_rate_pct']:.2f}% -> *{body.ano}: {comp['rtc_effective_rate_pct']:.2f}%* ({comp['delta_rate_pp']:+.2f} p.p.)\n"
+        f"• *Piso Seguro (Stop-Loss {body.ano}):* {brl(sl['preco_minimo_rtc'])}\n"
+        f"• Classificação: CST {cls['cst']} ({cls['label']})\n\n"
+        f"_{sim['alert_message']}_"
+    )
+
+    if x_user_id and str(x_user_id).strip().isdigit():
+        try:
+            db.add_trial_memory(
+                user_id=int(str(x_user_id).strip()),
+                user_email="",
+                memory_type="drli_a4_report",
+                title=report_title,
+                summary=f"{sim['inputs']['uf_destino']} · {brl(body.valor_operacao)} · Carga {body.ano}: {comp['rtc_effective_rate_pct']:.2f}% · Stop-Loss: {brl(sl['preco_minimo_rtc'])}",
+                metadata={
+                    "report_mode": mode,
+                    "origem_tipo": body.origem_tipo,
+                    "origem_label": body.origem_label,
+                    "valor_operacao": body.valor_operacao,
+                    "uf_destino": sim["inputs"]["uf_destino"],
+                    "ano": body.ano,
+                    "stop_loss_rtc": sl["preco_minimo_rtc"],
+                    "delta_rate_pp": comp["delta_rate_pp"],
+                    "report_text": report_text,
+                    "whatsapp_text": whatsapp_text,
+                },
+            )
+            quota = _get_drli_quota_status(x_user_id)
+        except Exception as e:
+            logger.warning(f"Erro ao salvar relatório A4 do Dr. Li: {e}")
+
+    return {
+        "report_mode": mode,
+        "report_title": report_title,
+        "report_text": report_text,
+        "whatsapp_text": whatsapp_text,
+        "simulation": sim,
+        "cited_articles": [
+            {
+                "label": a["label"],
+                "norm_short": a["norm_short"],
+                "article": a["article"],
+                "source_url": a["source_url"],
+                "excerpt": a["text"][:450],
+            }
+            for a in cited_articles
+        ],
+        "summary": {
+            "valor_atual": body.valor_operacao,
+            "novo_valor_proposto": novo_valor_proposto,
+            "delta_valor": round(max(0.0, comp["delta_tax_value"]), 2),
+            "pct_ajuste": pct_ajuste,
+            "stop_loss_rtc": sl["preco_minimo_rtc"],
+        },
+        "quota": quota,
+    }
 
 
 @app.post("/api/dr-li/reequilibrio")

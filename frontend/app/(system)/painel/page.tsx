@@ -580,8 +580,9 @@ export default function PainelDesktopPage() {
         {/* Direita: Banner Cinematográfico do Oráculo Vivo (Estilo Jarvis — centraliza 100% das buscas na Captação Nacional) */}
         <div className="xl:col-span-7 rounded-2xl border border-white/10 bg-[#070B14] text-white p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden shadow-lg">
           <img
-            src="/banners/banner-oraculo-jarvis.jpg"
+            src="/banners/banner-oraculo-jarvis.webp"
             alt="Oráculo · Inteligência Neural Prospect-On"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-right opacity-90 pointer-events-none"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/95 via-[#070B14]/80 to-[#070B14]/20 pointer-events-none" />

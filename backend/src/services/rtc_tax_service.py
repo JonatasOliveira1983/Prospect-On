@@ -149,9 +149,37 @@ REGIME_CURRENT_RATES: Dict[str, Dict[str, float]] = {
 }
 
 
+def infer_classificacao_from_text(text: str) -> str:
+    """Sugere a classificação tributária LC 214/2025 (cClassTrib) a partir do CNAE ou objeto do edital."""
+    t = (text or "").lower()
+    if any(k in t for k in ("cesta básica", "cesta basica", "medicamento sus", "merenda básica")):
+        return "ALIQUOTA_ZERO"
+    if any(
+        k in t
+        for k in (
+            "saúde", "saude", "hospital", "médic", "medic", "enferm", "odonto", "laboratór", "laborator",
+            "educação", "educacao", "ensino", "escola", "curso", "alimento", "hortifruti", "agropecu",
+            "transporte coletivo", "ônibus", "onibus", "cultura", "esporte",
+        )
+    ):
+        return "REDUCAO_60"
+    if any(
+        k in t
+        for k in (
+            "engenharia", "arquitetura", "contabilidade", "auditoria", "advocacia", "jurídic", "juridic",
+            "consultoria técnica", "administração", "administracao", "perícia", "pericia", "agronomia",
+        )
+    ):
+        return "REDUCAO_30"
+    return "PADRAO"
+
+
 def get_rtc_reference_catalog() -> Dict[str, Any]:
     return {
         "source": "ReceitaFederal/calculadora-rtc-regime-regular (MIT) + LC nº 214/2025",
+        "source_repo_url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+        "legal_basis_url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+        "disclaimer": "Cálculos baseados nas regras públicas da LC nº 214/2025 e no repositório aberto da Receita Federal (MIT). Ferramenta de apoio gerencial — não substitui escrituração fiscal oficial.",
         "official_api_hook_configured": bool(os.getenv("RTC_OFFICIAL_API_URL", "").strip()),
         "schedule": list(TRANSITION_SCHEDULE.values()),
         "classifications": CLASSIFICACOES_RTC,
@@ -289,6 +317,113 @@ def simulate_rtc_bidding(
         )
         risco = "FAVORAVEL"
 
+    # Comparativo rápido entre regimes para o mesmo cenário
+    regime_comparison: List[Dict[str, Any]] = []
+    for rk, rlabel in [
+        ("SIMPLES_NACIONAL", "Simples Nacional"),
+        ("LUCRO_PRESUMIDO", "Lucro Presumido"),
+        ("LUCRO_REAL", "Lucro Real"),
+    ]:
+        if rk == "SIMPLES_NACIONAL":
+            r_pis = 0.0
+            r_icms_iss = 9.5 if is_goods else 11.5
+            r_cred_leg = 0.0
+            r_cred_iva = 0.0
+        else:
+            r_pis = REGIME_CURRENT_RATES[rk]["pis_cofins"]
+            r_icms_iss = UF_ICMS_MODAL[uf] if is_goods else 5.0
+            r_cred_leg = cred_pct * (0.75 if (rk == "LUCRO_REAL" and is_goods) else 0.35 if rk == "LUCRO_REAL" else 0.50 if is_goods else 0.0)
+            r_cred_iva = cred_pct
+        r_leg_eff = round((r_pis + r_icms_iss) * (1.0 - r_cred_leg), 2)
+        r_res_leg = round((r_pis * sched["legacy_pis_cofins_weight"] + r_icms_iss * sched["legacy_icms_iss_weight"]) * (1.0 - r_cred_leg), 2)
+        r_iva_eff = round(iva_nominal_rate * (1.0 - r_cred_iva), 2)
+        r_rtc_eff = round(r_leg_eff + is_rate, 2) if (year_clamped == 2026 and rk != "SIMPLES_NACIONAL") else round(r_res_leg + r_iva_eff + is_rate, 2)
+        r_denom = max(0.15, 1.0 - (r_rtc_eff + m_pct) / 100.0)
+        regime_comparison.append(
+            {
+                "regime": rk,
+                "label": rlabel,
+                "legacy_rate_pct": r_leg_eff,
+                "rtc_rate_pct": r_rtc_eff,
+                "delta_pp": round(r_rtc_eff - r_leg_eff, 2),
+                "stop_loss_rtc": round(base_cost / r_denom, 2),
+                "is_selected": rk == reg_key,
+            }
+        )
+
+    # Mudanças explícitas de 2027 (o que sai, o que entra, o que fica)
+    changes_2027 = {
+        "sai": [
+            {
+                "tributo": "PIS / COFINS",
+                "status": "EXTINTO EM 2027" if year_clamped >= 2027 else "VIGENTE EM 2026",
+                "detalhe": (
+                    f"Alíquota anterior ({legacy_pis_cofins:.2f}%) deixa de existir a partir de 01/01/2027."
+                    if year_clamped >= 2027
+                    else "Mantido em 2026 com compensação da alíquota-teste de 1%."
+                ),
+            }
+        ],
+        "entra": [
+            {
+                "tributo": "CBS (Federal)",
+                "aliquota_pct": cbs_rate,
+                "valor": cbs_val,
+                "detalhe": "Contribuição sobre Bens e Serviços entra com alíquota cheia em 2027 (substituindo PIS/COFINS).",
+            },
+            {
+                "tributo": "IBS (Estadual + Municipal)",
+                "aliquota_pct": round(ibs_uf_rate + ibs_mun_rate, 3),
+                "valor": round(ibs_uf_val + ibs_mun_val, 2),
+                "detalhe": "Em 2027–2028 entra como alíquota-teste (0,10% total: 0,05% UF + 0,05% Mun); sobe gradualmente de 2029 a 2033.",
+            },
+            {
+                "tributo": "Crédito Pleno + Split Payment",
+                "aliquota_pct": round(iva_credit_discount * 100.0, 1),
+                "valor": -creditos_val,
+                "detalhe": "Não-cumulatividade ampla sobre insumos tributados (exceto Simples por dentro) e retenção automática na liquidação financeira.",
+            },
+        ],
+        "permanece": [
+            {
+                "tributo": "ICMS" if is_goods else "ISS",
+                "peso_pct": round(sched["legacy_icms_iss_weight"] * 100.0, 0),
+                "detalhe": (
+                    "Mantido 100% em 2027 e 2028; redução gradual de 10% ao ano entre 2029 e 2032 até extinção em 2033."
+                    if year_clamped in (2027, 2028)
+                    else f"Peso residual de {sched['legacy_icms_iss_weight']*100:.0f}% no exercício de {year_clamped}."
+                ),
+            }
+        ],
+    }
+
+    # Insights executivos práticos para licitações
+    insights: List[str] = []
+    if delta_rate_pp > 0:
+        insights.append(
+            f"Seu lance mínimo seguro (Stop-Loss) sobe de R$ {stop_loss_legacy:,.2f} para R$ {stop_loss_rtc:,.2f} (+{reequilibrio_pct:.2f}%) para preservar {m_pct:.0f}% de margem."
+        )
+        insights.append(
+            f"Em contratos já assinados com execução em {year_clamped}, esse aumento de +{delta_rate_pp:.2f} p.p. fundamenta pedido de Reequilíbrio Econômico-Financeiro (Arts. 124 e 134 da Lei 14.133/2021)."
+        )
+    else:
+        insights.append(
+            f"Com {round(cred_pct * 100, 1)}% de créditos de insumos, a não-cumulatividade plena reduz sua carga em {abs(delta_rate_pp):.2f} p.p. — você ganha margem competitiva no pregão."
+        )
+    best_regime = min(regime_comparison, key=lambda x: x["rtc_rate_pct"])
+    if best_regime["regime"] != reg_key:
+        insights.append(
+            f"Comparativo de regime: para este perfil de operação em {year_clamped}, o {best_regime['label']} apresenta menor carga estimada ({best_regime['rtc_rate_pct']:.2f}% vs. {total_rtc_effective_rate:.2f}%)."
+        )
+    else:
+        insights.append(
+            f"Seu regime atual ({best_regime['label']}) já é o mais eficiente tributariamente para esta operação em {year_clamped}."
+        )
+    if cls_obj["reduction_pct"] > 0:
+        insights.append(
+            f"Benefício LC 214/2025 aplicado: {cls_obj['label']} ({cls_obj['legal_basis']})."
+        )
+
     return {
         "inputs": {
             "valor_operacao": valor,
@@ -313,6 +448,8 @@ def simulate_rtc_bidding(
             "is_value": is_val,
             "creditos_iva_value": creditos_val,
             "residual_legacy_rate_pct": residual_legacy_rate,
+            "legacy_pis_cofins_rate_pct": legacy_pis_cofins,
+            "legacy_icms_iss_rate_pct": legacy_icms_iss,
         },
         "comparison": {
             "legacy_effective_rate_pct": legacy_effective_rate,
@@ -328,7 +465,12 @@ def simulate_rtc_bidding(
             "reequilibrio_necessario_pct": reequilibrio_pct,
             "reequilibrio_necessario_valor": round(stop_loss_rtc - stop_loss_legacy, 2),
         },
+        "changes_2027": changes_2027,
+        "regime_comparison": regime_comparison,
+        "insights": insights,
         "risk_level": risco,
         "alert_message": alerta,
         "source_reference": "LC nº 214/2025 · Metodologia ReceitaFederal/calculadora-rtc-regime-regular (MIT)",
+        "source_repo_url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+        "disclaimer": "Simulação baseada em regras públicas da LC nº 214/2025 e metodologia aberta da Receita Federal (MIT). Não substitui escrituração fiscal oficial.",
     }

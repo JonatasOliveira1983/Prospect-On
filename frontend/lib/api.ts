@@ -539,6 +539,11 @@ export const api = {
     params.set('limit', String(limit));
     return fetch(`${BACKEND}/api/legal/search?${params.toString()}`, { cache: 'no-store' });
   },
+  getDrLiQuota: () =>
+    fetch(`${BACKEND}/api/dr-li/quota`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
   getRtcReference: () =>
     fetch(`${BACKEND}/api/tax/rtc/reference`, { cache: 'no-store' }),
   simulateRtcTax: (payload: {
@@ -552,8 +557,35 @@ export const api = {
     imposto_seletivo_pct?: number;
     custo_direto?: number;
     margem_desejada_pct: number;
+    count_quota?: boolean;
+    origem_label?: string;
   }) =>
     fetch(`${BACKEND}/api/tax/rtc/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(payload),
+    }),
+  generateDrLiCheckupReport: (payload: {
+    report_mode: 'CHECKUP_PRE_PREGAO' | 'REEQUILIBRIO_ART124';
+    origem_tipo?: string;
+    origem_label?: string;
+    orgao_contratante?: string;
+    numero_contrato?: string;
+    objeto_contrato?: string;
+    empresa_nome?: string;
+    empresa_cnpj?: string;
+    valor_operacao: number;
+    custo_direto?: number;
+    uf_destino: string;
+    ano: number;
+    regime_atual: string;
+    tipo_operacao: string;
+    classificacao_rtc: string;
+    creditos_insumos_pct: number;
+    margem_desejada_pct: number;
+    observacoes?: string;
+  }) =>
+    fetch(`${BACKEND}/api/dr-li/checkup-report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),

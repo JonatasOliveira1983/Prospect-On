@@ -44,7 +44,7 @@ const CAMPAIGNS: EditorialCampaign[] = [
       "Simule CBS e IBS por estado em 10 segundos com a metodologia oficial da Receita Federal e trave seu preço mínimo seguro antes de dar lance.",
     ctaPanel: "Calcular meu Stop-Loss",
     ctaBlog: "Simular meu Stop-Loss grátis",
-    hrefPanel: "/sala-disputa",
+    hrefPanel: "/dr-li?tab=calculadora",
     hrefBlog: "/boas-vindas",
     image: "/banners/banner-stoploss-2026.jpg",
     proofLabel: "Piso de Lance Protegido",
@@ -108,10 +108,10 @@ const NEWS_CARDS = [
     Icon: IconCofreLaura,
   },
   {
-    title: "Stop-Loss Tributário",
-    copy: "Simule CBS/IBS (LC 214/2025) e proteja sua margem mínima de lucro.",
+    title: "Calculadora 2027 · Dr. Li",
+    copy: "Simule CBS/IBS (LC 214/2025), proteja sua margem e gere o Check-up A4.",
     cta: "Abrir Calculadora",
-    href: "/sala-disputa",
+    href: "/dr-li?tab=calculadora",
     Icon: IconDisputa,
   },
 ];
