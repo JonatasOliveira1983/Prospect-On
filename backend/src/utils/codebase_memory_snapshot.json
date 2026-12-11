@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-10T22:57:22.504779+00:00",
+  "generated_at": "2026-12-11T22:56:37.760723+00:00",
   "source": "AST Auto-Discovery · Codebase Memory Graph (Prospect-On v8)",
   "totals": {
-    "nodes": 39,
-    "edges": 78,
-    "api_routes": 143,
-    "frontend_files": 88,
-    "backend_files": 48,
+    "nodes": 44,
+    "edges": 96,
+    "api_routes": 157,
+    "frontend_files": 97,
+    "backend_files": 52,
     "rust_files": 3,
-    "total_lines": 52687
+    "total_lines": 63428
   },
   "nodes": [
     {
@@ -23,36 +23,49 @@
         "boletins",
         "mercado"
       ],
-      "files": 88,
-      "lines": 28618
+      "files": 97,
+      "lines": 35075
     },
     {
       "id": "fe-legal-tax",
-      "label": "Dr. Li, Vade Mecum & Stop-Loss UI",
+      "label": "Dr. Li, Calculadora 2027 & Sala Sentinela UI",
       "layer": "frontend",
       "path": "frontend/app/(system)/dr-li/page.tsx",
-      "summary": "Vade Mecum (944 arts.), Gerador de Reequilíbrio Art. 124 e Calculadora CBS/IBS Stop-Loss.",
+      "summary": "Código Licitatório (944 arts.), Calculadora 2027 (LC 214), Dossiês A4 e Sala Sentinela Stop-Loss.",
       "symbols": [
         "dr-li",
         "sala-disputa"
       ],
-      "files": 88,
-      "lines": 28618
+      "files": 97,
+      "lines": 35075
+    },
+    {
+      "id": "fe-sicaf-services",
+      "label": "SICAF, CertisignClub & Assessoria UI",
+      "layer": "frontend",
+      "path": "frontend/app/(system)/sicaf/page.tsx",
+      "summary": "Central SICAF Digital (6 Níveis), CertisignClub ICP-Brasil e Assessoria & Mentoria (Checkout Asaas).",
+      "symbols": [
+        "sicaf",
+        "assessoria",
+        "planos"
+      ],
+      "files": 97,
+      "lines": 35075
     },
     {
       "id": "fe-admin-public",
-      "label": "Admin, Landing & Blog (11 rotas)",
+      "label": "Admin, Semáforo & Landing (13 rotas)",
       "layer": "frontend",
       "path": "frontend/app/(system)/admin/page.tsx",
-      "summary": "Painel Master Admin, Grafo Auto-Descoberto, Vouchers, Landing Page e Blog Editorial.",
+      "summary": "Painel Master Admin, Semáforo de Saúde/Segurança, Galáxia Auto-Descoberta, Vouchers e Landing Page.",
       "symbols": [
         "admin",
         "minha-conta",
-        "planos",
         "blog"
       ],
-      "files": 88,
-      "lines": 28618
+      "files": 97,
+      "lines": 35075
     },
     {
       "id": "rust-gw",
@@ -75,20 +88,32 @@
     },
     {
       "id": "be-api",
-      "label": "FastAPI Core (143 rotas)",
+      "label": "FastAPI Core (157 rotas)",
       "layer": "api",
       "path": "backend/api.py",
       "summary": "Orquestrador HTTP/SSE com cache TTL em RAM, endpoints de licitação, base legal, reforma tributária e admin.",
       "symbols": [
-        "GET /api/legal/norms",
-        "GET /api/legal/search",
-        "GET /api/legal/article/{norm_id}/{article_num}",
-        "GET /api/tax/rtc/reference",
-        "POST /api/tax/rtc/simulate",
-        "POST /api/dr-li/reequilibrio"
+        "GET /api/sicaf/partner-config",
+        "PUT /api/admin/sicaf-partner-config",
+        "GET /api/assessoria/packages",
+        "POST /api/assessoria/checkout",
+        "GET /api/admin/system-health",
+        "GET /api/system/version"
       ],
       "files": 1,
-      "lines": 3380
+      "lines": 4976
+    },
+    {
+      "id": "mod-company_readiness_service",
+      "label": "Raio-X & Cofre da Laura (Auditoria Real)",
+      "layer": "agents",
+      "path": "backend/src/services/company_readiness_service.py",
+      "summary": "Serviço compartilhado de Raio-X & Auditoria Real da Empresa Participante (Cofre da Laura + Dr. Li). Usado tanto pelo endpoint REST `/api/user/companies/{company_id}/readiness-report`",
+      "symbols": [
+        "build_company_readiness_report"
+      ],
+      "files": 1,
+      "lines": 370
     },
     {
       "id": "mod-legal_knowledge_service",
@@ -128,11 +153,27 @@
       "path": "backend/src/services/rtc_tax_service.py",
       "summary": "Motor da Calculadora da Reforma Tributária do Consumo (LC nº 214/2025 — CBS, IBS e Imposto Seletivo). Baseado nas regras oficiais de transição 2026-2033 e classificações tributárias (CST / cClassTrib)",
       "symbols": [
+        "infer_classificacao_from_text",
         "get_rtc_reference_catalog",
         "simulate_rtc_bidding"
       ],
       "files": 1,
-      "lines": 335
+      "lines": 492
+    },
+    {
+      "id": "mod-sicaf_service",
+      "label": "Central SICAF (Compras.gov.br) & CertisignClub",
+      "layer": "agents",
+      "path": "backend/src/services/sicaf_service.py",
+      "summary": "Serviço Central SICAF & Certificado Digital (Laura · Prospect-On). - Consulta REAL do CNPJ na API de Dados Abertos do Compras.gov.br (Módulo Fornecedor / SICAF).",
+      "symbols": [
+        "get_sicaf_partner_config",
+        "save_sicaf_partner_config",
+        "query_sicaf_official",
+        "build_sicaf_6_levels_diagnostic"
+      ],
+      "files": 1,
+      "lines": 472
     },
     {
       "id": "mod-agentic_bidding_chat",
@@ -145,7 +186,7 @@
         "stream_agentic_bidding_chat"
       ],
       "files": 1,
-      "lines": 1106
+      "lines": 1228
     },
     {
       "id": "mod-asaas_service",
@@ -156,10 +197,12 @@
       "symbols": [
         "get_plans_catalog",
         "create_asaas_subscription_checkout",
-        "get_asaas_payment_status"
+        "get_asaas_payment_status",
+        "get_assessoria_packages",
+        "create_asaas_service_checkout"
       ],
       "files": 1,
-      "lines": 216
+      "lines": 383
     },
     {
       "id": "mod-base_forte_dossie_engine",
@@ -229,7 +272,7 @@
         "parse_and_execute_bidding_chat"
       ],
       "files": 1,
-      "lines": 2560
+      "lines": 2688
     },
     {
       "id": "mod-condo_enricher",
@@ -371,6 +414,31 @@
       "lines": 1441
     },
     {
+      "id": "mod-oracle_brain",
+      "label": "Cérebro Agêntico Oráculo (Ciclo 360º · 10 Tools)",
+      "layer": "agents",
+      "path": "backend/src/engine/oracle_brain.py",
+      "summary": "Cérebro Agêntico Unificado do Oráculo Nacional (Padrão Hermes Agent: Native Tool Calling + Memória Persistente). Conecta a conversa natural (voz/texto) no DeepSeek diretamente às ferramentas REAIS do Prospect-On:",
+      "symbols": [
+        "run_oracle_brain_stream"
+      ],
+      "files": 1,
+      "lines": 1072
+    },
+    {
+      "id": "mod-oracle_conversation_skill",
+      "label": "Skill Executiva do Oráculo",
+      "layer": "agents",
+      "path": "backend/src/engine/oracle_conversation_skill.py",
+      "summary": "Skill de Conversação & Apresentação Executiva do Oráculo Nacional (Prospect-On). Define tom de voz (executivo, direto, zero emojis), saudações curtas por horário,",
+      "symbols": [
+        "is_simple_greeting",
+        "build_executive_greeting"
+      ],
+      "files": 1,
+      "lines": 78
+    },
+    {
       "id": "mod-pdf_engine",
       "label": "Pdf Engine",
       "layer": "agents",
@@ -495,20 +563,21 @@
         "Database"
       ],
       "files": 17,
-      "lines": 6854
+      "lines": 6976
     },
     {
       "id": "ext-gov-portals",
       "label": "Portais Oficiais (PNCP / Compras.gov / DOU / QD)",
       "layer": "external",
       "path": "https://dadosabertos.compras.gov.br",
-      "summary": "Domínios detectados automaticamente no código: dadosabertos.compras.gov.br, in.gov.br, pncp.gov.br, portaldecompraspublicas.com.br, queridodiario.ok.org.br.",
+      "summary": "Domínios detectados automaticamente no código: dadosabertos.compras.gov.br, in.gov.br, pncp.gov.br, portaldecompraspublicas.com.br, queridodiario.ok.org.br, www3.comprasnet.gov.br.",
       "symbols": [
         "dadosabertos.compras.gov.br",
         "in.gov.br",
         "pncp.gov.br",
         "portaldecompraspublicas.com.br",
-        "queridodiario.ok.org.br"
+        "queridodiario.ok.org.br",
+        "www3.comprasnet.gov.br"
       ],
       "files": 0,
       "lines": 0
@@ -528,15 +597,16 @@
     },
     {
       "id": "ext-ai-saas",
-      "label": "IA, E-mail & Billing (DeepSeek / Resend / Asaas)",
+      "label": "IA, Certificação, E-mail & Billing (DeepSeek / Certisign / Asaas / Resend)",
       "layer": "external",
       "path": "https://api.asaas.com",
-      "summary": "Domínios detectados automaticamente no código: api.asaas.com, api.deepseek.com, api.resend.com, asaas.com.",
+      "summary": "Domínios detectados automaticamente no código: api.asaas.com, api.deepseek.com, api.resend.com, asaas.com, certisign.com.br.",
       "symbols": [
         "api.asaas.com",
         "api.deepseek.com",
         "api.resend.com",
-        "asaas.com"
+        "asaas.com",
+        "certisign.com.br"
       ],
       "files": 0,
       "lines": 0
@@ -695,6 +765,12 @@
     },
     {
       "from": "be-api",
+      "to": "mod-sicaf_service",
+      "type": "CALLS",
+      "label": "sicaf_service"
+    },
+    {
+      "from": "be-api",
       "to": "mod-smart_enrichment",
       "type": "CALLS",
       "label": "smart_enrichment"
@@ -748,6 +824,18 @@
       "label": "Gateway Proxy"
     },
     {
+      "from": "fe-sicaf-services",
+      "to": "be-api",
+      "type": "HTTP_CALLS",
+      "label": "REST / SSE + SWR"
+    },
+    {
+      "from": "fe-sicaf-services",
+      "to": "rust-gw",
+      "type": "HTTP_CALLS",
+      "label": "Gateway Proxy"
+    },
+    {
       "from": "mod-agentic_bidding_chat",
       "to": "mod-bid_strategy_engine",
       "type": "CALLS",
@@ -770,6 +858,12 @@
       "to": "mod-openviking_engine",
       "type": "CALLS",
       "label": "openviking_engine"
+    },
+    {
+      "from": "mod-agentic_bidding_chat",
+      "to": "mod-oracle_brain",
+      "type": "CALLS",
+      "label": "oracle_brain"
     },
     {
       "from": "mod-agentic_bidding_chat",
@@ -818,6 +912,12 @@
       "to": "mod-multi_portal_radar",
       "type": "CALLS",
       "label": "multi_portal_radar"
+    },
+    {
+      "from": "mod-company_readiness_service",
+      "to": "mod-rtc_tax_service",
+      "type": "CALLS",
+      "label": "rtc_tax_service"
     },
     {
       "from": "mod-condo_enricher",
@@ -904,6 +1004,54 @@
       "label": "condo_enricher"
     },
     {
+      "from": "mod-oracle_brain",
+      "to": "mod-bid_strategy_engine",
+      "type": "CALLS",
+      "label": "bid_strategy_engine"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-cloud_bidding_service",
+      "type": "CALLS",
+      "label": "cloud_bidding_service"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-company_readiness_service",
+      "type": "CALLS",
+      "label": "company_readiness_service"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-legal_knowledge_service",
+      "type": "CALLS",
+      "label": "legal_knowledge_service"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-market_intelligence_service",
+      "type": "CALLS",
+      "label": "market_intelligence_service"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-oracle_conversation_skill",
+      "type": "CALLS",
+      "label": "oracle_conversation_skill"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-rtc_tax_service",
+      "type": "CALLS",
+      "label": "rtc_tax_service"
+    },
+    {
+      "from": "mod-oracle_brain",
+      "to": "mod-sicaf_service",
+      "type": "CALLS",
+      "label": "sicaf_service"
+    },
+    {
       "from": "mod-real_demands_collector",
       "to": "db-turso",
       "type": "READS_WRITES",
@@ -920,6 +1068,36 @@
       "to": "mod-obscura_client",
       "type": "CALLS",
       "label": "obscura_client"
+    },
+    {
+      "from": "mod-rtc_tax_service",
+      "to": "ext-legal-ibge",
+      "type": "HTTP_CALLS",
+      "label": "planalto.gov.br"
+    },
+    {
+      "from": "mod-sicaf_service",
+      "to": "ext-ai-saas",
+      "type": "HTTP_CALLS",
+      "label": "certisign.com.br"
+    },
+    {
+      "from": "mod-sicaf_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "dadosabertos.compras.gov.br"
+    },
+    {
+      "from": "mod-sicaf_service",
+      "to": "ext-gov-portals",
+      "type": "HTTP_CALLS",
+      "label": "www3.comprasnet.gov.br"
+    },
+    {
+      "from": "mod-sicaf_service",
+      "to": "mod-company_readiness_service",
+      "type": "CALLS",
+      "label": "company_readiness_service"
     },
     {
       "from": "mod-smart_enrichment",
@@ -1013,50 +1191,6 @@
     }
   ],
   "sample_routes": [
-    {
-      "method": "POST",
-      "path": "/api/bidding/monitor/start"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/monitor/event"
-    },
-    {
-      "method": "GET",
-      "path": "/api/bidding/monitor/events"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/dispute/simulate"
-    },
-    {
-      "method": "GET",
-      "path": "/api/bidding/saved"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/saved"
-    },
-    {
-      "method": "GET",
-      "path": "/api/bidding/chat/history"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/bidding/chat/history"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/chat"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/chat/stream"
-    },
-    {
-      "method": "POST",
-      "path": "/api/bidding/saved/batch"
-    },
     {
       "method": "POST",
       "path": "/api/bidding/saved/delete-batch"
@@ -1171,6 +1305,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/user/painel-summary"
+    },
+    {
+      "method": "GET",
       "path": "/api/legal/norms"
     },
     {
@@ -1186,12 +1324,52 @@
       "path": "/api/tax/rtc/reference"
     },
     {
+      "method": "GET",
+      "path": "/api/dr-li/quota"
+    },
+    {
       "method": "POST",
       "path": "/api/tax/rtc/simulate"
     },
     {
       "method": "POST",
+      "path": "/api/dr-li/checkup-report"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dr-li/legal-playbook-report"
+    },
+    {
+      "method": "POST",
       "path": "/api/dr-li/reequilibrio"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sicaf/diagnostic"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sicaf/partner-config"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/sicaf-partner-config"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assessoria/packages"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assessoria/checkout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/system-health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/version"
     }
   ]
 }

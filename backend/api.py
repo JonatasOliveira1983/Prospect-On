@@ -1302,7 +1302,7 @@ class MCPCallSchema(BaseModel):
 def get_viking_status():
     return {
         "status": "online",
-        "system_version": "7.2.0-CLOUD",
+        "system_version": "9.0.0-CLOUD",
         "filesystem": "viking://",
         "subsystems": {
             "openviking_engine": True,
@@ -4957,6 +4957,15 @@ async def get_admin_system_health_endpoint(x_user_id: str = Header(None)):
         "checked_at": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
         "counts": {"ok": ok_count, "warn": warn_count, "error": error_count, "total": len(checks)},
         "checks": checks,
+    }
+
+
+@app.get("/api/system/version")
+async def get_system_version_endpoint():
+    return {
+        "version": "9.0.0",
+        "codename": "Ciclo 360º · SICAF · Assessoria · Segurança",
+        "updated_at": "2026-12-11",
     }
 
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "prospect-on-pwa-v2";
+const CACHE_NAME = "prospect-on-pwa-v9";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -13,7 +13,19 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network-first para manifest, ícones e assets: garante que atualizações de cor/ícone cheguem na hora
+self.addEventListener("message", (event) => {
+  if (!event.data) return;
+  if (event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+  if (event.data.type === "CLEAR_CACHE") {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    );
+  }
+});
+
+// Network-first para manifest, ícones e assets: garante que atualizações cheguem na hora
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;

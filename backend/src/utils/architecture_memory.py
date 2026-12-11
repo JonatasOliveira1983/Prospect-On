@@ -24,6 +24,7 @@ EXTERNAL_DOMAIN_GROUPS: List[Tuple[str, str, Tuple[str, ...]]] = [
             "pncp.gov.br",
             "portaldecompraspublicas.com.br",
             "dadosabertos.compras.gov.br",
+            "www3.comprasnet.gov.br",
             "in.gov.br",
             "queridodiario.ok.org.br",
             "bllcompras.com",
@@ -41,12 +42,13 @@ EXTERNAL_DOMAIN_GROUPS: List[Tuple[str, str, Tuple[str, ...]]] = [
     ),
     (
         "ext-ai-saas",
-        "IA, E-mail & Billing (DeepSeek / Resend / Asaas)",
+        "IA, Certificação, E-mail & Billing (DeepSeek / Certisign / Asaas / Resend)",
         (
             "api.deepseek.com",
             "api.resend.com",
             "asaas.com",
             "api.asaas.com",
+            "certisign.com.br",
         ),
     ),
 ]
@@ -123,6 +125,10 @@ def _pretty_module_label(stem: str) -> str:
         "viking_mcp_server": "Servidor MCP (Hermes / Tools)",
         "openviking_engine": "OpenViking Context Engine",
         "viking_rag": "Viking RAG Vetorial",
+        "oracle_brain": "Cérebro Agêntico Oráculo (Ciclo 360º · 10 Tools)",
+        "oracle_conversation_skill": "Skill Executiva do Oráculo",
+        "sicaf_service": "Central SICAF (Compras.gov.br) & CertisignClub",
+        "company_readiness_service": "Raio-X & Cofre da Laura (Auditoria Real)",
     }
     if stem in known:
         return known[stem]
@@ -166,17 +172,24 @@ def build_codebase_memory_snapshot(repo_root: str) -> Dict[str, Any]:
         ),
         (
             "fe-legal-tax",
-            "Dr. Li, Vade Mecum & Stop-Loss UI",
+            "Dr. Li, Calculadora 2027 & Sala Sentinela UI",
             "frontend/app/(system)/dr-li/page.tsx",
             ["dr-li", "sala-disputa"],
-            "Vade Mecum (944 arts.), Gerador de Reequilíbrio Art. 124 e Calculadora CBS/IBS Stop-Loss.",
+            "Código Licitatório (944 arts.), Calculadora 2027 (LC 214), Dossiês A4 e Sala Sentinela Stop-Loss.",
+        ),
+        (
+            "fe-sicaf-services",
+            "SICAF, CertisignClub & Assessoria UI",
+            "frontend/app/(system)/sicaf/page.tsx",
+            ["sicaf", "assessoria", "planos"],
+            "Central SICAF Digital (6 Níveis), CertisignClub ICP-Brasil e Assessoria & Mentoria (Checkout Asaas).",
         ),
         (
             "fe-admin-public",
-            f"Admin, Landing & Blog ({len(sys_routes)} rotas)",
+            f"Admin, Semáforo & Landing ({len(sys_routes)} rotas)",
             "frontend/app/(system)/admin/page.tsx",
-            ["admin", "minha-conta", "planos", "blog"],
-            "Painel Master Admin, Grafo Auto-Descoberto, Vouchers, Landing Page e Blog Editorial.",
+            ["admin", "minha-conta", "blog"],
+            "Painel Master Admin, Semáforo de Saúde/Segurança, Galáxia Auto-Descoberta, Vouchers e Landing Page.",
         ),
     ]
     for nid, lbl, pth, syms, summ in fe_groups:

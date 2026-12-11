@@ -44,6 +44,31 @@ function SidebarNavContent() {
   const { theme, toggleTheme, mounted } = useTheme();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>("");
+  const [updatingApp, setUpdatingApp] = useState(false);
+
+  const handleForceAppUpdate = async () => {
+    setUpdatingApp(true);
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(
+          regs.map(async (reg) => {
+            reg.active?.postMessage({ type: "CLEAR_CACHE" });
+            reg.waiting?.postMessage({ type: "SKIP_WAITING" });
+            await reg.update().catch(() => {});
+          })
+        );
+      }
+    } catch {
+      // ignore
+    } finally {
+      window.location.reload();
+    }
+  };
 
   const loadUserFromStorage = () => {
     try {
@@ -210,7 +235,18 @@ function SidebarNavContent() {
         <Link href="/painel" className="inline-flex items-center">
           <ProspectLogo height={26} />
         </Link>
-        <p className="mt-2 text-xs text-ink-muted">16+ Fontes Oficiais · v8.0</p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="text-xs text-ink-muted">16+ Fontes Oficiais · v9.0</p>
+          <button
+            type="button"
+            onClick={handleForceAppUpdate}
+            disabled={updatingApp}
+            title="Buscar e aplicar a última versão do app"
+            className="text-[11px] font-medium text-brand-ink hover:underline cursor-pointer disabled:opacity-50"
+          >
+            {updatingApp ? "Atualizando..." : "Atualizar"}
+          </button>
+        </div>
         {trialDaysLeft !== null && (
           <Link
             href="/planos"
