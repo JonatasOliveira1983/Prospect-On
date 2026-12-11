@@ -48,6 +48,7 @@ export default function CompanyReadinessA4Modal({
   if (!data) return null;
 
   const comp = data.company || {};
+  const facts = data.extracted_facts || {};
   const summary = data.summary || {};
   const checklist = Array.isArray(data.checklist) ? data.checklist : [];
   const inventory = Array.isArray(data.vault_inventory) ? data.vault_inventory : [];
@@ -297,6 +298,48 @@ export default function CompanyReadinessA4Modal({
                     <span className="text-[10px] font-bold uppercase text-slate-500 block">CNAE Principal</span>
                     <span className="font-semibold text-slate-900">{comp.cnae_principal || "Não informado"}</span>
                   </div>
+                  {facts.inscricao_estadual && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Inscrição Estadual (CADESP)</span>
+                      <span className="font-mono font-semibold text-slate-900">{facts.inscricao_estadual}</span>
+                    </div>
+                  )}
+                  {facts.inscricao_municipal && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Inscrição Municipal (CCM)</span>
+                      <span className="font-mono font-semibold text-slate-900">{facts.inscricao_municipal}</span>
+                    </div>
+                  )}
+                  {facts.capital_social && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Capital Social (Aferido)</span>
+                      <span className="font-semibold text-slate-900">{facts.capital_social}</span>
+                    </div>
+                  )}
+                  {facts.indices_solvencia && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Índices de Solvência</span>
+                      <span className="font-semibold text-emerald-700">{facts.indices_solvencia}</span>
+                    </div>
+                  )}
+                  {facts.nire && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">NIRE</span>
+                      <span className="font-mono font-semibold text-slate-900">{facts.nire}</span>
+                    </div>
+                  )}
+                  {facts.administrador && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Administrador Responsável</span>
+                      <span className="font-semibold text-slate-900">{facts.administrador}</span>
+                    </div>
+                  )}
+                  {facts.endereco_completo && (
+                    <div className="sm:col-span-2">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Endereço da Sede</span>
+                      <span className="font-semibold text-slate-900">{facts.endereco_completo}</span>
+                    </div>
+                  )}
                   {comp.cnaes_secundarios && (
                     <div className="sm:col-span-2">
                       <span className="text-[10px] font-bold uppercase text-slate-500 block">CNAEs Secundários</span>

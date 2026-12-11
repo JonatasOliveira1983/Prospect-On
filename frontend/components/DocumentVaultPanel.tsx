@@ -201,7 +201,7 @@ export default function DocumentVaultPanel() {
       if (res.ok) {
         const d = await res.json();
         setReadinessData(d);
-        if (d?.summary?.regime && !taxRegime) {
+        if (d?.summary?.regime) {
           setTaxRegime(d.summary.regime);
         }
       }
@@ -1217,33 +1217,120 @@ export default function DocumentVaultPanel() {
         />
       )}
 
-      {/* Modal de Leitura do Texto Extraído pela Laura (quando binário não está no disco temporário) */}
+      {/* Modal Organizado de Leitura do Documento Auditado pela Laura */}
       {docPreviewModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-3xl rounded-2xl border border-hairline bg-elevated shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
-            <div className="px-5 py-4 border-b border-hairline flex items-center justify-between gap-3">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#0D1322] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#090E1A]">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-ink truncate">{docPreviewModal.title}</p>
+                <p className="text-sm font-bold text-white truncate">{docPreviewModal.title}</p>
                 {docPreviewModal.fileName && (
-                  <p className="text-[11px] text-ink-muted truncate">{docPreviewModal.fileName}</p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {docPreviewModal.fileName} · Conteúdo estruturado e auditado pela Laura
+                  </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setDocPreviewModal(null)}
-                className="w-8 h-8 rounded-lg hover:bg-hover flex items-center justify-center text-ink-muted cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            {docPreviewModal.notice && (
-              <div className="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-[11px] text-amber-300">
-                {docPreviewModal.notice}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const w = window.open("", "_blank", "width=860,height=960");
+                    if (!w) return;
+                    const safeTitle = String(docPreviewModal.title || "").replace(/</g, "&lt;");
+                    const safeBody = String(docPreviewModal.text || "").replace(/</g, "&lt;");
+                    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>${safeTitle}</title><style>@page{size:A4;margin:16mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;line-height:1.55;font-size:11.5px}h1{font-size:15px;border-bottom:2px solid #E04400;padding-bottom:8px}pre{white-space:pre-wrap;font-family:"Segoe UI",Arial,sans-serif}</style></head><body><h1>${safeTitle}</h1><pre>${safeBody}</pre></body></html>`);
+                    w.document.close();
+                    w.focus();
+                    w.print();
+                  }}
+                  className="h-8 px-3 rounded-lg bg-[#E04400] hover:bg-[#c83b00] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer size={13} />
+                  <span>Imprimir / PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocPreviewModal(null)}
+                  className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
               </div>
-            )}
-            <pre className="p-5 text-xs text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed overflow-y-auto flex-1">
-              {docPreviewModal.text}
-            </pre>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-900/70">
+              <div className="max-w-[760px] mx-auto bg-white text-slate-900 rounded-xl shadow-xl p-6 sm:p-8 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#E04400] pb-3">
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">{docPreviewModal.title}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {docPreviewModal.fileName || "Documento no Cofre da Laura"}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    ✓ Auditado pela Laura
+                  </span>
+                </div>
+
+                {/* Renderização estruturada por seções e pares rótulo/valor */}
+                <div className="space-y-2.5 text-xs">
+                  {(() => {
+                    const lines = (docPreviewModal.text || "")
+                      .split(/\r?\n/)
+                      .map((l) => l.trim())
+                      .filter(Boolean);
+                    const blocks: React.ReactNode[] = [];
+                    for (let i = 0; i < lines.length; i++) {
+                      const line = lines[i];
+                      const isSectionHeader =
+                        /^\d{2}\s+[A-ZÁÉÍÓÚÃÕÇ]/.test(line) ||
+                        (line.length > 8 && line.length < 75 && line === line.toUpperCase() && !/[0-9.,/-]{6,}/.test(line) && i + 1 < lines.length && lines[i + 1] === lines[i + 1].toUpperCase());
+                      if (isSectionHeader) {
+                        blocks.push(
+                          <div
+                            key={`sec-${i}`}
+                            className="pt-3 pb-1 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-[#C83B00]"
+                          >
+                            {line}
+                          </div>
+                        );
+                        continue;
+                      }
+                      const isLabel =
+                        line.length <= 46 &&
+                        line === line.toUpperCase() &&
+                        /[A-ZÁÉÍÓÚÃÕÇ]{3,}/.test(line) &&
+                        i + 1 < lines.length &&
+                        lines[i + 1] !== lines[i + 1].toUpperCase();
+                      if (isLabel) {
+                        const val = lines[i + 1];
+                        i += 1;
+                        blocks.push(
+                          <div
+                            key={`kv-${i}`}
+                            className="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 py-1.5 px-3 rounded-lg bg-slate-50 border border-slate-100"
+                          >
+                            <span className="sm:col-span-4 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                              {line}
+                            </span>
+                            <span className="sm:col-span-8 text-xs font-semibold text-slate-900 break-words">
+                              {val}
+                            </span>
+                          </div>
+                        );
+                        continue;
+                      }
+                      blocks.push(
+                        <p key={`p-${i}`} className="text-xs text-slate-700 leading-relaxed px-1">
+                          {line}
+                        </p>
+                      );
+                    }
+                    return blocks;
+                  })()}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

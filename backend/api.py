@@ -2134,9 +2134,14 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
     de certidões, classificação real e atestados técnicos) + consulta BrasilAPI para Simples Nacional.
     """
     import re
+    import unicodedata
     import httpx
     uid = _require_user_id(x_user_id)
     from src.services.rtc_tax_service import infer_classificacao_from_text, simulate_rtc_bidding
+
+    def _norm(s: str) -> str:
+        raw = unicodedata.normalize("NFKD", s or "")
+        return "".join(ch for ch in raw if not unicodedata.combining(ch)).lower()
 
     companies = db.get_user_companies(uid)
     comp = next(
@@ -2153,25 +2158,24 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         "LUCRO_REAL": "Lucro Real",
     }
 
-    # 1. Aferição Real do Regime Tributário (Cadastro -> Documentos da Laura -> BrasilAPI Simples)
+    # 1. Aferição Real do Regime Tributário (Cadastro -> Texto completo da Laura -> BrasilAPI Simples)
     regime = (comp.get("tax_regime") or "").strip().upper()
     regime_source = "Informado no Cadastro" if regime in regime_labels else ""
 
     if regime not in regime_labels:
-        # Varre o texto real extraído pela Laura nos documentos do Cofre
         for d in docs:
-            txt = (d.get("extracted_text") or "").upper()
-            if not txt:
+            txt_n = _norm(d.get("extracted_text") or "")
+            if not txt_n:
                 continue
-            if "SIMPLES NACIONAL" in txt or "OPTANTE PELO SIMPLES" in txt:
+            if "simples nacional" in txt_n or "optante pelo simples" in txt_n:
                 regime = "SIMPLES_NACIONAL"
                 regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
                 break
-            if "LUCRO PRESUMIDO" in txt:
+            if "lucro presumido" in txt_n:
                 regime = "LUCRO_PRESUMIDO"
                 regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
                 break
-            if "LUCRO REAL" in txt:
+            if "lucro real" in txt_n:
                 regime = "LUCRO_REAL"
                 regime_source = f"Aferido pela Laura ({d.get('title') or d.get('file_name') or 'Documento'})"
                 break
@@ -2202,31 +2206,98 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
 
     regime_label = regime_labels.get(regime, "NÃO INFORMADO (confirmar Presumido ou Real no cadastro)")
 
-    # 2. Aferição Real de cada documento no Cofre da Laura (tipo efetivo + data de validade real)
+    # 1.1 Extração de dados complementares reais dos documentos lidos pela Laura (Ficha Cadastral / Contrato / Balanço)
+    all_extracted = "\n".join((d.get("extracted_text") or "") for d in docs if d.get("extracted_text"))
+
+    def _extract_after_label(text: str, patterns: List[str]) -> str:
+        for pat in patterns:
+            m = re.search(pat, text, flags=re.IGNORECASE | re.MULTILINE)
+            if m:
+                val = re.sub(r"\s+", " ", (m.group(1) or "")).strip(" :;-")
+                if val and len(val) <= 140:
+                    return val
+        return ""
+
+    extracted_facts = {
+        "inscricao_estadual": _extract_after_label(
+            all_extracted,
+            [
+                r"INSCRI[ÇC][ÃA]O\s+ESTADUAL(?:\s*\(CADESP\))?\s*[:\n]+\s*([0-9.\-/]+)",
+                r"CADESP\s*[:\n]+\s*([0-9.\-/]+)",
+            ],
+        ),
+        "inscricao_municipal": _extract_after_label(
+            all_extracted,
+            [
+                r"INSCRI[ÇC][ÃA]O\s+MUNICIPAL(?:\s*\(CCM\))?\s*[:\n]+\s*([0-9.\-/]+)",
+                r"CCM\s*[:\n]+\s*([0-9.\-/]+)",
+            ],
+        ),
+        "nire": _extract_after_label(
+            all_extracted,
+            [r"NIRE(?:\s*\(JUCESP\))?\s*[:\n]+\s*([0-9.\-/]+)"],
+        ),
+        "capital_social": _extract_after_label(
+            all_extracted,
+            [
+                r"CAPITAL\s+SOCIAL(?:\s+SUBSCRITO|\s+INTEGRALIZADO)?\s*[:\n]+\s*(R\$\s*[0-9.,]+)",
+            ],
+        ),
+        "indices_solvencia": _extract_after_label(
+            all_extracted,
+            [r"[ÍI]NDICES?\s+DE\s+SOLV[ÊE]NCIA\s*[:\n]+\s*([^\n]{4,80})"],
+        ),
+        "administrador": _extract_after_label(
+            all_extracted,
+            [r"ADMINISTRADOR(?:\s+RESPONS[ÁA]VEL)?\s*[:\n]+\s*([^\n]{3,80})"],
+        ),
+        "endereco_completo": _extract_after_label(
+            all_extracted,
+            [r"ENDERE[ÇC]O\s+DA\s+SEDE\s*[:\n]+\s*([^\n]{6,120})"],
+        ),
+        "telefone": _extract_after_label(
+            all_extracted,
+            [r"TELEFONE(?:\s*/\s*WHATSAPP(?:\s+COMERCIAL)?)?\s*[:\n]+\s*([^\n]{8,40})"],
+        ),
+        "email_institucional": _extract_after_label(
+            all_extracted,
+            [r"E-?MAIL\s+INSTITUCIONAL\s*[:\n]+\s*([^\s\n]+@[^\s\n]+)"],
+        ),
+    }
+
+    # 2. Aferição Real de cada documento no Cofre da Laura (multi-tags no texto completo + validade real)
     today = datetime.now().date()
 
-    def _classify_effective_type(d: Dict[str, Any]) -> str:
+    def _detect_doc_tags(d: Dict[str, Any]) -> List[str]:
         raw_type = (d.get("doc_type") or "").strip().upper()
-        hay = f"{d.get('title') or ''} {d.get('file_name') or ''} {(d.get('extracted_text') or '')[:1200]}".lower()
-        if any(k in hay for k in ("regularidade do empregador", "fgts", "crf")):
-            return "FGTS"
-        if any(k in hay for k in ("cndt", "débitos trabalhistas", "debitos trabalhistas", "justiça do trabalho")):
-            return "CNDT"
-        if any(k in hay for k in ("atestado de capacidade", "atestado técnico", "atestado tecnico", "acervo técnico", "cat ")):
-            return "ATESTADO_TECNICO"
-        if any(k in hay for k in ("contrato social", "cartão cnpj", "cartao cnpj", "comprovante de inscrição e de situação cadastral")):
-            return "CONTRATO_SOCIAL"
-        if any(k in hay for k in ("cnd estadual", "débitos estaduais", "debitos estaduais", "inscrição estadual", "inscricao estadual", "cadesp")):
-            return "CND_ESTADUAL"
-        if any(k in hay for k in ("cnd municipal", "débitos municipais", "debitos municipais", "inscrição municipal", "inscricao municipal", "ccm")):
-            return "CND_MUNICIPAL"
-        if any(k in hay for k in ("receita federal", "pgfn", "tributos federais", "dívida ativa da união", "divida ativa da uniao")):
-            return "CND_FEDERAL"
-        if any(k in hay for k in ("balanço", "balanco", "patrimonial")):
-            return "BALANCO"
-        if any(k in hay for k in ("alvará", "alvara", "licença de funcionamento", "licenca de funcionamento")):
-            return "ALVARA"
-        return raw_type or "OUTRO"
+        title_n = _norm(f"{d.get('title') or ''} {d.get('file_name') or ''}")
+        body_n = _norm(d.get("extracted_text") or "")
+        hay = f"{title_n}\n{body_n}"
+        tags: List[str] = []
+
+        if any(k in hay for k in ("regularidade do empregador", "fgts", "crf - fgts", "crf/fgts", "caixa economica federal")):
+            tags.append("FGTS")
+        if any(k in hay for k in ("cndt", "debitos trabalhistas", "justica do trabalho", "tribunal superior do trabalho")):
+            tags.append("CNDT")
+        if any(k in title_n for k in ("atestado", "capacidade tecnica", "acervo")) or raw_type == "ATESTADO_TECNICO":
+            tags.append("ATESTADO_TECNICO")
+        if any(k in title_n for k in ("contrato social", "cartao cnpj", "ficha cadastral")) or raw_type in ("CONTRATO_SOCIAL", "CNPJ"):
+            tags.append("CONTRATO_SOCIAL")
+        if any(k in hay for k in ("cnd estadual", "debitos estaduais", "inscricao estadual", "cadesp")) or raw_type in ("CND_ESTADUAL", "INSCRICAO_ESTADUAL"):
+            tags.append("CND_ESTADUAL")
+        if any(k in hay for k in ("cnd municipal", "debitos municipais", "inscricao municipal", "ccm")) or raw_type in ("CND_MUNICIPAL", "INSCRICAO_MUNICIPAL"):
+            tags.append("CND_MUNICIPAL")
+        if any(k in hay for k in ("receita federal", "pgfn", "tributos federais", "divida ativa da uniao")) or (raw_type == "CND_FEDERAL" and "FGTS" not in tags):
+            tags.append("CND_FEDERAL")
+        if any(k in title_n for k in ("balanco", "patrimonial")) or raw_type == "BALANCO":
+            tags.append("BALANCO")
+        if any(k in title_n for k in ("alvara", "licenca de funcionamento")) or raw_type == "ALVARA":
+            tags.append("ALVARA")
+        if any(k in title_n for k in ("declaracao", "unificada")) or raw_type.startswith("DECL"):
+            tags.append("DECLARACAO")
+        if not tags:
+            tags.append(raw_type or "OUTRO")
+        return tags
 
     def _extract_real_expiry(d: Dict[str, Any]) -> Tuple[str, str, Optional[int]]:
         manual = (d.get("expiry_date") or "").strip()
@@ -2235,7 +2306,7 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         if not date_str:
             txt = d.get("extracted_text") or ""
             patterns = [
-                r"(?:válida?\s+até|validade\s*[:\-]?\s*|vencimento\s*[:\-]?\s*|expira\s+em\s*[:\-]?\s*)(\d{2}/\d{2}/\d{4})",
+                r"(?:v[áa]lida?\s+at[ée]|validade\s*[:\-]?\s*|vencimento\s*[:\-]?\s*|expira\s+em\s*[:\-]?\s*)(\d{2}/\d{2}/\d{4})",
                 r"validade\s*[:\-]?\s*\d{2}/\d{2}/\d{4}\s+a\s+(\d{2}/\d{2}/\d{4})",
             ]
             for pat in patterns:
@@ -2266,7 +2337,8 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
     vault_inventory = []
     docs_by_eff: Dict[str, List[Dict[str, Any]]] = {}
     for d in docs:
-        eff_type = _classify_effective_type(d)
+        tags = _detect_doc_tags(d)
+        eff_type = tags[0]
         exp_display, exp_status, days_left = _extract_real_expiry(d)
         ext = (d.get("extracted_text") or "").strip()
         excerpt = re.sub(r"\s+", " ", ext)[:240] if ext else ""
@@ -2276,6 +2348,7 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
             "file_name": d.get("file_name") or "",
             "doc_type": d.get("doc_type") or "OUTRO",
             "effective_type": eff_type,
+            "matched_tags": tags,
             "expiry_display": exp_display,
             "validity_status": exp_status,
             "days_to_expiry": days_left,
@@ -2283,7 +2356,8 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
             "excerpt": excerpt,
         }
         vault_inventory.append(item)
-        docs_by_eff.setdefault(eff_type, []).append(item)
+        for tg in tags:
+            docs_by_eff.setdefault(tg, []).append(item)
 
     core_checklist = [
         ("CONTRATO_SOCIAL", "Contrato Social / Cartão CNPJ", "Art. 66 · Habilitação Jurídica"),
@@ -2292,6 +2366,7 @@ async def get_company_readiness_report_endpoint(company_id: str, x_user_id: str 
         ("CNDT", "CNDT (Certidão Negativa Trabalhista)", "Art. 68, V · Regularidade Trabalhista"),
         ("CND_ESTADUAL", "Regularidade / Inscrição Estadual", "Art. 68, II/III · Fazenda Estadual"),
         ("CND_MUNICIPAL", "Regularidade / Inscrição Municipal", "Art. 68, II/III · Fazenda Municipal"),
+        ("BALANCO", "Balanço Patrimonial / Qualif. Econômica", "Art. 69 · Qualificação Econômico-Financeira"),
         ("ATESTADO_TECNICO", "Atestado de Capacidade Técnica / CAT", "Art. 67 · Qualificação Técnica"),
     ]
 
@@ -2416,6 +2491,7 @@ Elaborado por: Cofre da Laura & Dr. Li (Prospect-On) | Data: {data_hoje} | Pront
 
     return {
         "company": comp,
+        "extracted_facts": extracted_facts,
         "generated_at": data_hoje,
         "report_title": report_title,
         "report_text": report_text,
