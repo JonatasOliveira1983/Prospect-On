@@ -25,6 +25,7 @@ import { useTheme } from "../components/ThemeProvider";
 import LgpdBanner from "../components/LgpdBanner";
 import { ReformaMcpSpotlightBanner } from "../components/DashboardBanners";
 import MonitoredEcosystemBanner from "../components/MonitoredEcosystemBanner";
+import ToolsBrandCarousel from "../components/ToolsBrandCarousel";
 
 const TESTIMONIALS = [
   {
@@ -267,6 +268,11 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* VITRINE INTERATIVA DAS 7 MARCAS & CICLO 360º */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-4">
+        <ToolsBrandCarousel variant="landing" />
       </section>
 
       {/* BLOCOS DE RECURSOS COM IMAGENS E PREVIEWS */}

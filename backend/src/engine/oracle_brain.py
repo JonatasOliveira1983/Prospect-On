@@ -6,7 +6,10 @@ Conecta a conversa natural (voz/texto) no DeepSeek diretamente às ferramentas R
   3. simular_calculadora_2027 (Motor oficial LC 214/2025 · CBS/IBS + Stop-Loss + Simples por dentro)
   4. consultar_codigo_licitatorio (944 artigos verificados do Planalto: Lei 14.133, LC 123, LC 214)
   5. gerenciar_planilha_kanban (Salvar oportunidades na Planilha, mover etapas do Kanban, navegar)
-  6. registrar_ou_consultar_memoria (Memória persistente do usuário entre sessões via trial_memories)
+  6. consultar_mercado_atlas (Benchmark de preços PNCP sem outliers, Concorrentes/Atas e CATMAT/CATSER)
+  7. simular_sala_sentinela (Escada de lances com Stop-Loss e alerta de inexequibilidade Art. 59 § 4º)
+  8. gerar_boletim_argos (Radar diário multi-portal para o CNAE/UF da empresa ativa)
+  9. gerar_analise_completa_360 (Ciclo 360º completo: Laura + Kanban/Dossiê + Atlas + Calc 2027 + Sentinela + Código -> Relatório A4 no Dr. Li)
 """
 
 from __future__ import annotations
@@ -18,7 +21,13 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import httpx
 
+from src.engine.bid_strategy_engine import calculate_bid_plan
 from src.engine.cloud_bidding_service import DEEPSEEK_API_URL, search_pncp_cloud
+from src.engine.market_intelligence_service import (
+    analyze_competitors_and_contracts,
+    compute_price_benchmark,
+    search_catmat_catser,
+)
 from src.engine.oracle_conversation_skill import (
     ORACLE_CONVERSATION_SKILL_RULES,
     build_executive_greeting,
@@ -173,7 +182,7 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     },
                     "destino": {
                         "type": "string",
-                        "description": "Para navegar: 'vault', 'saved', 'dr-li', 'dispute'. Para mover_kanban: etapa alvo.",
+                        "description": "Para navegar: 'vault', 'saved', 'dr-li', 'dispute', 'boletins', 'mercado'. Para mover_kanban: etapa alvo.",
                     },
                     "indice_oportunidade": {
                         "type": "integer",
@@ -181,6 +190,127 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     },
                 },
                 "required": ["acao"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "consultar_mercado_atlas",
+            "description": (
+                "Consulta o Mercado Atlas (Inteligência de Preços PNCP sem outliers, Concorrentes/Atas/Contratos "
+                "vencendo e Catálogo oficial CATMAT/CATSER)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "keyword": {
+                        "type": "string",
+                        "description": "Objeto, serviço ou material a pesquisar (ex: 'pintura predial', 'ar condicionado').",
+                    },
+                    "uf": {
+                        "type": "string",
+                        "description": "Sigla do estado (ex: 'SP') ou 'BRASIL'.",
+                    },
+                    "modo": {
+                        "type": "string",
+                        "enum": ["benchmark", "concorrentes", "catmat"],
+                        "description": "benchmark (preços praticados), concorrentes (órgãos e contratos) ou catmat (códigos oficiais).",
+                    },
+                    "valor_referencia": {
+                        "type": "number",
+                        "description": "Valor estimado do edital para comparar contra a mediana do mercado (opcional).",
+                    },
+                },
+                "required": ["keyword"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "simular_sala_sentinela",
+            "description": (
+                "Calcula a escada tática de lances na Sala Sentinela com trava de Stop-Loss (margem mínima da empresa) "
+                "e verificação de inexequibilidade do Art. 59 § 4º da Lei 14.133/2021 (75% do valor estimado)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "valor_estimado": {
+                        "type": "number",
+                        "description": "Valor de referência/estimado do edital em R$.",
+                    },
+                    "melhor_lance_atual": {
+                        "type": "number",
+                        "description": "Melhor lance atual na disputa em R$ (0 para usar o valor estimado).",
+                    },
+                    "margem_minima_pct": {
+                        "type": "number",
+                        "description": "Margem mínima alvo da empresa em % (se omitido, usa a da empresa ativa).",
+                    },
+                    "custo_direto": {
+                        "type": "number",
+                        "description": "Custo direto estimado da execução em R$ (opcional).",
+                    },
+                    "decremento_pct": {
+                        "type": "number",
+                        "description": "Percentual de decremento por lance (padrão 0.5%).",
+                    },
+                },
+                "required": ["valor_estimado"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "gerar_boletim_argos",
+            "description": (
+                "Gera o Boletim Argos (Radar Diário) varrendo os portais oficiais para o CNAE/nicho e UF "
+                "da empresa participante ativa (ou nicho informado)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "nicho": {
+                        "type": "string",
+                        "description": "Nicho ou termo opcional. Se omitido, usa o CNAE principal da empresa ativa.",
+                    },
+                    "uf": {
+                        "type": "string",
+                        "description": "UF opcional. Se omitido, usa a UF da empresa ativa ou BRASIL.",
+                    },
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "gerar_analise_completa_360",
+            "description": (
+                "Executa o Ciclo 360º Completo do Prospect-On vinculando a Empresa Participante ativa "
+                "(Raio-X real do Cofre da Laura) + Oportunidade/Dossiê do Kanban + Benchmark Mercado Atlas + "
+                "Calculadora 2027 (LC 214/2025) + Sala Sentinela (Stop-Loss e Art. 59 § 4º) + Código Licitatório, "
+                "e salva automaticamente o Relatório Executivo A4 em Dossiês & Relatórios A4 do Dr. Li."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "indice_oportunidade": {
+                        "type": "integer",
+                        "description": "Índice 1-based da oportunidade no Kanban/Planilha (padrão 1, priorizando itens com dossiê aferido).",
+                    },
+                    "termo_edital": {
+                        "type": "string",
+                        "description": "Opcional: parte do nome do órgão ou objeto para localizar o edital exato no Kanban.",
+                    },
+                    "ano_reforma": {
+                        "type": "integer",
+                        "description": "Ano da simulação tributária (2026 a 2033, padrão 2027).",
+                    },
+                },
             },
         },
     },
@@ -266,9 +396,12 @@ async def run_oracle_brain_stream(
     memory_block = _build_persistent_memory_block(db, user_id, active_comp, saved_pool, results_pool)
 
     system_prompt = (
-        "Você é o Oráculo Nacional do Prospect-On — cérebro agêntico unificado que orquestra "
-        "Argos (Radar Multi-Portal), Laura (Cofre de Certidões & Raio-X da Empresa) e Dr. Li "
-        "(Calculadora 2027 LC 214/2025, Código Licitatório com 944 artigos do Planalto e Dossiês A4).\n\n"
+        "Você é o Oráculo Nacional do Prospect-On — cérebro agêntico unificado do Ciclo 360º que orquestra "
+        "Argos (Radar Multi-Portal e Boletim Diário), Laura (Cofre de Certidões & Raio-X da Empresa), "
+        "Mercado Atlas (Benchmark PNCP, Concorrentes e CATMAT/CATSER), Sala Sentinela (Stop-Loss e Art. 59 § 4º), "
+        "Planilha/Kanban e Dr. Li (Calculadora 2027 LC 214/2025, Código Licitatório com 944 artigos do Planalto e Dossiês A4).\n\n"
+        "Quando o usuário pedir uma 'análise completa', 'ciclo 360', 'relatório completo' ou 'fechar análise do edital com a empresa', "
+        "acione diretamente a ferramenta gerar_analise_completa_360.\n\n"
         f"Data de hoje: {today_str}.\n\n"
         f"{ORACLE_CONVERSATION_SKILL_RULES}\n\n"
         "MEMÓRIA PERSISTENTE E CONTEXTO ATUAL DO USUÁRIO:\n"
@@ -352,6 +485,10 @@ async def run_oracle_brain_stream(
                     "simular_calculadora_2027": "Dr. Li (Calculadora 2027)",
                     "consultar_codigo_licitatorio": "Dr. Li (Código Licitatório)",
                     "gerenciar_planilha_kanban": "Kanban & Planilha MCP",
+                    "consultar_mercado_atlas": "Mercado Atlas (PNCP/CATMAT)",
+                    "simular_sala_sentinela": "Sala Sentinela (Stop-Loss)",
+                    "gerar_boletim_argos": "Boletim Argos (Radar Diário)",
+                    "gerar_analise_completa_360": "Ciclo 360º · Prospect-On",
                 }
                 agent_label = agent_map.get(fn_name, "Oráculo")
 
@@ -553,6 +690,307 @@ async def run_oracle_brain_stream(
                                 tool_output = {"ok": False, "message": "Oportunidade não encontrada no Kanban."}
                         else:
                             tool_output = {"ok": False, "message": "Ação não reconhecida."}
+
+                    elif fn_name == "consultar_mercado_atlas":
+                        kw = str(args.get("keyword") or "").strip()
+                        uf_m = str(args.get("uf") or (active_comp or {}).get("uf") or "BRASIL").strip().upper()
+                        modo = str(args.get("modo") or "benchmark").strip().lower()
+                        vref = float(args.get("valor_referencia") or 0.0)
+                        if modo == "catmat":
+                            res = await search_catmat_catser(query=kw, catalog_type="ALL")
+                            items_cat = res.get("items") or []
+                            summary_str = f"{len(items_cat)} código(s) CATMAT/CATSER encontrados"
+                            tool_output = {"modo": "catmat", "total": len(items_cat), "items": items_cat[:10]}
+                        elif modo == "concorrentes":
+                            res = await analyze_competitors_and_contracts(keyword=kw, uf=uf_m, days_ahead=90)
+                            summary_str = f"{len(res.get('top_orgaos') or [])} órgãos e {len(res.get('expiring_contracts') or [])} contratos analisados"
+                            tool_output = {
+                                "modo": "concorrentes",
+                                "uf": uf_m,
+                                "top_orgaos": (res.get("top_orgaos") or [])[:8],
+                                "expiring_contracts": (res.get("expiring_contracts") or [])[:6],
+                            }
+                        else:
+                            res = await compute_price_benchmark(
+                                keyword=kw,
+                                uf=uf_m,
+                                estimated_value=vref,
+                                resolve_details=False,
+                            )
+                            st = res.get("stats") or {}
+                            summary_str = f"Benchmark Atlas · {st.get('sample_size', 0)} amostras reais em {uf_m}"
+                            tool_output = {
+                                "modo": "benchmark",
+                                "uf": uf_m,
+                                "stats": st,
+                                "verdict": res.get("verdict"),
+                                "samples": (res.get("samples") or [])[:6],
+                            }
+
+                    elif fn_name == "simular_sala_sentinela":
+                        v_est = float(args.get("valor_estimado") or 0.0)
+                        v_cur = float(args.get("melhor_lance_atual") or 0.0)
+                        m_pct = float(args.get("margem_minima_pct") or (active_comp or {}).get("min_margin") or 15.0)
+                        c_floor = float(args.get("custo_direto") or 0.0)
+                        dec_pct = float(args.get("decremento_pct") or 0.5)
+                        plan = calculate_bid_plan(
+                            estimated_value=v_est,
+                            min_margin_pct=m_pct,
+                            current_best_bid=v_cur,
+                            decrement_pct=dec_pct,
+                            cost_floor=c_floor,
+                            mode="ASSISTIDO",
+                        )
+                        inexeq_floor = round(v_est * 0.75, 2) if v_est > 0 else 0.0
+                        inexeq_alert = bool(inexeq_floor > 0 and plan.get("next_bid", 0) > 0 and plan["next_bid"] < inexeq_floor)
+                        summary_str = f"Stop-Loss R$ {plan.get('stop_loss_floor', 0):,.2f} · Próximo lance R$ {plan.get('next_bid', 0):,.2f}"
+                        tool_output = {
+                            "bid_plan": plan,
+                            "inexequibilidade_art59_75pct": inexeq_floor,
+                            "alerta_inexequibilidade": inexeq_alert,
+                        }
+
+                    elif fn_name == "gerar_boletim_argos":
+                        nicho_b = str(args.get("nicho") or (active_comp or {}).get("cnae_principal") or (active_comp or {}).get("niche") or "servicos").strip()
+                        if " - " in nicho_b:
+                            nicho_b = nicho_b.split(" - ", 1)[1].strip()
+                        uf_b = str(args.get("uf") or (active_comp or {}).get("uf") or "BRASIL").strip().upper()
+                        sr = await search_pncp_cloud(
+                            keyword=nicho_b[:60],
+                            niche="",
+                            uf=uf_b,
+                            page=1,
+                            page_size=12,
+                            limit=12,
+                            open_only=True,
+                        )
+                        items_b = sr.get("items") or []
+                        summary_str = f"Boletim Argos · {len(items_b)} oportunidade(s) abertas para {nicho_b} ({uf_b})"
+                        tool_output = {
+                            "nicho": nicho_b,
+                            "uf": uf_b,
+                            "total": len(items_b),
+                            "sources_receipt": sr.get("sources_receipt") or {},
+                            "destaques": [
+                                {
+                                    "portal": it.get("source_portal"),
+                                    "orgao": it.get("orgao"),
+                                    "uf": it.get("uf"),
+                                    "objeto": str(it.get("objeto") or "")[:130],
+                                    "valor_estimado": it.get("valor_estimado"),
+                                    "session_date": it.get("session_date"),
+                                }
+                                for it in items_b[:8]
+                            ],
+                        }
+
+                    elif fn_name == "gerar_analise_completa_360":
+                        target_comp = active_comp or (companies[0] if companies else None)
+                        if not target_comp:
+                            tool_output = {"error": "Cadastre e ative uma Empresa Participante primeiro para executar o Ciclo 360º."}
+                            summary_str = "Sem empresa ativa"
+                        else:
+                            # 1. Localiza a oportunidade no Kanban (priorizando com dossiê aferido) ou resultados
+                            pool = list(saved_pool or [])
+                            termo_e = str(args.get("termo_edital") or "").strip().lower()
+                            idx_e = int(args.get("indice_oportunidade") or 0)
+                            target_opp: Optional[Dict[str, Any]] = None
+                            if termo_e and pool:
+                                target_opp = next(
+                                    (
+                                        o for o in pool
+                                        if termo_e in str(o.get("orgao") or "").lower()
+                                        or termo_e in str(o.get("objeto") or "").lower()
+                                    ),
+                                    None,
+                                )
+                            if not target_opp and idx_e > 0 and idx_e <= len(pool):
+                                target_opp = pool[idx_e - 1]
+                            if not target_opp and pool:
+                                # Prioriza oportunidade com dossiê já aferido
+                                target_opp = next((o for o in pool if o.get("dossier_md") or o.get("has_dossier")), pool[0])
+                            if not target_opp and results_pool:
+                                target_opp = results_pool[0]
+
+                            # 2. Raio-X real do Cofre da Laura
+                            laura_rep = await build_company_readiness_report(
+                                db, int(user_id or 0), target_comp, docs if target_comp == active_comp else None
+                            )
+                            comp_name = target_comp.get("nome_fantasia") or target_comp.get("razao_social") or "Empresa Participante"
+                            comp_regime = str(laura_rep.get("extracted_facts", {}).get("tax_regime") or target_comp.get("tax_regime") or "SIMPLES_NACIONAL").upper()
+                            if "SIMPLES" in comp_regime:
+                                regime_enum = "SIMPLES_NACIONAL"
+                            elif "REAL" in comp_regime:
+                                regime_enum = "LUCRO_REAL"
+                            else:
+                                regime_enum = "LUCRO_PRESUMIDO"
+                            margem_comp = float(target_comp.get("min_margin") or 15.0)
+
+                            # 3. Dados do Edital/Dossiê
+                            orgao = str((target_opp or {}).get("orgao") or "NÃO INFORMADO NO DOCUMENTO OFICIAL")
+                            objeto = str((target_opp or {}).get("objeto") or "NÃO INFORMADO NO DOCUMENTO OFICIAL")
+                            uf_ed = str((target_opp or {}).get("uf") or target_comp.get("uf") or "SP").strip().upper()
+                            if len(uf_ed) != 2:
+                                uf_ed = "SP"
+                            val_ed = float((target_opp or {}).get("valor_estimado") or 0.0)
+                            sessao = str((target_opp or {}).get("session_date") or "NÃO INFORMADO NO DOCUMENTO OFICIAL")
+                            has_dossier = bool((target_opp or {}).get("dossier_md") or (target_opp or {}).get("has_dossier"))
+                            portal_ed = str((target_opp or {}).get("source_portal") or "PNCP Oficial")
+                            ano_ref = int(args.get("ano_reforma") or 2027)
+
+                            # 4. Benchmark Mercado Atlas (rápido)
+                            kw_atlas = " ".join(objeto.split()[:4]) if target_opp else str(target_comp.get("cnae_principal") or "servicos")
+                            atlas_res = await compute_price_benchmark(
+                                keyword=kw_atlas,
+                                uf=uf_ed,
+                                estimated_value=val_ed,
+                                resolve_details=False,
+                            )
+                            atlas_stats = atlas_res.get("stats") or {}
+
+                            # 5. Calculadora 2027 · Dr. Li (se houver valor)
+                            sim_rtc = None
+                            sentinela = None
+                            inexeq_floor = 0.0
+                            if val_ed > 0:
+                                cls_rtc = infer_classificacao_from_text(f"{objeto} {target_comp.get('cnae_principal') or ''}")
+                                sim_rtc = simulate_rtc_bidding(
+                                    valor_operacao=val_ed,
+                                    uf_destino=uf_ed,
+                                    ano=ano_ref,
+                                    regime_atual=regime_enum,
+                                    tipo_operacao="SERVICO",
+                                    classificacao_rtc=cls_rtc,
+                                    creditos_insumos_pct=15.0,
+                                    margem_desejada_pct=margem_comp,
+                                )
+                                sentinela = calculate_bid_plan(
+                                    estimated_value=val_ed,
+                                    min_margin_pct=margem_comp,
+                                    current_best_bid=val_ed,
+                                    decrement_pct=0.5,
+                                    mode="ASSISTIDO",
+                                )
+                                inexeq_floor = round(val_ed * 0.75, 2)
+
+                            # 6. Código Licitatório (artigos-chave)
+                            arts_360 = search_articles(query="Art. 59 inexequibilidade habilitacao", limit=3)
+
+                            # 7. Monta Relatório Executivo A4 Completo (360º) e persiste no Hub do Dr. Li
+                            brl_fmt = lambda v: f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                            laura_score = laura_rep["summary"]["score"]
+                            pending_items = [
+                                c["label"] for c in laura_rep.get("checklist", [])
+                                if c.get("status") in ("VENCIDO", "PENDENTE")
+                            ]
+                            report_lines = [
+                                f"RELATÓRIO EXECUTIVO CICLO 360º · PROSPECT-ON",
+                                f"Data de Emissão: {today_str} | Empresa Participante: {comp_name} (CNPJ: {target_comp.get('cnpj') or 'N/I'})",
+                                "=" * 78,
+                                "",
+                                "1. DIAGNÓSTICO DE HABILITAÇÃO REAL (COFRE DA LAURA)",
+                                f"- Índice de Prontidão: {laura_score}% | Regime Tributário: {regime_enum} | Porte: {target_comp.get('porte') or 'N/I'}",
+                                f"- Margem Mínima Alvo: {margem_comp:.1f}% | Sede: {target_comp.get('uf') or 'SP'}",
+                                f"- Pendências / Certidões a Regularizar: {', '.join(pending_items) if pending_items else 'Nenhuma pendência crítica localizada no Cofre'}",
+                                "",
+                                "2. OPORTUNIDADE & DOSSIÊ VINCULADO (PLANILHA / KANBAN)",
+                                f"- Órgão: {orgao} ({uf_ed}) | Portal: {portal_ed}",
+                                f"- Objeto: {objeto[:300]}",
+                                f"- Valor Estimado: {brl_fmt(val_ed) if val_ed > 0 else 'NÃO INFORMADO NO DOCUMENTO OFICIAL'}",
+                                f"- Sessão / Abertura: {sessao} | Dossiê Aferido no Kanban: {'SIM' if has_dossier else 'PENDENTE DE AFERIÇÃO DO PDF OFICIAL'}",
+                                "",
+                                "3. INTELIGÊNCIA DE MERCADO (MERCADO ATLAS · PNCP)",
+                                f"- Amostras Reais Analisadas ({uf_ed}): {atlas_stats.get('sample_size', 0)}",
+                                f"- Mediana de Mercado: {brl_fmt(atlas_stats.get('median', 0)) if atlas_stats.get('median') else 'Sem amostra suficiente para mediana'}",
+                                f"- Veredito Atlas: {atlas_res.get('verdict') or 'Referência em acompanhamento'}",
+                                "",
+                                f"4. IMPACTO TRIBUTÁRIO REFORMA {ano_ref} (CALCULADORA 2027 · DR. LI — LC 214/2025)",
+                            ]
+                            if sim_rtc:
+                                c_rtc = sim_rtc["comparison"]
+                                sl_rtc = sim_rtc["stop_loss"]
+                                report_lines.extend([
+                                    f"- Carga Tributária Atual: {c_rtc['current_effective_rate_pct']:.2f}% -> {ano_ref}: {c_rtc['rtc_effective_rate_pct']:.2f}% (Variação: {c_rtc['delta_rate_pp']:+.2f} p.p.)",
+                                    f"- Piso Seguro Tributário (Stop-Loss {ano_ref}): {brl_fmt(sl_rtc['preco_minimo_rtc'])}",
+                                    f"- Alerta Dr. Li: {sim_rtc.get('alert_message') or 'Dentro do parâmetro fiscal.'}",
+                                ])
+                            else:
+                                report_lines.append("- Valor estimado NÃO INFORMADO NO DOCUMENTO OFICIAL — informe o valor no edital para cálculo tributário exato.")
+
+                            report_lines.extend([
+                                "",
+                                "5. ESTRATÉGIA DE DISPUTA (SALA SENTINELA · LEI 14.133/2021)",
+                            ])
+                            if sentinela:
+                                report_lines.extend([
+                                    f"- Trava Stop-Loss Operacional (Margem {margem_comp:.1f}%): {brl_fmt(sentinela.get('stop_loss_floor', 0))}",
+                                    f"- Lance Inicial Sugerido (-0,5%): {brl_fmt(sentinela.get('next_bid', 0))}",
+                                    f"- Alerta Inexequibilidade (Art. 59 § 4º — 75% do estimado): {brl_fmt(inexeq_floor)}",
+                                ])
+                            else:
+                                report_lines.append("- Aguardando valor de referência oficial para travar o Stop-Loss.")
+
+                            report_lines.extend([
+                                "",
+                                "6. EMBASAMENTO JURÍDICO (CÓDIGO LICITATÓRIO · PLANALTO)",
+                                *[f"- {a['label']} ({a['norm_title']})" for a in arts_360],
+                                "",
+                                "7. PLANO DE AÇÃO EXECUTIVO",
+                                *[f"- {step_txt}" for step_txt in (laura_rep.get("action_plan") or ["Conferir anexos oficiais e validar proposta na Sala Sentinela."])[:4]],
+                            ])
+                            report_text = "\n".join(report_lines)
+
+                            saved_report_id = None
+                            if db is not None and user_id is not None:
+                                try:
+                                    mem = db.add_trial_memory(
+                                        user_id=int(user_id),
+                                        user_email="",
+                                        memory_type="drli_a4_report",
+                                        title=f"Ciclo 360º · {comp_name} × {orgao[:48]}",
+                                        summary=f"Prontidão Laura {laura_score}% · {uf_ed} · {brl_fmt(val_ed) if val_ed > 0 else 'Valor N/I'} · Relatório A4 salvo no Dr. Li",
+                                        metadata={
+                                            "report_mode": "CICLO_360",
+                                            "empresa": comp_name,
+                                            "orgao": orgao,
+                                            "uf": uf_ed,
+                                            "valor_estimado": val_ed,
+                                            "has_dossier": has_dossier,
+                                            "laura_score": laura_score,
+                                            "report_text": report_text,
+                                        },
+                                    )
+                                    saved_report_id = mem.get("id")
+                                except Exception as me:
+                                    logger.warning(f"Ciclo 360 memory save error: {me}")
+
+                            summary_str = f"Ciclo 360º concluído · Laura {laura_score}% · Relatório A4 salvo no Dr. Li"
+                            tool_output = {
+                                "ciclo_360_ok": True,
+                                "saved_to_dr_li_hub": bool(saved_report_id),
+                                "report_id": saved_report_id,
+                                "empresa": comp_name,
+                                "laura_score": laura_score,
+                                "pendencias_laura": pending_items,
+                                "edital": {
+                                    "orgao": orgao,
+                                    "uf": uf_ed,
+                                    "portal": portal_ed,
+                                    "valor_estimado": val_ed if val_ed > 0 else "NÃO INFORMADO NO DOCUMENTO OFICIAL",
+                                    "session_date": sessao,
+                                    "has_dossier": has_dossier,
+                                },
+                                "mercado_atlas": {
+                                    "sample_size": atlas_stats.get("sample_size", 0),
+                                    "median": atlas_stats.get("median"),
+                                    "verdict": atlas_res.get("verdict"),
+                                },
+                                "calculadora_2027": (sim_rtc or {}).get("comparison"),
+                                "stop_loss_2027": (sim_rtc or {}).get("stop_loss"),
+                                "sala_sentinela": sentinela,
+                                "inexequibilidade_art59_75pct": inexeq_floor,
+                                "onde_baixar_a4": "Escritório do Dr. Li -> Dossiês & Relatórios A4 (PDF A4 e WhatsApp)",
+                            }
                     else:
                         tool_output = {"error": f"Ferramenta desconhecida: {fn_name}"}
                 except Exception as exc:

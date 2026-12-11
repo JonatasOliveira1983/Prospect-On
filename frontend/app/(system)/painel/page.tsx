@@ -32,6 +32,7 @@ import {
   ReformaMcpSpotlightBanner,
 } from "../../../components/DashboardBanners";
 import MonitoredEcosystemBanner from "../../../components/MonitoredEcosystemBanner";
+import ToolsBrandCarousel from "../../../components/ToolsBrandCarousel";
 import BrazilRadarMap, {
   BrazilRegionFilter,
 } from "../../../components/BrazilRadarMap";
@@ -649,6 +650,9 @@ export default function PainelDesktopPage() {
           </div>
         </div>
       </section>
+
+      {/* 1.5 VITRINE INTERATIVA DAS 7 MARCAS & CICLO 360º */}
+      <ToolsBrandCarousel variant="panel" />
 
       {/* 2. FAIXA ÚNICA DE 4 KPIs EXECUTIVOS (Financeiro + Operacional) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
