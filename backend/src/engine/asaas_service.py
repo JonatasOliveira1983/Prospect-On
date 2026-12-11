@@ -264,7 +264,7 @@ ASSESSORIA_PACKAGES: Dict[str, Dict[str, Any]] = {
             "Curadoria semanal de oportunidades reais nos portais oficiais filtradas por CNAE, UF e margem alvo",
             "Elaboração assistida de até 10 Dossiês Executivos A4 completos (Ciclo 360º + Reforma 2027 + Stop-Loss)",
             "Apoio estratégico em esclarecimentos, impugnações e recursos (Lei nº 14.133/2021) com o Dr. Li",
-            "Plano Enterprise do Prospect-On incluído por 6 meses + linha direta VIP no WhatsApp",
+            "Bônus exclusivo: Plano Enterprise (R$ 597/mês) incluído por 6 meses (R$ 3.582 em software) + linha direta VIP no WhatsApp",
         ],
     },
 }

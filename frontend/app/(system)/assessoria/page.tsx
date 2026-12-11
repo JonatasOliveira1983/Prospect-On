@@ -79,7 +79,7 @@ const DEFAULT_PACKAGES: AssessoriaPackage[] = [
       "Curadoria semanal de oportunidades reais filtradas por CNAE e margem",
       "Até 10 Dossiês Executivos A4 completos (Ciclo 360º + Reforma 2027)",
       "Apoio estratégico em esclarecimentos, impugnações e recursos (Lei 14.133)",
-      "Plano Enterprise incluído por 6 meses + linha direta VIP no WhatsApp",
+      "Bônus exclusivo: Plano Enterprise (R$ 597/mês) incluído por 6 meses (R$ 3.582 em software) + linha direta VIP no WhatsApp",
     ],
   },
 ];
@@ -246,15 +246,17 @@ export default function AssessoriaMentoriaPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-hairline bg-elevated grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-hairline overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
           {packages.map((pkg) => {
             const isPro = Boolean(pkg.highlight);
             const isVip = pkg.id === "assessoria_vip";
             return (
               <div
                 key={pkg.id}
-                className={`p-6 sm:p-7 flex flex-col justify-between space-y-6 ${
-                  isPro ? "bg-[#E04400]/[0.04]" : ""
+                className={`rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-colors ${
+                  isPro
+                    ? "border-2 border-[#E04400] bg-elevated shadow-lg"
+                    : "border border-hairline bg-elevated"
                 }`}
               >
                 <div className="space-y-5">

@@ -250,57 +250,27 @@ export default function PlanosInternosPage() {
         ))}
       </div>
 
-      {/* Evolução Retroativa e Memórias do Cliente */}
-      {!loadingEvo && evo?.retroactive_days && (
-        <div className="rounded-2xl border border-hairline bg-elevated p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <History size={18} className="text-brand-ink" />
-              <h3 className="text-base font-semibold text-ink">
-                Memórias e Evolução Diária (Dias Retroativos)
-              </h3>
-            </div>
-            <Link
-              href="/minha-conta"
-              className="text-xs text-brand-ink hover:underline"
-            >
-              Ver histórico completo
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {evo.retroactive_days.slice(0, 6).map((day: any) => (
-              <div
-                key={day.date}
-                className="p-3.5 rounded-xl border border-hairline bg-surface space-y-2 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-ink">
-                    Dia {day.day_number} · {day.relative_label}
-                  </span>
-                  <span className="text-[11px] text-ink-muted font-mono">
-                    {day.date}
-                  </span>
-                </div>
-                {day.events.length === 0 ? (
-                  <p className="text-[11px] text-ink-muted">
-                    Sem atividades registradas neste dia.
-                  </p>
-                ) : (
-                  <ul className="space-y-1 text-[11px] text-ink-secondary">
-                    {day.events.slice(0, 3).map((ev: any, idx: number) => (
-                      <li key={idx} className="truncate">
-                        • <strong className="text-ink">{ev.title}</strong>
-                        {ev.summary ? ` — ${ev.summary}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
+      {/* Ponte limpa para Assessoria & Mentoria (Serviços Especializados) */}
+      <div className="rounded-2xl border border-hairline bg-elevated p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-ink">
+            Assessoria &amp; Mentoria · Prospect-On
+          </p>
+          <h3 className="text-lg font-bold text-ink">
+            Precisa de acompanhamento especialista do SICAF ao contrato assinado?
+          </h3>
+          <p className="text-[15px] text-ink-secondary">
+            Conheça nossos pacotes avulsos de Habilitação SICAF (6 Níveis), Mentoria Reforma 2027 e Operação VIP (com 6 meses de Enterprise inclusos).
+          </p>
         </div>
-      )}
+        <Link
+          href="/assessoria"
+          className="h-11 px-5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+        >
+          <span>Ver Assessoria &amp; Mentoria</span>
+          <ArrowRight size={15} />
+        </Link>
+      </div>
     </div>
   );
 }
