@@ -5,13 +5,15 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  ExternalLink,
-  FileSpreadsheet,
+  History,
+  MessageSquare,
   Mic,
   MicOff,
   RotateCcw,
   SlidersHorizontal,
   Square,
+  Trash2,
+  X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { AgentMarkdown } from "./agent-ui/AgentMarkdown";
@@ -29,8 +31,16 @@ interface ChatMessage {
   thinking?: string;
   toolCalls?: AgentToolCall[];
   proposedFilters?: any;
-  searchItems?: any[];
   motor?: string;
+}
+
+interface ChatSessionItem {
+  session_id: string;
+  title: string;
+  preview: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
 }
 
 interface OracleChatBarProps {
@@ -78,39 +88,59 @@ export default function OracleChatBar({
   const [pendingFilters, setPendingFilters] = useState<any>(null);
   const [lastExecutedFilters, setLastExecutedFilters] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [savedCardIds, setSavedCardIds] = useState<Record<string, boolean>>({});
-  const [savingBatchMsgId, setSavingBatchMsgId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string>(() => `sess_${Date.now()}`);
+  const [sessions, setSessions] = useState<ChatSessionItem[]>([]);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
+  const [loadingSessions, setLoadingSessions] = useState(false);
 
-  const handleSaveOneToSheet = async (item: any) => {
-    const key = String(item?.pncp_id || item?.id || item?.objeto || "");
-    if (!key) return;
+  const loadSessions = async () => {
+    setLoadingSessions(true);
     try {
-      const res = await api.biddingSave(item);
+      const res = await api.biddingChatSessions();
       if (res.ok) {
-        setSavedCardIds((prev) => ({ ...prev, [key]: true }));
-        if (onKanbanUpdated) onKanbanUpdated();
+        const d = await res.json();
+        setSessions(Array.isArray(d?.items) ? d.items : []);
+      }
+    } catch {
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
+  const openSession = async (sid: string) => {
+    if (sending) return;
+    setSessionId(sid);
+    setHistoryDrawerOpen(false);
+    setPendingFilters(null);
+    onClearResults?.();
+    try {
+      const res = await api.biddingChatHistory(sid);
+      if (res.ok) {
+        const d = await res.json();
+        const loaded: ChatMessage[] = (d?.items || []).map((m: any) => ({
+          id: m.id || `hist-${Math.random()}`,
+          role: m.role === "user" ? "user" : "assistant",
+          text: m.text || "",
+          toolCalls: m.meta?.tool_calls || [],
+          proposedFilters: m.meta?.proposed_filters || undefined,
+          motor: m.meta?.motor || undefined,
+        }));
+        setMessages(loaded);
       }
     } catch {}
   };
 
-  const handleSaveAllToSheet = async (msgId: string, items: any[]) => {
-    if (!items.length) return;
-    setSavingBatchMsgId(msgId);
+  const handleDeleteSession = async (sid: string) => {
     try {
-      const res = await api.biddingSaveBatch(items, "Busca Oráculo Multi-Portal");
+      const res = await api.biddingDeleteChatSession(sid);
       if (res.ok) {
-        const next: Record<string, boolean> = {};
-        items.forEach((it) => {
-          const k = String(it?.pncp_id || it?.id || it?.objeto || "");
-          if (k) next[k] = true;
-        });
-        setSavedCardIds((prev) => ({ ...prev, ...next }));
-        if (onKanbanUpdated) onKanbanUpdated();
+        setSessions((prev) => prev.filter((s) => s.session_id !== sid));
+        if (sid === sessionId) {
+          setMessages([]);
+          setSessionId(`sess_${Date.now()}`);
+        }
       }
-    } catch {
-    } finally {
-      setSavingBatchMsgId(null);
-    }
+    } catch {}
   };
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
@@ -157,8 +187,20 @@ export default function OracleChatBar({
     }
 
     api
-      .biddingChatHistory()
+      .biddingChatSessions()
       .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list: ChatSessionItem[] = Array.isArray(d?.items) ? d.items : [];
+        setSessions(list);
+        if (list.length > 0) {
+          const latestSid = list[0].session_id;
+          setSessionId(latestSid);
+          return api
+            .biddingChatHistory(latestSid)
+            .then((hr) => (hr.ok ? hr.json() : null));
+        }
+        return null;
+      })
       .then((d) => {
         if (d?.items && Array.isArray(d.items) && d.items.length > 0) {
           const loaded: ChatMessage[] = d.items.map((m: any) => ({
@@ -281,6 +323,7 @@ export default function OracleChatBar({
       mode,
       page: currentPage,
       active_results: activeResults.slice(0, 15),
+      session_id: sessionId,
     };
 
     try {
@@ -388,11 +431,6 @@ export default function OracleChatBar({
             }));
           } else if (evt.type === "search_result" && evt.search_result) {
             if (evt.page) setCurrentPage(evt.page);
-            const items = Array.isArray(evt.search_result.items) ? evt.search_result.items : [];
-            updateAssistant((m) => ({
-              ...m,
-              searchItems: items,
-            }));
             onSearchExecuted(evt.search_result, evt.filters_applied);
           } else if (evt.type === "kanban_updated") {
             if (onKanbanUpdated) onKanbanUpdated();
@@ -493,14 +531,14 @@ export default function OracleChatBar({
 
   const resetChat = async () => {
     if (sending) return;
+    // Inicia uma nova sessão preservando a conversa anterior no Histórico do banco!
     setMessages([]);
     setPendingFilters(null);
     setCurrentPage(1);
     setInput("");
+    setSessionId(`sess_${Date.now()}`);
     onClearResults?.();
-    try {
-      await api.biddingChatClear();
-    } catch {}
+    loadSessions();
   };
 
   return (
@@ -523,6 +561,23 @@ export default function OracleChatBar({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setHistoryDrawerOpen(true);
+              loadSessions();
+            }}
+            className="h-8 px-2.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-ink hover:bg-surface border border-hairline inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Ver histórico de conversas anteriores"
+          >
+            <History size={15} strokeWidth={1.5} />
+            <span className="hidden sm:inline">Histórico</span>
+            {sessions.length > 0 && (
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface border border-hairline text-ink-muted tabular-nums">
+                {sessions.length}
+              </span>
+            )}
+          </button>
           {onOpenFilters && (
             <button
               type="button"
@@ -590,102 +645,6 @@ export default function OracleChatBar({
                       {m.text && (
                         <div className="pl-0.5">
                           <AgentMarkdown text={m.text} />
-                        </div>
-                      )}
-
-                      {m.searchItems && m.searchItems.length > 0 && (
-                        <div className="rounded-2xl border border-hairline bg-elevated/90 p-3.5 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
-                            <span className="text-xs font-bold text-ink">
-                              Oportunidades encontradas ({m.searchItems.length})
-                            </span>
-                            <button
-                              type="button"
-                              disabled={savingBatchMsgId === m.id}
-                              onClick={() => handleSaveAllToSheet(m.id, m.searchItems || [])}
-                              className="h-8 px-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                            >
-                              <FileSpreadsheet size={13} />
-                              <span>
-                                {savingBatchMsgId === m.id
-                                  ? "Enviando..."
-                                  : "Enviar todas para Planilha"}
-                              </span>
-                            </button>
-                          </div>
-
-                          <div className="space-y-2">
-                            {m.searchItems.slice(0, 15).map((it: any, idx: number) => {
-                              const k = String(it?.pncp_id || it?.id || it?.objeto || idx);
-                              const isSaved = Boolean(savedCardIds[k]);
-                              const valNum = Number(it?.valor_estimado || 0);
-                              return (
-                                <div
-                                  key={k}
-                                  className="rounded-xl border border-hairline bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                                >
-                                  <div className="min-w-0 space-y-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold">
-                                        {it?.source_portal || "PNCP Oficial"}
-                                      </span>
-                                      {it?.uf && (
-                                        <span className="px-1.5 py-0.5 rounded bg-elevated border border-hairline text-[10px] font-semibold text-ink-secondary">
-                                          {it.uf}
-                                        </span>
-                                      )}
-                                      {valNum > 0 && (
-                                        <span className="text-[11px] font-mono font-semibold text-emerald-400">
-                                          {valNum.toLocaleString("pt-BR", {
-                                            style: "currency",
-                                            currency: "BRL",
-                                          })}
-                                        </span>
-                                      )}
-                                      {it?.session_date && (
-                                        <span className="text-[10px] text-ink-muted">
-                                          Sessão: {it.session_date}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="text-xs font-semibold text-ink leading-snug line-clamp-2">
-                                      {it?.objeto || "Objeto não informado"}
-                                    </p>
-                                    <p className="text-[11px] text-ink-muted truncate">
-                                      {it?.orgao || "Órgão Público"}
-                                    </p>
-                                  </div>
-
-                                  <div className="flex items-center gap-1.5 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSaveOneToSheet(it)}
-                                      disabled={isSaved}
-                                      className={`h-8 px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                                        isSaved
-                                          ? "bg-emerald-500/15 border border-emerald-500/35 text-emerald-300"
-                                          : "bg-brand/15 hover:bg-brand/25 border border-brand/35 text-brand-ink"
-                                      }`}
-                                    >
-                                      {isSaved ? <Check size={12} /> : <FileSpreadsheet size={12} />}
-                                      <span>{isSaved ? "Na Planilha" : "Criar Planilha"}</span>
-                                    </button>
-                                    {it?.portal_url && (
-                                      <a
-                                        href={it.portal_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="h-8 px-2.5 rounded-lg border border-hairline bg-elevated hover:bg-hover text-ink-secondary inline-flex items-center"
-                                        title="Abrir no portal oficial"
-                                      >
-                                        <ExternalLink size={12} />
-                                      </a>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
                         </div>
                       )}
 
@@ -862,6 +821,96 @@ export default function OracleChatBar({
           </div>
         </div>
       </div>
+
+      {/* Gaveta de Histórico de Conversas do Oráculo */}
+      {historyDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end"
+          onClick={() => setHistoryDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-elevated border-l border-hairline h-full flex flex-col shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-hairline flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <History size={16} className="text-brand-ink" />
+                <h3 className="text-sm font-bold text-ink">Histórico de Conversas</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryDrawerOpen(false);
+                    resetChat();
+                  }}
+                  className="h-8 px-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer"
+                >
+                  Nova conversa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryDrawerOpen(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-surface flex items-center justify-center text-ink-muted cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-2">
+              {loadingSessions ? (
+                <p className="text-xs text-ink-muted py-6 text-center">Carregando histórico...</p>
+              ) : sessions.length === 0 ? (
+                <div className="py-10 text-center space-y-1.5">
+                  <MessageSquare size={22} className="mx-auto text-ink-muted opacity-60" />
+                  <p className="text-xs font-semibold text-ink">Nenhuma conversa salva ainda</p>
+                  <p className="text-[11px] text-ink-muted">
+                    Todas as suas conversas com o Oráculo ficam gravadas aqui automaticamente.
+                  </p>
+                </div>
+              ) : (
+                sessions.map((s) => {
+                  const isCurrent = s.session_id === sessionId;
+                  return (
+                    <div
+                      key={s.session_id}
+                      className={`rounded-xl border p-3 flex items-start justify-between gap-2 transition-colors ${
+                        isCurrent
+                          ? "border-brand/50 bg-brand/10"
+                          : "border-hairline bg-surface hover:border-hairline-strong"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openSession(s.session_id)}
+                        className="text-left min-w-0 flex-1 space-y-1 cursor-pointer"
+                      >
+                        <p className="text-xs font-semibold text-ink truncate">{s.title}</p>
+                        <p className="text-[11px] text-ink-muted line-clamp-2">{s.preview}</p>
+                        <p className="text-[10px] text-ink-muted">
+                          {s.message_count} msg(s)
+                          {s.updated_at
+                            ? ` · ${new Date(s.updated_at).toLocaleString("pt-BR")}`
+                            : ""}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSession(s.session_id)}
+                        title="Excluir conversa"
+                        className="p-1.5 rounded-lg text-ink-muted hover:text-[var(--status-danger)] cursor-pointer shrink-0"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -218,6 +218,7 @@ export const api = {
     mode?: string;
     page?: number;
     active_results?: unknown[];
+    session_id?: string;
   }) =>
     fetch(`${BACKEND}/api/bidding/chat`, {
       method: 'POST',
@@ -233,6 +234,7 @@ export const api = {
       mode?: string;
       page?: number;
       active_results?: unknown[];
+      session_id?: string;
     },
     signal?: AbortSignal
   ) =>
@@ -246,10 +248,24 @@ export const api = {
       body: JSON.stringify(body),
       signal,
     }),
-  biddingChatHistory: () =>
-    fetch(`${BACKEND}/api/bidding/chat/history`, {
+  biddingChatSessions: () =>
+    fetch(`${BACKEND}/api/bidding/chat/sessions`, {
+      cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),
+  biddingDeleteChatSession: (sessionId: string) =>
+    fetch(`${BACKEND}/api/bidding/chat/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  biddingChatHistory: (sessionId: string = '') =>
+    fetch(
+      `${BACKEND}/api/bidding/chat/history${sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ''}`,
+      {
+        cache: 'no-store',
+        headers: { ...getUserIdHeader() },
+      }
+    ),
   biddingChatClear: () =>
     fetch(`${BACKEND}/api/bidding/chat/history`, {
       method: 'DELETE',

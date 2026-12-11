@@ -2435,17 +2435,17 @@ class Database:
             "created_at": now_str,
         }
 
-    def get_bidding_chat_messages(self, user_id: int, limit: int = 40) -> list:
+    def get_bidding_chat_messages(self, user_id: int, limit: int = 60, session_id: str = "") -> list:
         try:
             with self._get_connection() as conn:
                 cur = self._run_query(
                     conn,
-                    f"""
+                    """
                     SELECT id, role, content, meta_json, created_at
                     FROM bidding_chat_messages
                     WHERE user_id = ?
                     ORDER BY created_at ASC
-                    LIMIT {int(limit)}
+                    LIMIT 400
                     """,
                     (user_id,),
                 )
@@ -2456,17 +2456,99 @@ class Database:
                         meta = json.loads(r[3]) if r[3] else {}
                     except Exception:
                         meta = {}
+                    sid = str(meta.get("session_id") or "default")
+                    if session_id and sid != session_id:
+                        continue
                     items.append({
                         "id": r[0],
                         "role": r[1],
                         "text": r[2] or "",
                         "meta": meta,
+                        "session_id": sid,
                         "created_at": r[4] or "",
                     })
-                return items
+                return items[-int(limit):]
         except Exception as e:
             logger.error(f"DB: Erro ao listar mensagens do chat: {e}")
             return []
+
+    def get_bidding_chat_sessions(self, user_id: int, limit: int = 30) -> list:
+        """Agrupa mensagens do chat por session_id para exibir o Histórico de Conversas."""
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT id, role, content, meta_json, created_at
+                    FROM bidding_chat_messages
+                    WHERE user_id = ?
+                    ORDER BY created_at ASC
+                    LIMIT 600
+                    """,
+                    (user_id,),
+                )
+                rows = cur.fetchall()
+            sessions: dict = {}
+            for r in rows:
+                try:
+                    meta = json.loads(r[3]) if r[3] else {}
+                except Exception:
+                    meta = {}
+                sid = str(meta.get("session_id") or "default")
+                role = r[1] or "user"
+                text = (r[2] or "").strip()
+                created = r[4] or ""
+                if sid not in sessions:
+                    sessions[sid] = {
+                        "session_id": sid,
+                        "title": "Conversa com o Oráculo",
+                        "preview": "",
+                        "message_count": 0,
+                        "created_at": created,
+                        "updated_at": created,
+                    }
+                s = sessions[sid]
+                s["message_count"] += 1
+                s["updated_at"] = created
+                if role == "user" and text and s["title"] == "Conversa com o Oráculo":
+                    s["title"] = text[:65] + ("..." if len(text) > 65 else "")
+                if text:
+                    s["preview"] = text[:95] + ("..." if len(text) > 95 else "")
+            ordered = sorted(sessions.values(), key=lambda x: x.get("updated_at") or "", reverse=True)
+            return ordered[:int(limit)]
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar sessões do chat: {e}")
+            return []
+
+    def delete_bidding_chat_session(self, user_id: int, session_id: str) -> bool:
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    "SELECT id, meta_json FROM bidding_chat_messages WHERE user_id = ?",
+                    (user_id,),
+                )
+                rows = cur.fetchall()
+                ids_to_del = []
+                for r in rows:
+                    try:
+                        meta = json.loads(r[1]) if r[1] else {}
+                    except Exception:
+                        meta = {}
+                    sid = str(meta.get("session_id") or "default")
+                    if sid == session_id:
+                        ids_to_del.append(r[0])
+                for mid in ids_to_del:
+                    self._run_query(
+                        conn,
+                        "DELETE FROM bidding_chat_messages WHERE id = ? AND user_id = ?",
+                        (mid, user_id),
+                    )
+                conn.commit()
+            return True
+        except Exception as e:
+            logger.error(f"DB: Erro ao excluir sessão do chat: {e}")
+            return False
 
     def clear_bidding_chat_messages(self, user_id: int) -> bool:
         try:

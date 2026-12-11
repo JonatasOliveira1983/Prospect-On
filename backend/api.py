@@ -2937,12 +2937,26 @@ class BiddingChatSchema(BaseModel):
     mode: Optional[str] = "auto"
     page: Optional[int] = 1
     active_results: Optional[list] = []
+    session_id: Optional[str] = ""
+
+
+@app.get("/api/bidding/chat/sessions")
+async def get_cloud_bidding_chat_sessions(x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    return {"items": db.get_bidding_chat_sessions(uid, limit=30)}
+
+
+@app.delete("/api/bidding/chat/sessions/{session_id}")
+async def delete_cloud_bidding_chat_session(session_id: str, x_user_id: str = Header(None)):
+    uid = _require_user_id(x_user_id)
+    ok = db.delete_bidding_chat_session(uid, session_id)
+    return {"success": ok}
 
 
 @app.get("/api/bidding/chat/history")
-async def get_cloud_bidding_chat_history(x_user_id: str = Header(None)):
+async def get_cloud_bidding_chat_history(session_id: str = "", x_user_id: str = Header(None)):
     uid = _require_user_id(x_user_id)
-    return {"items": db.get_bidding_chat_messages(uid, limit=40)}
+    return {"items": db.get_bidding_chat_messages(uid, limit=60, session_id=session_id)}
 
 
 @app.delete("/api/bidding/chat/history")
@@ -2959,8 +2973,9 @@ async def cloud_bidding_chat(data: BiddingChatSchema, x_user_id: str = Header(No
     uid = _require_user_id(x_user_id)
     profile, companies, _, user_docs = _get_active_company_context(uid)
     saved_opps = db.get_saved_opportunities(uid, limit=200)
+    sid = (data.session_id or "").strip() or "default"
     if (data.message or "").strip():
-        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto"})
+        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto", "session_id": sid})
 
     final_res = None
     async for evt in stream_agentic_bidding_chat(
@@ -2995,7 +3010,8 @@ async def cloud_bidding_chat(data: BiddingChatSchema, x_user_id: str = Header(No
         meta={
             "tool_calls": res.get("tool_calls") or [],
             "proposed_filters": res.get("proposed_filters"),
-            "motor": res.get("motor") or "Oráculo PNCP Agêntico",
+            "motor": res.get("motor") or "Oráculo Nacional",
+            "session_id": sid,
         },
     )
     if res.get("status") == "executed":
@@ -3023,8 +3039,9 @@ async def cloud_bidding_chat_stream(data: BiddingChatSchema, x_user_id: str = He
     uid = _require_user_id(x_user_id)
     profile, companies, _, user_docs = _get_active_company_context(uid)
     saved_opps = db.get_saved_opportunities(uid, limit=200)
+    sid = (data.session_id or "").strip() or "default"
     if (data.message or "").strip():
-        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto"})
+        db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto", "session_id": sid})
 
     async def _event_gen():
         async for evt in stream_agentic_bidding_chat(
@@ -3051,7 +3068,8 @@ async def cloud_bidding_chat_stream(data: BiddingChatSchema, x_user_id: str = He
                     meta={
                         "tool_calls": res.get("tool_calls") or [],
                         "proposed_filters": res.get("proposed_filters"),
-                        "motor": res.get("motor") or "Oráculo PNCP Agêntico",
+                        "motor": res.get("motor") or "Oráculo Nacional",
+                        "session_id": sid,
                     },
                 )
                 if res.get("status") == "executed":
