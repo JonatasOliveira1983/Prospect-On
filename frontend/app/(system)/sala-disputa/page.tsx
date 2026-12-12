@@ -213,13 +213,15 @@ export default function SalaDisputaPage() {
 
         {/* Vínculo com Licitação do Kanban */}
         {savedBiddings.length > 0 && (
-          <div className="pt-3 border-t border-hairline flex flex-wrap items-center gap-2.5 text-xs">
-            <FolderKanban size={14} className="text-amber-400 shrink-0" />
-            <span className="text-ink-muted font-medium">Vincular licitação do Kanban:</span>
+          <div className="pt-3 border-t border-hairline flex flex-col sm:flex-row sm:items-center gap-2 text-xs min-w-0">
+            <div className="inline-flex items-center gap-2 shrink-0">
+              <FolderKanban size={14} className="text-amber-400 shrink-0" />
+              <span className="text-ink-muted font-medium">Vincular licitação do Kanban:</span>
+            </div>
             <select
               value={selectedId}
               onChange={(e) => handleSelectBidding(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-md"
+              className="h-9 sm:h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs w-full min-w-0 max-w-full sm:w-auto sm:max-w-md truncate"
             >
               <option value="">Simulação avulsa...</option>
               {savedBiddings.slice(0, 30).map((b: any) => {
@@ -241,12 +243,12 @@ export default function SalaDisputaPage() {
           onSubmit={handleSimulate}
           className="lg:col-span-5 rounded-2xl border border-hairline bg-elevated p-5 space-y-4 text-xs"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <h2 className="text-sm font-bold text-ink flex items-center gap-2">
-              <Gavel size={15} className="text-brand-ink" />
+              <Gavel size={15} className="text-brand-ink shrink-0" />
               <span>Parâmetros da Disputa</span>
             </h2>
-            <span className="text-[11px] text-ink-muted truncate max-w-[180px]">{selectedTitle}</span>
+            <span className="text-[11px] text-ink-muted truncate max-w-full sm:max-w-[180px]">{selectedTitle}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

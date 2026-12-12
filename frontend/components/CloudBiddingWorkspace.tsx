@@ -641,13 +641,13 @@ export default function CloudBiddingWorkspace() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <div className="flex items-center gap-2">
-                        <label className="text-xs font-medium text-ink-muted">Modalidade:</label>
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-1">
+                      <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+                        <label className="text-xs font-medium text-ink-muted shrink-0">Modalidade:</label>
                         <select
                           value={modality}
                           onChange={(e) => setModality(e.target.value)}
-                          className="bg-canvas border border-hairline-strong rounded-xl px-3 py-2 text-xs text-ink focus:border-brand outline-none"
+                          className="bg-canvas border border-hairline-strong rounded-xl px-3 py-2 text-xs text-ink w-full sm:w-auto min-w-0 max-w-full focus:border-brand outline-none"
                         >
                           {MODALIDADES.map((m) => (
                             <option key={m.value} value={m.value}>{m.label}</option>
@@ -658,7 +658,7 @@ export default function CloudBiddingWorkspace() {
                       <button
                         type="submit"
                         disabled={searching}
-                        className="px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-medium text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm"
+                        className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-medium text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm"
                       >
                         {searching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                         <span>{searching ? "Buscando no PNCP..." : "Buscar Oportunidades Reais"}</span>

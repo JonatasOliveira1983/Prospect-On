@@ -455,12 +455,12 @@ export default function DrLiCalculadora2027({
         </button>
 
         {savedBiddings.length > 0 && (
-          <div className="inline-flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
             <FolderKanban size={13} className="text-amber-400 shrink-0" />
             <select
               value={selectedBiddingId}
               onChange={(e) => handleSelectBidding(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[280px] focus:outline-none focus:border-brand"
+              className="h-9 sm:h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs w-full min-w-0 max-w-full sm:max-w-[280px] focus:outline-none focus:border-brand"
             >
               <option value="">Selecionar licitação / dossiê do Kanban ({savedBiddings.length})...</option>
               {savedBiddings.slice(0, 30).map((b: any) => {
@@ -478,12 +478,12 @@ export default function DrLiCalculadora2027({
         )}
 
         {companies.length > 0 && (
-          <div className="inline-flex items-center gap-1.5 ml-auto">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto sm:ml-auto min-w-0">
             <Building2 size={13} className="text-emerald-400 shrink-0" />
             <select
               value={selectedCompanyId}
               onChange={(e) => handleSelectCompany(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[230px] focus:outline-none focus:border-brand"
+              className="h-9 sm:h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs w-full min-w-0 max-w-full sm:max-w-[230px] focus:outline-none focus:border-brand"
             >
               <option value="">Empresa do Cofre...</option>
               {companies.map((c: any) => (

@@ -343,7 +343,7 @@ export default function DrLiCodigoLicitatorio({
         </div>
 
         {!quota?.is_unlimited && (
-          <div className="rounded-xl border border-amber-500/25 bg-[#0B101B] p-3.5 min-w-[230px] space-y-2 shrink-0">
+          <div className="rounded-xl border border-amber-500/25 bg-[#0B101B] p-3.5 w-full sm:w-auto sm:min-w-[230px] space-y-2 shrink-0">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-amber-300 font-semibold">Relatórios / Peças A4</span>
               <span className="font-bold text-white tabular-nums">
@@ -434,14 +434,14 @@ export default function DrLiCodigoLicitatorio({
             <h3 className="text-base font-bold text-ink">{selectedPlaybook.title}</h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto min-w-0">
             {savedBiddings.length > 0 && (
-              <div className="inline-flex items-center gap-1.5">
-                <FolderKanban size={13} className="text-amber-400" />
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <FolderKanban size={13} className="text-amber-400 shrink-0" />
                 <select
                   value={selectedBiddingId}
                   onChange={(e) => handleSelectBidding(e.target.value)}
-                  className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[220px]"
+                  className="h-9 sm:h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs w-full min-w-0 max-w-full sm:max-w-[220px]"
                 >
                   <option value="">Puxar do Kanban...</option>
                   {savedBiddings.slice(0, 25).map((b: any) => {
@@ -456,12 +456,12 @@ export default function DrLiCodigoLicitatorio({
               </div>
             )}
             {companies.length > 0 && (
-              <div className="inline-flex items-center gap-1.5">
-                <Building2 size={13} className="text-emerald-400" />
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <Building2 size={13} className="text-emerald-400 shrink-0" />
                 <select
                   value={selectedCompanyId}
                   onChange={(e) => handleSelectCompany(e.target.value)}
-                  className="h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs max-w-[200px]"
+                  className="h-9 sm:h-8 px-2.5 rounded-lg border border-hairline-strong bg-surface text-ink text-xs w-full min-w-0 max-w-full sm:max-w-[200px]"
                 >
                   <option value="">Vincular empresa...</option>
                   {companies.map((c: any) => (
@@ -666,7 +666,7 @@ export default function DrLiCodigoLicitatorio({
           <select
             value={selectedNorm}
             onChange={(e) => setSelectedNorm(e.target.value)}
-            className="h-10 px-3 rounded-xl border border-hairline-strong bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+            className="h-10 px-3 rounded-xl border border-hairline-strong bg-surface text-xs text-ink w-full sm:w-auto min-w-0 max-w-full focus:outline-none focus:border-brand"
           >
             <option value="">Todas as normas</option>
             {(normsInfo?.norms || []).map((n: any) => (

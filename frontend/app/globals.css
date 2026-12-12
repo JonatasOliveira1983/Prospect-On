@@ -2,6 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+
+  select,
+  input,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
 :root {
   /* Light Mode — Warm Editorial Neutral Ramp (unslop + DESIGN.md) */
   --bg-canvas: #FAF9F6;
