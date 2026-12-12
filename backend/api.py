@@ -4707,15 +4707,32 @@ async def create_assessoria_checkout_endpoint(
     return result
 
 
+_SYSTEM_HEALTH_CACHE: dict = {"ts": 0.0, "payload": None}
+_SYSTEM_HEALTH_TTL_SECONDS = 45.0
+
+
 @app.get("/api/admin/system-health")
-async def get_admin_system_health_endpoint(x_user_id: str = Header(None)):
+async def get_admin_system_health_endpoint(
+    force: bool = False,
+    x_user_id: str = Header(None),
+):
     """
     Semáforo de Saúde & Segurança em Tempo Real (Painel Administrativo Mestre).
-    Executa checagens reais de banco de dados, ferramentas, APIs governamentais e blindagem.
+    Executa checagens reais de banco de dados, ferramentas, APIs governamentais (em paralelo) e blindagem.
     """
     _require_master_admin(x_user_id)
+    import asyncio
     import time
     import httpx
+    from datetime import timezone
+
+    now_mono = time.monotonic()
+    if (
+        not force
+        and _SYSTEM_HEALTH_CACHE.get("payload") is not None
+        and (now_mono - float(_SYSTEM_HEALTH_CACHE.get("ts") or 0.0)) < _SYSTEM_HEALTH_TTL_SECONDS
+    ):
+        return _SYSTEM_HEALTH_CACHE["payload"]
 
     checks = []
 
@@ -4803,83 +4820,107 @@ async def get_admin_system_health_endpoint(x_user_id: str = Header(None)):
             "action_hint": "Conferir logs do Render para rtc_tax_service / legal_knowledge_service.",
         })
 
-    # 4. Radar PNCP Oficial (check ao vivo)
-    t_pncp = time.perf_counter()
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            r_pncp = await client.get(
+    # 4 e 5. Radar PNCP Oficial + Central SICAF (em paralelo com headers oficiais e fallback)
+    gov_headers = {
+        "User-Agent": "Prospect-On/9.0 (Cloud Health Monitor)",
+        "Accept": "application/json",
+    }
+
+    async def _probe_pncp() -> dict:
+        t_pncp = time.perf_counter()
+        today_ymd = datetime.now(timezone.utc).strftime("%Y%m%d")
+        pncp_targets = [
+            (
                 "https://pncp.gov.br/api/search/",
-                params={"q": "servicos", "tipos_documento": "edital", "pagina": 1, "tam_pagina": 1},
-            )
-        ms_pncp = round((time.perf_counter() - t_pncp) * 1000)
-        if r_pncp.status_code == 200:
-            checks.append({
-                "id": "pncp_api",
-                "name": "Radar PNCP Oficial",
-                "category": "Ferramentas",
-                "status": "ok",
-                "latency_ms": ms_pncp,
-                "summary": f"API oficial PNCP online ({ms_pncp}ms)",
-                "detail": "Varredura de editais e Mercado Atlas conectados ao PNCP.",
-                "action_hint": "",
-            })
-        else:
-            checks.append({
-                "id": "pncp_api",
-                "name": "Radar PNCP Oficial",
-                "category": "Ferramentas",
-                "status": "warn",
-                "latency_ms": ms_pncp,
-                "summary": f"PNCP retornou HTTP {r_pncp.status_code}",
-                "detail": "Instabilidade momentânea no portal do Governo Federal.",
-                "action_hint": "Aguardar estabilização do PNCP; demais portais seguem ativos.",
-            })
-    except Exception as exc:
-        checks.append({
+                {"q": "servicos", "tipos_documento": "edital", "pagina": 1, "tam_pagina": 1},
+                "Busca PNCP",
+            ),
+            (
+                "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
+                {
+                    "dataInicial": today_ymd,
+                    "dataFinal": today_ymd,
+                    "codigoModalidadeContratacao": 6,
+                    "pagina": 1,
+                    "tamanhoPagina": 10,
+                },
+                "API Consulta v1 PNCP",
+            ),
+            (
+                "https://pncp.gov.br/api/pncp/v1/orgaos/00394460000141",
+                {},
+                "API Órgãos v1 PNCP",
+            ),
+        ]
+        last_err = ""
+        async with httpx.AsyncClient(timeout=6.0, follow_redirects=True, headers=gov_headers) as client:
+            for url, params, label in pncp_targets:
+                try:
+                    r_pncp = await client.get(url, params=params)
+                    ms_pncp = round((time.perf_counter() - t_pncp) * 1000)
+                    if r_pncp.status_code in (200, 204):
+                        return {
+                            "id": "pncp_api",
+                            "name": "Radar PNCP Oficial",
+                            "category": "Ferramentas",
+                            "status": "ok",
+                            "latency_ms": ms_pncp,
+                            "summary": f"{label} online ({ms_pncp}ms)",
+                            "detail": "Varredura de editais e Mercado Atlas conectados ao PNCP.",
+                            "action_hint": "",
+                        }
+                    last_err = f"{label} retornou HTTP {r_pncp.status_code}"
+                except Exception as exc:
+                    last_err = str(exc)[:140]
+        return {
             "id": "pncp_api",
             "name": "Radar PNCP Oficial",
             "category": "Ferramentas",
             "status": "warn",
-            "latency_ms": None,
-            "summary": "Timeout ao consultar PNCP (>5s)",
-            "detail": str(exc)[:140],
-            "action_hint": "Portal governamental lento no momento; reverificar em 1 minuto.",
-        })
+            "latency_ms": round((time.perf_counter() - t_pncp) * 1000),
+            "summary": "Instabilidade momentânea no PNCP",
+            "detail": last_err or "Portal governamental lento ou indisponível no momento.",
+            "action_hint": "Aguardar estabilização do PNCP; demais portais seguem ativos.",
+        }
 
-    # 5. Central SICAF (API Dados Abertos Compras.gov.br)
-    t_sicaf = time.perf_counter()
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            r_sicaf = await client.get(
-                "https://dadosabertos.compras.gov.br/modulo-fornecedor/2_consultarComprovanteNivelCadastramento",
-                params={"niFornecedor": "00000000000191", "pagina": 1, "tamanhoPagina": 1},
-            )
-        ms_sicaf = round((time.perf_counter() - t_sicaf) * 1000)
-        checks.append({
-            "id": "sicaf_api",
-            "name": "Central SICAF (Compras.gov.br)",
-            "category": "Ferramentas",
-            "status": "ok" if r_sicaf.status_code == 200 else "warn",
-            "latency_ms": ms_sicaf,
-            "summary": (
-                f"API oficial SICAF online ({ms_sicaf}ms)"
-                if r_sicaf.status_code == 200
-                else f"Compras.gov.br retornou HTTP {r_sicaf.status_code}"
-            ),
-            "detail": "Consulta de comprovantes de níveis de cadastramento SICAF.",
-            "action_hint": "" if r_sicaf.status_code == 200 else "Instabilidade externa no Compras.gov.br.",
-        })
-    except Exception as exc:
-        checks.append({
-            "id": "sicaf_api",
-            "name": "Central SICAF (Compras.gov.br)",
-            "category": "Ferramentas",
-            "status": "warn",
-            "latency_ms": None,
-            "summary": "Timeout na API do Compras.gov.br (>5s)",
-            "detail": str(exc)[:140],
-            "action_hint": "Servidor do governo lento no momento; reverificar em instantes.",
-        })
+    async def _probe_sicaf() -> dict:
+        t_sicaf = time.perf_counter()
+        try:
+            async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=gov_headers) as client:
+                r_sicaf = await client.get(
+                    "https://dadosabertos.compras.gov.br/modulo-fornecedor/2_consultarComprovanteNivelCadastramento",
+                    params={"niFornecedor": "00000000000191", "pagina": 1, "tamanhoPagina": 10},
+                )
+            ms_sicaf = round((time.perf_counter() - t_sicaf) * 1000)
+            return {
+                "id": "sicaf_api",
+                "name": "Central SICAF (Compras.gov.br)",
+                "category": "Ferramentas",
+                "status": "ok" if r_sicaf.status_code == 200 else "warn",
+                "latency_ms": ms_sicaf,
+                "summary": (
+                    f"API oficial SICAF online ({ms_sicaf}ms)"
+                    if r_sicaf.status_code == 200
+                    else f"Compras.gov.br retornou HTTP {r_sicaf.status_code}"
+                ),
+                "detail": "Consulta de comprovantes de níveis de cadastramento SICAF.",
+                "action_hint": "" if r_sicaf.status_code == 200 else "Instabilidade externa no Compras.gov.br.",
+            }
+        except Exception as exc:
+            return {
+                "id": "sicaf_api",
+                "name": "Central SICAF (Compras.gov.br)",
+                "category": "Ferramentas",
+                "status": "warn",
+                "latency_ms": round((time.perf_counter() - t_sicaf) * 1000),
+                "summary": "Timeout na API do Compras.gov.br (>8s)",
+                "detail": str(exc)[:140],
+                "action_hint": "Servidor do governo lento no momento; reverificar em instantes.",
+            }
+
+    pncp_check, sicaf_check = await asyncio.gather(_probe_pncp(), _probe_sicaf())
+    checks.append(pncp_check)
+    checks.append(sicaf_check)
 
     # 6. Pagamentos Asaas (Planos & Assessoria)
     asaas_key = (os.environ.get("ASAAS_API_KEY") or "").strip()
@@ -4952,12 +4993,15 @@ async def get_admin_system_health_endpoint(x_user_id: str = Header(None)):
     ok_count = sum(1 for c in checks if c["status"] == "ok")
 
     overall_status = "error" if error_count > 0 else ("warn" if warn_count > 0 else "ok")
-    return {
+    payload = {
         "overall_status": overall_status,
         "checked_at": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
         "counts": {"ok": ok_count, "warn": warn_count, "error": error_count, "total": len(checks)},
         "checks": checks,
     }
+    _SYSTEM_HEALTH_CACHE["ts"] = time.monotonic()
+    _SYSTEM_HEALTH_CACHE["payload"] = payload
+    return payload
 
 
 @app.get("/api/system/version")

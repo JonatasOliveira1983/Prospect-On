@@ -697,8 +697,8 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
       body: JSON.stringify(payload),
     }),
-  adminSystemHealth: () =>
-    fetch(`${BACKEND}/api/admin/system-health`, {
+  adminSystemHealth: (force: boolean = false) =>
+    fetch(`${BACKEND}/api/admin/system-health${force ? '?force=true' : ''}`, {
       cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),

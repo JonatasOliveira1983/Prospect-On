@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { swrGet, swrSet } from "../lib/swrCache";
 
 interface HealthCheckItem {
   id: string;
@@ -36,14 +37,22 @@ export default function AdminHealthTrafficLight() {
   const [expanded, setExpanded] = useState(false);
   const [fetchError, setFetchError] = useState("");
 
-  const runCheck = async () => {
+  const runCheck = async (force: boolean = false) => {
+    if (!force) {
+      const cached = swrGet<SystemHealthPayload>("admin_system_health", 45_000);
+      if (cached) {
+        setHealth(cached);
+        setLoading(false);
+      }
+    }
     setLoading(true);
     setFetchError("");
     try {
-      const res = await api.adminSystemHealth();
+      const res = await api.adminSystemHealth(force);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: SystemHealthPayload = await res.json();
       setHealth(json);
+      swrSet("admin_system_health", json);
       if (json.overall_status === "error") setExpanded(true);
     } catch (e: any) {
       setFetchError(e?.message || "Falha ao conectar no servidor de saúde.");
@@ -54,7 +63,7 @@ export default function AdminHealthTrafficLight() {
   };
 
   useEffect(() => {
-    runCheck();
+    runCheck(false);
   }, []);
 
   const overall = fetchError ? "error" : health?.overall_status || "ok";
@@ -134,7 +143,7 @@ export default function AdminHealthTrafficLight() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={runCheck}
+            onClick={() => runCheck(true)}
             disabled={loading}
             className="h-8 px-3 rounded-lg border border-hairline bg-surface hover:bg-elevated text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >

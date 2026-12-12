@@ -40,7 +40,6 @@ export default function SystemLayout({
   const router = useRouter();
   const { theme, toggleTheme, mounted } = useTheme();
   const [authorized, setAuthorized] = useState(false);
-  const [splashDone, setSplashDone] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [viewMode, setViewMode] = useState<"desktop" | "app">("desktop");
@@ -85,11 +84,6 @@ export default function SystemLayout({
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => setSplashDone(true), 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     const syncProfile = () => {
       const userJson = localStorage.getItem("currentUser");
       if (!userJson) {
@@ -122,7 +116,7 @@ export default function SystemLayout({
     return () => window.removeEventListener("userprofilechange", syncProfile);
   }, [pathname, router]);
 
-  if (!authorized || !splashDone) {
+  if (!authorized) {
     return (
       <ProspectLoader
         label="Carregando ambiente de trabalho"

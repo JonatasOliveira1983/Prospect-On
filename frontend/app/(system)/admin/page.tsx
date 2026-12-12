@@ -26,7 +26,6 @@ import {
   Moon,
   Mail,
 } from "lucide-react";
-import html2canvas from "html2canvas";
 import { api, BACKEND } from "../../../lib/api";
 import VoucherCardBanner, {
   VOUCHER_FORMAT_DIMENSIONS,
@@ -426,6 +425,7 @@ export default function AdminControlPanelPage() {
           })
       )
     );
+    const { default: html2canvas } = await import("html2canvas");
     return html2canvas(voucherCardRef.current, {
       scale: 2,
       useCORS: true,
