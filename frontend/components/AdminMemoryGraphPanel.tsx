@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
   Cpu,
@@ -265,11 +265,19 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
     [edges, selectedNode]
   );
 
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    setZoom((z) => Math.min(2.6, Math.max(0.55, Number((z * factor).toFixed(2)))));
-  };
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      setZoom((z) => Math.min(2.6, Math.max(0.55, Number((z * factor).toFixed(2)))));
+    };
+    el.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onNativeWheel);
+  }, []);
 
   const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
     dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
@@ -488,8 +496,8 @@ export default function AdminMemoryGraphPanel({ data, loading, onRefresh }: Prop
           {/* Viewport SVG da Galáxia */}
           <div className="relative flex-1 rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_center,#111A30_0%,#070B14_75%)] overflow-hidden min-h-[460px]">
             <svg
+              ref={svgRef}
               viewBox="0 0 960 540"
-              onWheel={handleWheel}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
