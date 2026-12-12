@@ -3819,10 +3819,10 @@ def get_user_painel_summary_endpoint(force: bool = False, x_user_id: str = Heade
         ORDER BY id DESC
         LIMIT 200
     """
-    docs_sql = "SELECT id, COALESCE(validity_status, 'VALIDO'), COALESCE(name, '') FROM user_documents WHERE user_id = ?"
+    docs_sql = "SELECT id, COALESCE(expiry_date, ''), COALESCE(title, '') FROM user_documents WHERE user_id = ?"
     comp_sql = """
-        SELECT id, COALESCE(company_name, ''), COALESCE(trade_name, ''), COALESCE(cnpj, ''),
-               COALESCE(logo_data_url, ''), COALESCE(is_default, 0)
+        SELECT id, COALESCE(razao_social, ''), COALESCE(nome_fantasia, ''), COALESCE(cnpj, ''),
+               COALESCE(logo_data, ''), COALESCE(is_default, 0)
         FROM user_companies
         WHERE user_id = ?
         ORDER BY is_default DESC, id DESC
@@ -3877,10 +3877,25 @@ def get_user_painel_summary_endpoint(force: bool = False, x_user_id: str = Heade
                 "dossier": bool(r[9]),
             })
 
+        today_date = datetime.now().date()
         for r in c_d.fetchall():
+            expiry_str = str(r[1] or "").strip()
+            v_status = "SEM_VALIDADE"
+            if expiry_str:
+                try:
+                    exp_date = datetime.fromisoformat(expiry_str[:10]).date()
+                    d_left = (exp_date - today_date).days
+                    if d_left < 0:
+                        v_status = "VENCIDO"
+                    elif d_left <= 15:
+                        v_status = "VENCE_EM_BREVE"
+                    else:
+                        v_status = "VALIDO"
+                except Exception:
+                    v_status = "SEM_VALIDADE"
             docs_list.append({
                 "id": r[0],
-                "validity_status": r[1] or "VALIDO",
+                "validity_status": v_status,
                 "name": r[2] or "",
             })
 
