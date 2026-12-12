@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { BACKEND } from "../lib/api";
 
-export const APP_VERSION = "7.2.0-CLOUD";
+export const APP_VERSION = "9.0.0-CLOUD";
 
 export default function AppVersionButton({
   className = "",
@@ -26,26 +26,45 @@ export default function AppVersionButton({
         await Promise.all(keys.map((k) => caches.delete(k)));
       }
 
-      // 2. Forçar atualização / desregistro dos Service Workers antigos e re-registro do sw.js
+      // 2. Forçar ativação ou desregistro dos Service Workers antigos para garantir bundle novo no mobile PWA
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => r.unregister())));
+        await Promise.all(
+          regs.map(async (r) => {
+            try {
+              r.active?.postMessage({ type: "CLEAR_CACHE" });
+              r.waiting?.postMessage({ type: "SKIP_WAITING" });
+              await r.update();
+              await r.unregister();
+            } catch {
+              await r.unregister().catch(() => {});
+            }
+          })
+        );
       }
 
-      // 3. Pingar manifest e backend com cache-busting para confirmar versão mais recente
-      await Promise.allSettled([
+      // 3. Pingar manifest e endpoint de versão do backend com cache-busting
+      let remoteVersion = APP_VERSION.replace("-CLOUD", "");
+      const [, versionRes] = await Promise.allSettled([
         fetch(`/manifest.json?ts=${Date.now()}`, { cache: "no-store" }),
-        fetch(`${BACKEND}/?ts=${Date.now()}`, { cache: "no-store" }),
+        fetch(`${BACKEND}/api/system/version?ts=${Date.now()}`, { cache: "no-store" }),
       ]);
 
-      setStatusMsg(`Atualizado (${APP_VERSION})`);
+      if (versionRes.status === "fulfilled" && versionRes.value.ok) {
+        const data = await versionRes.value.json().catch(() => null);
+        if (data?.version) {
+          remoteVersion = String(data.version);
+        }
+      }
+
+      setStatusMsg(`Atualizado (v${remoteVersion})`);
 
       // 4. Recarregar página com cache-busting para aplicar bundle, ícones e cores novas
       setTimeout(() => {
         const url = new URL(window.location.href);
         url.searchParams.set("_v", String(Date.now()));
         window.location.replace(url.toString());
-      }, 1200);
+      }, 900);
     } catch {
       setUpdating(false);
       setStatusMsg(null);
