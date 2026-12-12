@@ -297,154 +297,20 @@ export default function SystemLayout({
               >
                 <Menu size={18} strokeWidth={1.5} />
               </button>
-              <Link href="/captacao-oportunidades" className="flex items-center">
+              <Link href="/painel" className="flex items-center">
                 <ProspectLogo height={24} />
               </Link>
             </div>
           </header>
 
-          {/* Drawer Retrátil */}
+          {/* Drawer Retrátil Unificado (mesmo menu completo da Sidebar Desktop) */}
           {drawerOpen && (
             <div className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-sm flex">
-              <div className="w-72 h-full bg-elevated border-r border-hairline p-4 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-hairline pb-3">
-                    <ProspectLogo height={24} />
-                    <button
-                      type="button"
-                      onClick={() => setDrawerOpen(false)}
-                      className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
-                      aria-label="Fechar menu"
-                    >
-                      <X size={18} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                  <nav className="space-y-1">
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=vault"
-                      className={drawerLinkClass}
-                    >
-                      <Building2 size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Empresas Participantes</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=search"
-                      className={drawerLinkClass}
-                    >
-                      <Compass size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Captação Nacional</span>
-                    </Link>
-                    <Link
-                      onClick={() => setDrawerOpen(false)}
-                      href="/captacao-oportunidades?tab=saved"
-                      className={drawerLinkClass}
-                    >
-                      <FileSpreadsheet size={16} strokeWidth={1.5} className="text-ink-muted" />
-                      <span>Planilha e Kanban</span>
-                    </Link>
-
-                    {/* Módulos exclusivos de plano pago */}
-                    {[
-                      { icon: Bell, label: "Boletim diário" },
-                      { icon: TrendingUp, label: "Mercado e Catmat" },
-                      { icon: Radio, label: "Sala de disputa" },
-                    ].map((mod) => {
-                      const ModIcon = mod.icon;
-                      return (
-                        <Link
-                          key={mod.label}
-                          onClick={() => setDrawerOpen(false)}
-                          href="/planos"
-                          title="Exclusivo de planos pagos — clique para conhecer"
-                          className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-elevated/60 transition-colors"
-                        >
-                          <span className="inline-flex items-center gap-2.5 min-w-0">
-                            <ModIcon size={16} strokeWidth={1.5} className="shrink-0 opacity-70" />
-                            <span className="truncate">{mod.label}</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-hairline text-[9px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300 shrink-0">
-                            <Lock size={9} />
-                            Plano Pago
-                          </span>
-                        </Link>
-                      );
-                    })}
-
-                    <div className="pt-2 mt-2 border-t border-hairline space-y-1">
-                      <Link
-                        onClick={() => setDrawerOpen(false)}
-                        href="/planos"
-                        className={drawerLinkClass}
-                      >
-                        <TrendingUp size={16} strokeWidth={1.5} className="text-brand-ink" />
-                        <span>Planos e Upgrade</span>
-                      </Link>
-                      <Link
-                        onClick={() => setDrawerOpen(false)}
-                        href="/minha-conta"
-                        className={drawerLinkClass}
-                      >
-                        <User size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        <span>Minha conta</span>
-                      </Link>
-                      {isAdmin && (
-                        <Link
-                          onClick={() => setDrawerOpen(false)}
-                          href="/admin"
-                          className="flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] text-brand-ink bg-brand-subtle font-medium"
-                        >
-                          <ShieldCheck size={16} strokeWidth={1.5} />
-                          <span>Painel admin</span>
-                        </Link>
-                      )}
-                      <Link
-                        onClick={() => setDrawerOpen(false)}
-                        href="/config"
-                        className={drawerLinkClass}
-                      >
-                        <Settings size={16} strokeWidth={1.5} className="text-ink-muted" />
-                        <span>Config</span>
-                      </Link>
-                    </div>
-                  </nav>
-                </div>
-
-                {/* Rodapé: avatar circular + e-mail cadastrado + ícone de sair da conta */}
-                <div className="border-t border-hairline pt-3 flex items-center justify-between gap-2">
-                  <Link
-                    href="/minha-conta"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2.5 min-w-0 flex-1 px-1.5 py-1 rounded-lg hover:bg-surface transition-colors"
-                    title="Abrir Minha conta"
-                  >
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt={currentUser?.name || "Avatar"}
-                        className="w-8 h-8 rounded-full object-cover border border-hairline shrink-0"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-surface border border-hairline flex items-center justify-center text-[11px] font-semibold text-ink shrink-0">
-                        {(currentUser?.name || currentUser?.email || "U").slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <span className="text-xs text-ink truncate">
-                      {currentUser?.email || ""}
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-8 h-8 rounded-lg text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                    title="Sair da conta"
-                    aria-label="Sair da conta"
-                  >
-                    <LogOut size={16} strokeWidth={1.5} />
-                  </button>
-                </div>
-              </div>
+              <Sidebar
+                variant="drawer"
+                onNavigate={() => setDrawerOpen(false)}
+                onClose={() => setDrawerOpen(false)}
+              />
               <div className="flex-1" onClick={() => setDrawerOpen(false)} />
             </div>
           )}

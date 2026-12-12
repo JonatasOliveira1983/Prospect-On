@@ -19,6 +19,7 @@ import {
   Sparkles,
   LayoutDashboard,
   Scale,
+  X,
 } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
 import { useTheme } from "../../components/ThemeProvider";
@@ -37,7 +38,17 @@ function getInitials(name?: string, email?: string) {
   return (email || "US").slice(0, 2).toUpperCase();
 }
 
-function SidebarNavContent() {
+interface SidebarProps {
+  variant?: "desktop" | "drawer";
+  onNavigate?: () => void;
+  onClose?: () => void;
+}
+
+function SidebarNavContent({
+  variant = "desktop",
+  onNavigate,
+  onClose,
+}: SidebarProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -60,13 +71,16 @@ function SidebarNavContent() {
             reg.active?.postMessage({ type: "CLEAR_CACHE" });
             reg.waiting?.postMessage({ type: "SKIP_WAITING" });
             await reg.update().catch(() => {});
+            await reg.unregister().catch(() => {});
           })
         );
       }
     } catch {
       // ignore
     } finally {
-      window.location.reload();
+      const url = new URL(window.location.href);
+      url.searchParams.set("_v", String(Date.now()));
+      window.location.replace(url.toString());
     }
   };
 
@@ -94,6 +108,7 @@ function SidebarNavContent() {
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     localStorage.removeItem("authToken");
+    onNavigate?.();
     router.push("/");
   };
 
@@ -229,12 +244,32 @@ function SidebarNavContent() {
     return Math.max(0, Math.ceil(diff / 86400000));
   })();
 
+  const isDrawer = variant === "drawer";
+
   return (
-    <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline flex-col p-4 fixed left-0 top-0 z-50">
+    <aside
+      className={
+        isDrawer
+          ? "flex w-72 max-w-[85vw] h-full bg-surface border-r border-hairline flex-col p-4"
+          : "hidden lg:flex w-64 h-screen bg-surface border-r border-hairline flex-col p-4 fixed left-0 top-0 z-50"
+      }
+    >
       <div className="px-2 pt-1 pb-4 border-b border-hairline">
-        <Link href="/painel" className="inline-flex items-center">
-          <ProspectLogo height={26} />
-        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/painel" onClick={onNavigate} className="inline-flex items-center">
+            <ProspectLogo height={26} />
+          </Link>
+          {isDrawer && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-elevated/70 cursor-pointer transition-colors"
+              aria-label="Fechar menu"
+            >
+              <X size={18} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="text-xs text-ink-muted">16+ Fontes Oficiais · v9.0</p>
           <button
@@ -250,6 +285,7 @@ function SidebarNavContent() {
         {trialDaysLeft !== null && (
           <Link
             href="/planos"
+            onClick={onNavigate}
             className="mt-2.5 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-brand/10 border border-brand/25 text-[11px] font-medium text-brand-ink hover:bg-brand/15 transition-colors"
           >
             <span>
@@ -273,6 +309,7 @@ function SidebarNavContent() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={onNavigate}
                     title="Recurso de planos pagos — clique para conhecer"
                     className="flex items-center justify-between gap-2 h-9 px-3 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-elevated/60 transition-colors"
                   >
@@ -288,7 +325,12 @@ function SidebarNavContent() {
                 );
               }
               return (
-                <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={navLinkClass(item.active)}
+                >
                   <Icon
                     size={16}
                     strokeWidth={1.5}
@@ -307,7 +349,12 @@ function SidebarNavContent() {
             {accountItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Link key={item.href} href={item.href} className={navLinkClass(item.active)}>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={navLinkClass(item.active)}
+                >
                   <Icon
                     size={16}
                     strokeWidth={1.5}
@@ -326,6 +373,7 @@ function SidebarNavContent() {
         <div className="pt-3 border-t border-hairline flex items-center justify-between gap-2">
           <Link
             href="/minha-conta"
+            onClick={onNavigate}
             className="flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-elevated/70 transition-colors min-w-0 flex-1"
             title="Abrir Minha conta"
           >
@@ -359,14 +407,21 @@ function SidebarNavContent() {
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar(props: SidebarProps = {}) {
+  const isDrawer = props.variant === "drawer";
   return (
     <Suspense
       fallback={
-        <aside className="hidden lg:flex w-64 h-screen bg-surface border-r border-hairline fixed left-0 top-0 z-50" />
+        <aside
+          className={
+            isDrawer
+              ? "flex w-72 max-w-[85vw] h-full bg-surface border-r border-hairline"
+              : "hidden lg:flex w-64 h-screen bg-surface border-r border-hairline fixed left-0 top-0 z-50"
+          }
+        />
       }
     >
-      <SidebarNavContent />
+      <SidebarNavContent {...props} />
     </Suspense>
   );
 }
