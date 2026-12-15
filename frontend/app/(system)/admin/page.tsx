@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   Search,
@@ -872,6 +873,12 @@ export default function AdminControlPanelPage() {
             {tab.label}
           </button>
         ))}
+        <Link
+          href="/admin/apresentacoes"
+          className="h-9 px-3.5 sm:px-4 rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 bg-surface text-brand hover:bg-brand hover:text-white border border-brand/40"
+        >
+          Apresentações (Prezi Studio) ↗
+        </Link>
       </div>
 
       {msg && (

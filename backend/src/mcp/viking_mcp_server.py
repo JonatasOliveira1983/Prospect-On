@@ -267,6 +267,70 @@ class VikingMCPServer:
                     },
                     "required": ["orgao_contratante", "numero_contrato", "objeto_contrato", "valor_contrato"]
                 }
+            },
+            {
+                "name": "list_presentations",
+                "description": "Lista todas as apresentações do Prezi Studio salvas no Turso (título, modelo orbital/journey/freeform, tema e quantidade de tópicos).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "name": "get_presentation",
+                "description": "Lê uma apresentação completa do Prezi Studio no Turso, incluindo todos os nós (título, subtítulo, bullets, coordenadas x/y, cor e imagem).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "presentation_id": {"type": "string"}
+                    },
+                    "required": ["presentation_id"]
+                }
+            },
+            {
+                "name": "create_presentation",
+                "description": "Cria uma nova apresentação no Prezi Studio (Turso) escolhendo o modelo espacial (orbital, journey ou freeform), tema de fundo (white, editorial, dark, custom) e tópicos opcionais.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "description": {"type": "string", "default": ""},
+                        "template": {"type": "string", "enum": ["orbital", "globe", "journey", "freeform"], "default": "orbital"},
+                        "theme": {"type": "string", "enum": ["white", "editorial", "dark", "custom"], "default": "white"},
+                        "custom_bg": {"type": "string", "default": "#FFFFFF"},
+                        "show_logo": {"type": "boolean", "default": True},
+                        "slides": {"type": "array", "items": {"type": "object"}}
+                    },
+                    "required": ["title"]
+                }
+            },
+            {
+                "name": "upsert_presentation_node",
+                "description": "Cria ou atualiza um tópico (nó) específico dentro de uma apresentação existente no Turso.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "presentation_id": {"type": "string"},
+                        "node": {"type": "object", "description": "Objeto do nó com id (opcional para novo), shortLabel, tag, title, subtitle, bullets, accent, x, y, rotation, imageUrl, speakerNote."}
+                    },
+                    "required": ["presentation_id", "node"]
+                }
+            },
+            {
+                "name": "update_presentation_settings",
+                "description": "Atualiza título, modelo espacial, tema/cor de fundo ou exibição do logo Prospect-On em uma apresentação do Turso.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "presentation_id": {"type": "string"},
+                        "title": {"type": "string"},
+                        "template": {"type": "string", "enum": ["orbital", "globe", "journey", "freeform"]},
+                        "theme": {"type": "string", "enum": ["white", "editorial", "dark", "custom"]},
+                        "custom_bg": {"type": "string"},
+                        "show_logo": {"type": "boolean"}
+                    },
+                    "required": ["presentation_id"]
+                }
             }
         ]
 
@@ -524,5 +588,51 @@ class VikingMCPServer:
                     "pct_ajuste": pct_aj,
                 },
             }
+
+        elif name == "list_presentations":
+            items = self.db.list_admin_presentations()
+            return {"success": True, "total": len(items), "items": items}
+
+        elif name == "get_presentation":
+            pres_id = str(arguments.get("presentation_id") or "").strip()
+            pres = self.db.get_admin_presentation(pres_id)
+            if not pres:
+                return {"success": False, "error": f"Apresentação '{pres_id}' não encontrada"}
+            return {"success": True, "presentation": pres}
+
+        elif name == "create_presentation":
+            pres = self.db.create_admin_presentation(
+                title=str(arguments.get("title") or "Nova Apresentação"),
+                description=str(arguments.get("description") or ""),
+                template=str(arguments.get("template") or "orbital"),
+                theme=str(arguments.get("theme") or "white"),
+                custom_bg=str(arguments.get("custom_bg") or "#FFFFFF"),
+                show_logo=bool(arguments.get("show_logo", True)),
+                slides=arguments.get("slides") if isinstance(arguments.get("slides"), list) else None,
+                created_by="mcp_agent",
+            )
+            return {"success": True, "presentation": pres}
+
+        elif name == "upsert_presentation_node":
+            pres_id = str(arguments.get("presentation_id") or "").strip()
+            node = arguments.get("node")
+            if not isinstance(node, dict):
+                return {"success": False, "error": "Parâmetro 'node' deve ser um objeto JSON"}
+            pres = self.db.upsert_admin_presentation_node(pres_id, node)
+            if not pres:
+                return {"success": False, "error": f"Apresentação '{pres_id}' não encontrada"}
+            return {"success": True, "presentation": pres}
+
+        elif name == "update_presentation_settings":
+            pres_id = str(arguments.get("presentation_id") or "").strip()
+            payload = {
+                k: v
+                for k, v in arguments.items()
+                if k in ("title", "description", "template", "theme", "custom_bg", "show_logo") and v is not None
+            }
+            pres = self.db.update_admin_presentation(pres_id, payload)
+            if not pres:
+                return {"success": False, "error": f"Apresentação '{pres_id}' não encontrada"}
+            return {"success": True, "presentation": pres}
 
         return {"success": False, "error": f"Ferramenta MCP '{name}' não reconhecida"}

@@ -744,6 +744,34 @@ class Database:
                     created_at TEXT
                 )
             """)
+
+            # 10. Studio de Apresentações Prezi (Admin + MCP no Turso)
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS admin_presentations (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    description TEXT DEFAULT '',
+                    template TEXT DEFAULT 'orbital',
+                    theme TEXT DEFAULT 'white',
+                    custom_bg TEXT DEFAULT '#FFFFFF',
+                    show_logo INTEGER DEFAULT 1,
+                    slides_json TEXT NOT NULL,
+                    created_by TEXT DEFAULT 'admin',
+                    created_at TEXT,
+                    updated_at TEXT
+                )
+            """)
+
+            self._run_query(conn, """
+                CREATE TABLE IF NOT EXISTS admin_presentation_assets (
+                    id TEXT PRIMARY KEY,
+                    presentation_id TEXT,
+                    filename TEXT,
+                    content_type TEXT,
+                    data_url TEXT NOT NULL,
+                    created_at TEXT
+                )
+            """)
             conn.commit()
 
     def save_interaction(self, lead_id, notes, return_date, contact_status='Aguardando Abordagem', email_sent_at=None, vision_image_url=None, user_id=None):
@@ -3692,6 +3720,622 @@ Suba todos esses PDFs uma única vez no **Cofre da Laura** no Prospect-On: a pla
             )
             conn.commit()
         return self.get_blog_post_by_slug(slug) or {"id": post_id, "slug": slug}
+
+    # =========================================================================
+    # STUDIO DE APRESENTAÇÕES PREZI (ADMIN + MCP — TURSO / SQLITE)
+    # =========================================================================
+
+    @staticmethod
+    def _default_presentation_nodes(template: str = "orbital") -> list:
+        tpl = (template or "orbital").strip().lower()
+
+        if tpl == "journey":
+            return [
+                {
+                    "id": "j-start",
+                    "shortLabel": "Início",
+                    "tag": "JORNADA 360° · PROSPECT-ON",
+                    "title": "Do Edital ao Contrato Assinado",
+                    "subtitle": "Uma jornada guiada por Agentes de IA em 6 estações — da captação nacional à margem protegida.",
+                    "bullets": [
+                        "27 UFs e 16+ portais públicos integrados",
+                        "944 artigos da Lei 14.133/2021 em memória",
+                        "Motor CBS/IBS + Trava automática Stop-Loss",
+                    ],
+                    "accent": "#EF3333",
+                    "x": 200,
+                    "y": 900,
+                    "scale": 1.0,
+                    "rotation": 0,
+                    "imageUrl": "",
+                    "speakerNote": "Apresente a visão de ponta a ponta: a empresa sai da operação manual para um fluxo contínuo e auditável.",
+                },
+                {
+                    "id": "j-radar",
+                    "shortLabel": "1. Captação",
+                    "tag": "ESTAÇÃO 01 · ARGOS",
+                    "title": "Radar Nacional em Português Natural",
+                    "subtitle": "Varredura e deduplicação automática no PNCP, Compras.gov, BLL, BNC, Sistema S e estatais.",
+                    "bullets": [
+                        "Busca por objeto, UF, valor e modalidade em segundos",
+                        "Zero editais duplicados entre portais",
+                        "Alertas estratégicos direto no Kanban",
+                    ],
+                    "accent": "#EF3333",
+                    "x": 1150,
+                    "y": 540,
+                    "scale": 1.05,
+                    "rotation": -2,
+                    "imageUrl": "",
+                    "speakerNote": "Mostre como o Argos substitui horas de garimpo manual em dezenas de portais.",
+                },
+                {
+                    "id": "j-laura",
+                    "shortLabel": "2. Habilitação",
+                    "tag": "ESTAÇÃO 02 · COFRE DA LAURA",
+                    "title": "Auditoria Real de PDFs e Certidões",
+                    "subtitle": "A Laura lê o conteúdo real das certidões, contrato social e atestados cruzando com o edital.",
+                    "bullets": [
+                        "Validação automática de CND Federal, FGTS e Municipal",
+                        "Cruzamento de CNAE e quantitativos de atestados",
+                        "Alerta proativo antes do vencimento",
+                    ],
+                    "accent": "#10B981",
+                    "x": 2150,
+                    "y": 1180,
+                    "scale": 1.05,
+                    "rotation": 2,
+                    "imageUrl": "",
+                    "speakerNote": "Reforce que não é uma pasta passiva: a Laura audita o PDF real e evita desclassificação.",
+                },
+                {
+                    "id": "j-drli",
+                    "shortLabel": "3. Jurídico",
+                    "tag": "ESTAÇÃO 03 · DR. LI",
+                    "title": "Edital em RAM + Minutas A4 Instantâneas",
+                    "subtitle": "Respostas citando a página exata do edital e minutas prontas fundamentadas na Lei 14.133/2021.",
+                    "bullets": [
+                        "Citação exata de página e item sem achismo",
+                        "Esclarecimento, Impugnação, Recurso e Reequilíbrio",
+                        "Exportação imediata em PDF A4",
+                    ],
+                    "accent": "#3B82F6",
+                    "x": 3150,
+                    "y": 560,
+                    "scale": 1.05,
+                    "rotation": -2,
+                    "imageUrl": "",
+                    "speakerNote": "Destaque a segurança jurídica: cada afirmação aponta a página exata do documento oficial.",
+                },
+                {
+                    "id": "j-sentinela",
+                    "shortLabel": "4. Disputa",
+                    "tag": "ESTAÇÃO 04 · ATLAS + SENTINELA",
+                    "title": "Preço Real PNCP + Trava Stop-Loss",
+                    "subtitle": "Mediana sem outliers, cálculo CBS/IBS (2026–2033) por UF e bloqueio contra lance no prejuízo.",
+                    "bullets": [
+                        "Referência real de mercado limpa de outliers",
+                        "Simulador tributário da Reforma por UF",
+                        "Trava automática protege a margem mínima ao vivo",
+                    ],
+                    "accent": "#F59E0B",
+                    "x": 4150,
+                    "y": 1160,
+                    "scale": 1.05,
+                    "rotation": 2,
+                    "imageUrl": "",
+                    "speakerNote": "Ponto de maior impacto financeiro: impedir o empresário de ganhar licitação dando prejuízo.",
+                },
+                {
+                    "id": "j-cta",
+                    "shortLabel": "5. Próximo Passo",
+                    "tag": "ESTAÇÃO FINAL · COMEÇO IMEDIATO",
+                    "title": "15 Dias Grátis Sem Cartão de Crédito",
+                    "subtitle": "Teste a operação 360° na prática em menos de 1 minuto. Planos a partir de R$ 147/mês.",
+                    "bullets": [
+                        "Liberação imediata em prospect-on.com",
+                        "Ambiente isolado multi-empresa com LGPD",
+                        "Sem contratos engessados",
+                    ],
+                    "accent": "#EF3333",
+                    "x": 5100,
+                    "y": 840,
+                    "scale": 1.0,
+                    "rotation": 0,
+                    "imageUrl": "",
+                    "speakerNote": "Convide para ativar o teste gratuito de 15 dias ao vivo ainda na reunião.",
+                },
+            ]
+
+        if tpl == "freeform":
+            return [
+                {
+                    "id": "f-cover",
+                    "shortLabel": "Capa",
+                    "tag": "CANVAS LIVRE · PROSPECT-ON",
+                    "title": "Nova Apresentação Estratégica",
+                    "subtitle": "Clique em Editar para personalizar títulos, textos, imagens, cores de fundo e posição dos blocos.",
+                    "bullets": [
+                        "Arraste os blocos livremente no modo Editor",
+                        "Adicione novos tópicos ou peça para a IA via MCP",
+                        "Use o zoom livre com o mouse durante a call",
+                    ],
+                    "accent": "#EF3333",
+                    "x": 1600,
+                    "y": 950,
+                    "scale": 1.0,
+                    "rotation": 0,
+                    "imageUrl": "",
+                    "speakerNote": "Template livre pronto para montar qualquer narrativa comercial ou executiva.",
+                },
+                {
+                    "id": "f-topic-1",
+                    "shortLabel": "Tópico 1",
+                    "tag": "BLOCO 01",
+                    "title": "Contexto & Oportunidade",
+                    "subtitle": "Espaço dedicado ao diagnóstico do cliente ou cenário do mercado.",
+                    "bullets": [
+                        "Ponto principal 1",
+                        "Ponto principal 2",
+                        "Métrica ou evidência real",
+                    ],
+                    "accent": "#3B82F6",
+                    "x": 2700,
+                    "y": 650,
+                    "scale": 1.0,
+                    "rotation": 0,
+                    "imageUrl": "",
+                    "speakerNote": "Detalhe o contexto específico do cliente.",
+                },
+                {
+                    "id": "f-topic-2",
+                    "shortLabel": "Tópico 2",
+                    "tag": "BLOCO 02",
+                    "title": "Proposta & Próximos Passos",
+                    "subtitle": "Resumo executivo, entregáveis e chamada para ação.",
+                    "bullets": [
+                        "Entregável chave",
+                        "Cronograma de implantação",
+                        "Próximo passo imediato",
+                    ],
+                    "accent": "#10B981",
+                    "x": 2700,
+                    "y": 1350,
+                    "scale": 1.0,
+                    "rotation": 0,
+                    "imageUrl": "",
+                    "speakerNote": "Feche com um próximo passo concreto.",
+                },
+            ]
+
+        # Padrão: ORBITAL (Apresentação Executiva · Prospect-On 2026)
+        return [
+            {
+                "id": "problema",
+                "shortLabel": "O Choque",
+                "tag": "ESTAÇÃO 01 · POR QUE AGORA?",
+                "title": "Lei 14.133 + Fim do PIS/COFINS (CBS/IBS)",
+                "subtitle": "Compras públicas movimentam bilhões em 27 UFs, mas o empresário enfrenta dois choques regulatórios simultâneos.",
+                "bullets": [
+                    "Nova Lei de Licitações (14.133/2021) exige precisão jurídica e documental",
+                    "Reforma Tributária (LC 214/2025): fim de PIS/COFINS e entrada de CBS/IBS",
+                    "Empresários estão perdidos no cálculo de impostos — quem errar margem quebra",
+                ],
+                "accent": "#EF3333",
+                "x": 1537,
+                "y": 1752,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "",
+                "speakerNote": "Parte 1 (Sistema): abra situando o timing — estamos na maior virada tributária e jurídica da década.",
+            },
+            {
+                "id": "voz",
+                "shortLabel": "Chat por Voz",
+                "tag": "ESTAÇÃO 02 · UX DIFERENCIADA",
+                "title": "Aperte o Play e Fale com a Plataforma",
+                "subtitle": "Enquanto rivais exigem filtros complexos, no Prospect-On o empresário fala o que quer e os agentes executam.",
+                "bullets": [
+                    "Comando por voz: 'Quero X oportunidades, acima de R$ Y, do nicho Z, até a data W'",
+                    "Argos varre e deduplica 16+ portais oficiais em 27 UFs em segundos",
+                    "Cofre da Laura já audita os PDFs e certidões da empresa contra o edital",
+                ],
+                "accent": "#F97316",
+                "x": 1291,
+                "y": 1075,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "/prezi/voice-chat.jpg",
+                "speakerNote": "Parte 1 (Sistema): destaque o diferencial de experiência por voz.",
+            },
+            {
+                "id": "drli",
+                "shortLabel": "Dr. Li",
+                "tag": "ESTAÇÃO 03 · JURÍDICO EM RAM",
+                "title": "Dr. Li: Página Exata + Minutas A4",
+                "subtitle": "Especialista jurídico em memória embasado nos 944 artigos da Lei 14.133/2021 — zero achismo.",
+                "bullets": [
+                    "Lê o edital inteiro em memória e cita a página e o item exatos",
+                    "Gera Esclarecimento, Impugnação, Recurso e Reequilíbrio em PDF A4",
+                    "Entrega em segundos o que uma consultoria tradicional cobra caro e leva dias",
+                ],
+                "accent": "#0D9488",
+                "x": 1640,
+                "y": 576,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "/prezi/dr-li.jpg",
+                "speakerNote": "Parte 1 (Sistema): ativo proprietário de retenção e autoridade jurídica.",
+            },
+            {
+                "id": "calculadora",
+                "shortLabel": "Calc. CBS/IBS",
+                "tag": "ESTAÇÃO 04 · REFORMA + STOP-LOSS",
+                "title": "Calculadora CBS/IBS + Trava Stop-Loss",
+                "subtitle": "Resolve a maior dor atual do empresário (fim do PIS/COFINS) e protege a margem mínima ao vivo no pregão.",
+                "bullets": [
+                    "Simulador tributário LC 214/2025 (CBS + IBS por UF, 2026–2033) já funcionando",
+                    "Trava automática Stop-Loss na Sala Sentinela impede lances no prejuízo",
+                    "Isca irresistível para aquisição (CAC baixo) e retenção forte (churn baixo)",
+                ],
+                "accent": "#EAB308",
+                "x": 2360,
+                "y": 576,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "/prezi/tax-calculator.jpg",
+                "speakerNote": "Parte 1 (Sistema): nossa calculadora resolve a dor da Reforma Tributária e protege a margem.",
+            },
+            {
+                "id": "escala",
+                "shortLabel": "Escala & Marketing",
+                "tag": "ESTAÇÃO 05 · CRESCIMENTO ACELERADO",
+                "title": "Produto Pronto · Foco Total em Tração",
+                "subtitle": "Sistema 100% construído em nuvem: o próximo salto é tráfego pago, marca forte e experiência impecável.",
+                "bullets": [
+                    "Tráfego Pago (Meta/Google Ads) com isca da Calculadora CBS/IBS + 15 dias grátis",
+                    "Marketing de autoridade (Dr. Li, Lei 14.133 e demonstrações reais por voz)",
+                    "Onboarding & CS para maximizar conversão em planos anuais e serviços VIP",
+                ],
+                "accent": "#6366F1",
+                "x": 2709,
+                "y": 1075,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "/prezi/growth-scale.jpg",
+                "speakerNote": "Transição: conclui a parte do sistema e passa a palavra para falar de mercado e valores.",
+            },
+            {
+                "id": "mercado",
+                "shortLabel": "Mercado & Exit",
+                "tag": "ESTAÇÃO 06 · VALIDAÇÃO REAL",
+                "title": "2 Anos com IA Valem por 15 de Mercado",
+                "subtitle": "Incumbentes levaram 11 a 25+ anos para formar base. Em 2024, uma entrante com IA provou tração rápida e Exit.",
+                "bullets": [
+                    "ConLicitação (25+ anos): +20.000 empresas · Effecti (13 anos): +3.000 · SIGA Pregão (11 anos): +3.000–3.400",
+                    "Licitei (fev/2024, <3 anos): 4.000–6.000 usuários + aporte de R$ 3,5M em 4 meses",
+                    "Liquidez comprovada: Licitei teve Exit (venda) em set/2025 para a MicroTécnica (MTEC)",
+                ],
+                "accent": "#9D174D",
+                "x": 2463,
+                "y": 1752,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "",
+                "speakerNote": "Parte 2 (Negócio): números reais dos concorrentes e Exit comprovado.",
+            },
+            {
+                "id": "monetizacao",
+                "shortLabel": "Valores & Receita",
+                "tag": "ESTAÇÃO 07 · DUPLA RECEITA PRONTA",
+                "title": "SaaS Recorrente + Serviços High-Ticket",
+                "subtitle": "Checkout Asaas 100% integrado (Pix, Cartão e Boleto) + entrada sem atrito com 15 dias grátis sem cartão.",
+                "bullets": [
+                    "SaaS Recorrente (MRR): Essencial R$ 147/mês · Profissional R$ 297/mês · Enterprise R$ 597/mês",
+                    "Serviços (Cashflow imediato): SICAF R$ 497 · Mentoria 2027 R$ 997 · Operação VIP R$ 19.997",
+                    "Os serviços pagam o CAC na entrada enquanto alimentam a base recorrente",
+                ],
+                "accent": "#3B82F6",
+                "x": 2000,
+                "y": 1920,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "",
+                "speakerNote": "Parte 2 (Negócio): 3 planos recorrentes + 3 pacotes de serviços já prontos no checkout Asaas.",
+            },
+            {
+                "id": "convite",
+                "shortLabel": "A Oportunidade",
+                "tag": "ESTAÇÃO 08 · PRÓXIMO PASSO",
+                "title": "Entrar Cedo na Nova Geração do Setor",
+                "subtitle": "Sistema pronto, diferenciais únicos (Voz, Dr. Li, CBS/IBS), dupla monetização e setor com Exit comprovado.",
+                "bullets": [
+                    "Produto 100% operacional em nuvem com arquitetura enxuta e escalável",
+                    "Dupla receita ativa (R$ 147/mês até R$ 19.997) pronta para escalar com tráfego",
+                    "Vamos estruturar juntos a aceleração do Prospect-On em todo o Brasil",
+                ],
+                "accent": "#111827",
+                "x": 1537,
+                "y": 1752,
+                "scale": 1.0,
+                "rotation": 0,
+                "imageUrl": "",
+                "speakerNote": "Parte 2 (Fechamento): espaço aberto para conversa sobre aporte e próximos passos.",
+            },
+        ]
+
+    def ensure_admin_presentations_seed(self):
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(conn, "SELECT COUNT(*) FROM admin_presentations")
+                row = cur.fetchone()
+                count = int(row[0]) if row else 0
+            if count == 0:
+                self.create_admin_presentation(
+                    title="Prospect-On · Apresentação Executiva 2026",
+                    description="Apresentação executiva estilo Prezi (Brasil Orbital) com fundo branco corporativo.",
+                    template="orbital",
+                    theme="white",
+                    custom_bg="#FFFFFF",
+                    show_logo=True,
+                    created_by="system",
+                )
+        except Exception as e:
+            logger.error(f"DB: Erro ao verificar seed de admin_presentations: {e}")
+
+    def list_admin_presentations(self) -> list:
+        self.ensure_admin_presentations_seed()
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT id, title, description, template, theme, custom_bg, show_logo,
+                           slides_json, created_by, created_at, updated_at
+                    FROM admin_presentations
+                    ORDER BY updated_at DESC, created_at DESC
+                    """,
+                )
+                rows = cur.fetchall()
+            items = []
+            for r in rows:
+                try:
+                    slides = json.loads(r[7] or "[]")
+                except Exception:
+                    slides = []
+                items.append(
+                    {
+                        "id": r[0],
+                        "title": r[1],
+                        "description": r[2] or "",
+                        "template": r[3] or "orbital",
+                        "theme": r[4] or "white",
+                        "custom_bg": r[5] or "#FFFFFF",
+                        "show_logo": bool(r[6] if r[6] is not None else 1),
+                        "slides_count": len(slides),
+                        "created_by": r[8] or "admin",
+                        "created_at": r[9] or "",
+                        "updated_at": r[10] or "",
+                    }
+                )
+            return items
+        except Exception as e:
+            logger.error(f"DB: Erro ao listar admin_presentations: {e}")
+            return []
+
+    def get_admin_presentation(self, presentation_id: str) -> Optional[dict]:
+        try:
+            with self._get_connection() as conn:
+                cur = self._run_query(
+                    conn,
+                    """
+                    SELECT id, title, description, template, theme, custom_bg, show_logo,
+                           slides_json, created_by, created_at, updated_at
+                    FROM admin_presentations
+                    WHERE id = ?
+                    LIMIT 1
+                    """,
+                    (str(presentation_id).strip(),),
+                )
+                r = cur.fetchone()
+            if not r:
+                return None
+            try:
+                slides = json.loads(r[7] or "[]")
+            except Exception:
+                slides = []
+            return {
+                "id": r[0],
+                "title": r[1],
+                "description": r[2] or "",
+                "template": r[3] or "orbital",
+                "theme": r[4] or "white",
+                "custom_bg": r[5] or "#FFFFFF",
+                "show_logo": bool(r[6] if r[6] is not None else 1),
+                "slides": slides,
+                "created_by": r[8] or "admin",
+                "created_at": r[9] or "",
+                "updated_at": r[10] or "",
+            }
+        except Exception as e:
+            logger.error(f"DB: Erro ao buscar apresentação {presentation_id}: {e}")
+            return None
+
+    def create_admin_presentation(
+        self,
+        title: str,
+        template: str = "orbital",
+        theme: str = "white",
+        custom_bg: str = "#FFFFFF",
+        show_logo: bool = True,
+        description: str = "",
+        slides: Optional[list] = None,
+        created_by: str = "admin",
+    ) -> dict:
+        import uuid
+        pres_id = f"pres_{uuid.uuid4().hex[:10]}"
+        tpl = (template or "orbital").strip().lower()
+        if tpl not in ("orbital", "globe", "journey", "freeform"):
+            tpl = "orbital"
+        thm = (theme or "white").strip().lower()
+        if thm not in ("white", "editorial", "dark", "custom"):
+            thm = "white"
+        nodes = slides if isinstance(slides, list) and len(slides) > 0 else self._default_presentation_nodes(tpl)
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                INSERT INTO admin_presentations (
+                    id, title, description, template, theme, custom_bg, show_logo,
+                    slides_json, created_by, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pres_id,
+                    (title or "Nova Apresentação").strip(),
+                    (description or "").strip(),
+                    tpl,
+                    thm,
+                    (custom_bg or "#FFFFFF").strip(),
+                    1 if show_logo else 0,
+                    json.dumps(nodes, ensure_ascii=False),
+                    created_by or "admin",
+                    now_str,
+                    now_str,
+                ),
+            )
+            conn.commit()
+        return self.get_admin_presentation(pres_id) or {"id": pres_id, "title": title}
+
+    def update_admin_presentation(self, presentation_id: str, payload: dict) -> Optional[dict]:
+        existing = self.get_admin_presentation(presentation_id)
+        if not existing:
+            return None
+        title = str(payload.get("title", existing["title"])).strip() or existing["title"]
+        description = str(payload.get("description", existing["description"])).strip()
+        template = str(payload.get("template", existing["template"])).strip().lower()
+        if template not in ("orbital", "globe", "journey", "freeform"):
+            template = existing["template"]
+        theme = str(payload.get("theme", existing["theme"])).strip().lower()
+        if theme not in ("white", "editorial", "dark", "custom"):
+            theme = existing["theme"]
+        custom_bg = str(payload.get("custom_bg", existing["custom_bg"])).strip() or "#FFFFFF"
+        show_logo = payload.get("show_logo", existing["show_logo"])
+        slides = payload.get("slides", existing["slides"])
+        if not isinstance(slides, list):
+            slides = existing["slides"]
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                UPDATE admin_presentations
+                SET title = ?, description = ?, template = ?, theme = ?, custom_bg = ?,
+                    show_logo = ?, slides_json = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    title,
+                    description,
+                    template,
+                    theme,
+                    custom_bg,
+                    1 if show_logo else 0,
+                    json.dumps(slides, ensure_ascii=False),
+                    now_str,
+                    presentation_id,
+                ),
+            )
+            conn.commit()
+        return self.get_admin_presentation(presentation_id)
+
+    def upsert_admin_presentation_node(self, presentation_id: str, node_data: dict) -> Optional[dict]:
+        existing = self.get_admin_presentation(presentation_id)
+        if not existing:
+            return None
+        import uuid
+        slides = list(existing.get("slides") or [])
+        node_id = str(node_data.get("id") or f"node_{uuid.uuid4().hex[:6]}").strip()
+        found = False
+        for i, item in enumerate(slides):
+            if str(item.get("id")) == node_id:
+                merged = dict(item)
+                merged.update(node_data)
+                merged["id"] = node_id
+                slides[i] = merged
+                found = True
+                break
+        if not found:
+            new_node = {
+                "id": node_id,
+                "shortLabel": str(node_data.get("shortLabel") or f"Tópico {len(slides) + 1}"),
+                "tag": str(node_data.get("tag") or f"BLOCO {len(slides) + 1:02d}"),
+                "title": str(node_data.get("title") or "Novo Tópico"),
+                "subtitle": str(node_data.get("subtitle") or ""),
+                "bullets": node_data.get("bullets") if isinstance(node_data.get("bullets"), list) else [],
+                "accent": str(node_data.get("accent") or "#EF3333"),
+                "x": float(node_data.get("x") if node_data.get("x") is not None else 2000 + len(slides) * 320),
+                "y": float(node_data.get("y") if node_data.get("y") is not None else 1150),
+                "scale": float(node_data.get("scale") if node_data.get("scale") is not None else 1.1),
+                "rotation": float(node_data.get("rotation") if node_data.get("rotation") is not None else 0),
+                "imageUrl": str(node_data.get("imageUrl") or ""),
+                "speakerNote": str(node_data.get("speakerNote") or ""),
+            }
+            slides.append(new_node)
+        return self.update_admin_presentation(presentation_id, {"slides": slides})
+
+    def duplicate_admin_presentation(self, presentation_id: str) -> Optional[dict]:
+        existing = self.get_admin_presentation(presentation_id)
+        if not existing:
+            return None
+        return self.create_admin_presentation(
+            title=f"{existing['title']} (Cópia)",
+            description=existing.get("description", ""),
+            template=existing.get("template", "orbital"),
+            theme=existing.get("theme", "white"),
+            custom_bg=existing.get("custom_bg", "#FFFFFF"),
+            show_logo=existing.get("show_logo", True),
+            slides=existing.get("slides", []),
+            created_by="admin",
+        )
+
+    def delete_admin_presentation(self, presentation_id: str) -> bool:
+        with self._get_connection() as conn:
+            self._run_query(conn, "DELETE FROM admin_presentation_assets WHERE presentation_id = ?", (presentation_id,))
+            self._run_query(conn, "DELETE FROM admin_presentations WHERE id = ?", (presentation_id,))
+            conn.commit()
+        return True
+
+    def save_presentation_asset(
+        self,
+        presentation_id: str,
+        filename: str,
+        content_type: str,
+        data_url: str,
+    ) -> dict:
+        import uuid
+        asset_id = f"asset_{uuid.uuid4().hex[:10]}"
+        now_str = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            self._run_query(
+                conn,
+                """
+                INSERT INTO admin_presentation_assets (
+                    id, presentation_id, filename, content_type, data_url, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (asset_id, presentation_id, filename, content_type, data_url, now_str),
+            )
+            conn.commit()
+        return {
+            "id": asset_id,
+            "presentation_id": presentation_id,
+            "filename": filename,
+            "content_type": content_type,
+            "data_url": data_url,
+            "created_at": now_str,
+        }
 
 
 if __name__ == "__main__":

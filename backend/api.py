@@ -3424,6 +3424,141 @@ async def admin_delete_voucher_endpoint(code: str, x_user_id: str = Header(None)
 
 
 # ==========================================
+# STUDIO DE APRESENTAÇÕES PREZI (ADMIN — TURSO / RENDER)
+# ==========================================
+
+class AdminPresentationCreateSchema(BaseModel):
+    title: str = "Nova Apresentação"
+    description: str = ""
+    template: str = "orbital"  # orbital | journey | freeform
+    theme: str = "white"       # white | editorial | dark | custom
+    custom_bg: str = "#FFFFFF"
+    show_logo: bool = True
+    slides: Optional[List[Dict[str, Any]]] = None
+
+
+class AdminPresentationUpdateSchema(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    template: Optional[str] = None
+    theme: Optional[str] = None
+    custom_bg: Optional[str] = None
+    show_logo: Optional[bool] = None
+    slides: Optional[List[Dict[str, Any]]] = None
+
+
+@app.get("/api/admin/presentations")
+async def admin_list_presentations_endpoint(x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    return {"items": db.list_admin_presentations()}
+
+
+@app.get("/api/admin/presentations/{presentation_id}")
+async def admin_get_presentation_endpoint(presentation_id: str, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    pres = db.get_admin_presentation(presentation_id)
+    if not pres:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada")
+    return {"presentation": pres}
+
+
+@app.post("/api/admin/presentations")
+async def admin_create_presentation_endpoint(
+    data: AdminPresentationCreateSchema,
+    x_user_id: str = Header(None),
+):
+    _require_master_admin(x_user_id)
+    pres = db.create_admin_presentation(
+        title=data.title,
+        description=data.description,
+        template=data.template,
+        theme=data.theme,
+        custom_bg=data.custom_bg,
+        show_logo=data.show_logo,
+        slides=data.slides,
+        created_by="admin",
+    )
+    return {"success": True, "presentation": pres}
+
+
+@app.put("/api/admin/presentations/{presentation_id}")
+async def admin_update_presentation_endpoint(
+    presentation_id: str,
+    data: AdminPresentationUpdateSchema,
+    x_user_id: str = Header(None),
+):
+    _require_master_admin(x_user_id)
+    payload = {k: v for k, v in data.model_dump().items() if v is not None}
+    pres = db.update_admin_presentation(presentation_id, payload)
+    if not pres:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada")
+    return {"success": True, "presentation": pres}
+
+
+@app.post("/api/admin/presentations/{presentation_id}/duplicate")
+async def admin_duplicate_presentation_endpoint(presentation_id: str, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    pres = db.duplicate_admin_presentation(presentation_id)
+    if not pres:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada")
+    return {"success": True, "presentation": pres}
+
+
+@app.delete("/api/admin/presentations/{presentation_id}")
+async def admin_delete_presentation_endpoint(presentation_id: str, x_user_id: str = Header(None)):
+    _require_master_admin(x_user_id)
+    db.delete_admin_presentation(presentation_id)
+    return {"success": True}
+
+
+@app.post("/api/admin/presentations/{presentation_id}/assets")
+async def admin_upload_presentation_asset_endpoint(
+    presentation_id: str,
+    file: UploadFile = File(...),
+    x_user_id: str = Header(None),
+):
+    _require_master_admin(x_user_id)
+    pres = db.get_admin_presentation(presentation_id)
+    if not pres:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada")
+    raw_bytes = await file.read()
+    if len(raw_bytes) > 6 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Imagem excede o limite de 6 MB")
+
+    import base64
+    from io import BytesIO
+
+    content_type = file.content_type or "image/png"
+    out_bytes = raw_bytes
+    try:
+        from PIL import Image
+        img = Image.open(BytesIO(raw_bytes))
+        max_dim = 1280
+        if img.width > max_dim or img.height > max_dim:
+            img.thumbnail((max_dim, max_dim))
+        buf = BytesIO()
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            img.save(buf, format="WEBP", quality=82, method=4)
+            content_type = "image/webp"
+        else:
+            img.convert("RGB").save(buf, format="JPEG", quality=82, optimize=True)
+            content_type = "image/jpeg"
+        out_bytes = buf.getvalue()
+    except Exception:
+        pass
+
+    b64 = base64.b64encode(out_bytes).decode("ascii")
+    data_url = f"data:{content_type};base64,{b64}"
+    asset = db.save_presentation_asset(
+        presentation_id=presentation_id,
+        filename=file.filename or "image",
+        content_type=content_type,
+        data_url=data_url,
+    )
+    return {"success": True, "asset": asset}
+
+
+# ==========================================
 # BILLING / CHECKOUT ASAAS (PIX, CARTÃO, BOLETO)
 # ==========================================
 

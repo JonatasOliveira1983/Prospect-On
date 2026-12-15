@@ -708,6 +708,52 @@ export const api = {
       cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),
+  adminListPresentations: () =>
+    fetch(`${BACKEND}/api/admin/presentations`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminGetPresentation: (id: string) =>
+    fetch(`${BACKEND}/api/admin/presentations/${encodeURIComponent(id)}`, {
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminCreatePresentation: (body: {
+    title: string;
+    description?: string;
+    template?: 'orbital' | 'globe' | 'journey' | 'freeform';
+    theme?: 'white' | 'editorial' | 'dark' | 'custom';
+    custom_bg?: string;
+    show_logo?: boolean;
+    slides?: unknown[];
+  }) =>
+    fetch(`${BACKEND}/api/admin/presentations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  adminUpdatePresentation: (id: string, body: Record<string, unknown>) =>
+    fetch(`${BACKEND}/api/admin/presentations/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
+      body: JSON.stringify(body),
+    }),
+  adminDuplicatePresentation: (id: string) =>
+    fetch(`${BACKEND}/api/admin/presentations/${encodeURIComponent(id)}/duplicate`, {
+      method: 'POST',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminDeletePresentation: (id: string) =>
+    fetch(`${BACKEND}/api/admin/presentations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { ...getUserIdHeader() },
+    }),
+  adminUploadPresentationAsset: (id: string, formData: FormData) =>
+    fetch(`${BACKEND}/api/admin/presentations/${encodeURIComponent(id)}/assets`, {
+      method: 'POST',
+      headers: { ...getUserIdHeader() },
+      body: formData,
+    }),
 };
 
 export const WS_URL = BACKEND
