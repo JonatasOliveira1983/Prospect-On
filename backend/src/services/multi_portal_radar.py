@@ -18,8 +18,11 @@ import threading
 import time
 import unicodedata
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlencode
 
 import httpx
+
+from src.engine.obscura_client import ObscuraClient
 
 ALL_27_UFS = [
     "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO",
@@ -117,7 +120,7 @@ def get_radar_sources_catalog() -> List[Dict[str, Any]]:
             "name": "Diário Oficial da União · Seção 3 (Sistema S & Estatais)",
             "scope": "SEBRAE, SENAI, SESI, SESC, SENAC, Petrobras, BB, Caixa, Correios",
             "status": "ATIVO",
-            "type": "Portal Oficial (in.gov.br)",
+            "type": "Portal Oficial + Obscura JS",
         },
         {
             "id": "querido_diario",
@@ -305,14 +308,53 @@ async def _fetch_dou_sistema_s_estatais(
         "sortType": "0",
     }
     try:
-        resp = await client.get(url, params=params, headers=BROWSER_HEADERS, timeout=6.5)
-        if resp.status_code != 200:
-            return out
-        # O portal Liferay da Imprensa Nacional embute o JSON dos resultados em "jsonArray": [...]
-        m = re.search(r'"jsonArray"\s*:\s*(\[\s*\{.*?\}\s*\])', resp.text, flags=re.DOTALL)
+        raw_html = ""
+        try:
+            resp = await client.get(url, params=params, headers=BROWSER_HEADERS, timeout=6.5)
+            if resp.status_code == 200:
+                raw_html = resp.text or ""
+        except Exception:
+            raw_html = ""
+
+        # Fallback automático com Obscura JS (Rust headless ~30MB RAM) se o Liferay
+        # do in.gov.br não entregar o jsonArray no HTML estático.
+        m = re.search(r'"jsonArray"\s*:\s*(\[\s*\{.*?\}\s*\])', raw_html, flags=re.DOTALL) if raw_html else None
         if not m:
+            obscura = ObscuraClient()
+            if obscura.is_available():
+                full_dou_url = f"{url}?{urlencode(params)}"
+                rendered = await obscura.fetch_async(full_dou_url, dump_type="html", timeout=10, wait=2)
+                if rendered:
+                    raw_html = rendered
+                    m = re.search(r'"jsonArray"\s*:\s*(\[\s*\{.*?\}\s*\])', raw_html, flags=re.DOTALL)
+
+        arr: List[Dict[str, Any]] = []
+        if m:
+            try:
+                arr = json.loads(m.group(1))
+            except Exception:
+                arr = []
+        elif raw_html:
+            # Extrai links reais renderizados pelo DOM do DOU (/web/dou/-/...)
+            for link_m in re.finditer(
+                r'href="(/web/dou/-/[^"]+)"[^>]*>([^<]{10,220})</a>',
+                raw_html,
+                flags=re.IGNORECASE,
+            ):
+                slug = link_m.group(1).split("/web/dou/-/", 1)[-1].strip()
+                title_txt = html_lib.unescape(link_m.group(2)).strip()
+                arr.append({
+                    "urlTitle": slug,
+                    "title": title_txt,
+                    "content": title_txt,
+                    "hierarchyStr": "Diário Oficial da União · Seção 3 (Obscura JS)",
+                    "pubDate": datetime.now().strftime("%d/%m/%Y"),
+                })
+                if len(arr) >= 8:
+                    break
+
+        if not arr:
             return out
-        arr = json.loads(m.group(1))
         for idx, item in enumerate(arr[:8]):
             title = html_lib.unescape(re.sub(r"<[^>]+>", "", str(item.get("title") or ""))).strip()
             content = html_lib.unescape(re.sub(r"<[^>]+>", " ", str(item.get("content") or ""))).strip()

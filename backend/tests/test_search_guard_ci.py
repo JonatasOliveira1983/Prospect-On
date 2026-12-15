@@ -220,3 +220,31 @@ def test_ci_oracle_search_tool_contract_exposes_all_filters():
     }
     missing = expected - set(props.keys())
     assert not missing, f"Parâmetros faltando na tool do Oráculo: {missing}"
+
+
+def test_ci_dou_falls_back_to_obscura_js_when_static_html_empty(monkeypatch):
+    import httpx
+    from src.engine.obscura_client import ObscuraClient
+    from src.services import multi_portal_radar as mpr
+
+    class _EmptyHttpClient:
+        async def get(self, *args, **kwargs):
+            return httpx.Response(200, text="<html><body>JS Shell sem jsonArray</body></html>")
+
+    async def _fake_obscura_fetch(self, url, dump_type="html", timeout=12, wait=2):
+        return (
+            '<div class="resultados">'
+            '<a href="/web/dou/-/aviso-de-licitacao-sebrae-pintura-predial-123">'
+            'AVISO DE LICITACAO SEBRAE - Servicos de pintura predial'
+            '</a></div>'
+        )
+
+    monkeypatch.setattr(ObscuraClient, "is_available", lambda self: True)
+    monkeypatch.setattr(ObscuraClient, "fetch_async", _fake_obscura_fetch)
+
+    items = asyncio.run(mpr._fetch_dou_sistema_s_estatais(_EmptyHttpClient(), "pintura", "BRASIL"))
+    assert len(items) == 1
+    assert items[0]["pncp_id"].startswith("DOU3-")
+    assert "SEBRAE" in items[0]["source_portal"]
+    assert "in.gov.br/web/dou/-/" in items[0]["link_sistema_origem"]
+

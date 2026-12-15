@@ -74,6 +74,12 @@ async def startup_event():
     else:
         logger.info("API Startup: Modo Cloud Leve ativo (Playwright desabilitado via ENABLE_PLAYWRIGHT=false).")
 
+    try:
+        from src.engine.obscura_client import start_linux_bootstrap_background
+        start_linux_bootstrap_background()
+    except Exception as _obs_exc:
+        logger.warning(f"API Startup: Obscura bootstrap ignorado: {_obs_exc}")
+
 # Gerenciador de conexões WebSocket para Logs Ativos
 class ConnectionManager:
     def __init__(self):
@@ -5103,6 +5109,48 @@ async def get_admin_system_health_endpoint(
             "latency_ms": None,
             "summary": "Pronto · clique em 'Rodar Canário' ou aguarde o ciclo automático de 6h",
             "detail": "Valida buscas reais abertas (publicidade, pintura SP e construção civil SP) ponta a ponta.",
+            "action_hint": "",
+        })
+
+    # 11. Motor Obscura JS (Rust Headless ~30MB RAM para portais sem API)
+    try:
+        from src.engine.obscura_client import ObscuraClient
+        obs_st = ObscuraClient().get_status()
+        if obs_st.get("available"):
+            checks.append({
+                "id": "obscura_engine",
+                "name": "Motor Obscura JS (Rust)",
+                "category": "Busca",
+                "status": "ok",
+                "latency_ms": None,
+                "summary": f"Binário ativo ({obs_st.get('platform')} · {obs_st.get('version_target')})",
+                "detail": f"Renderização JS leve (~30MB RAM) ativa para DOU/portais dinâmicos em {obs_st.get('binary_path')}.",
+                "action_hint": "",
+            })
+        else:
+            checks.append({
+                "id": "obscura_engine",
+                "name": "Motor Obscura JS (Rust)",
+                "category": "Busca",
+                "status": "warn" if obs_st.get("bootstrap_started") else "ok",
+                "latency_ms": None,
+                "summary": (
+                    "Baixando binário Linux em segundo plano..."
+                    if obs_st.get("bootstrap_started")
+                    else "Modo HTTP direto ativo (binário Obscura não instalado localmente)"
+                ),
+                "detail": "PNCP, PCP, Compras.gov.br e Querido Diário seguem 100% operacionais via API HTTP.",
+                "action_hint": "" if not obs_st.get("bootstrap_started") else "Reverificar em 10 segundos.",
+            })
+    except Exception as exc:
+        checks.append({
+            "id": "obscura_engine",
+            "name": "Motor Obscura JS (Rust)",
+            "category": "Busca",
+            "status": "warn",
+            "latency_ms": None,
+            "summary": "Fallback HTTP ativo",
+            "detail": str(exc)[:160],
             "action_hint": "",
         })
 
