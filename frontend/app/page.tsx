@@ -30,6 +30,8 @@ import {
   BlurText,
   CountUp,
   DecryptedText,
+  GlimmerWavesCanvas,
+  GradientText,
   RevealOnScroll,
   ShinyText,
   SoftAurora,
@@ -189,98 +191,92 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* HERO COM FUNDO ATMOSFÉRICO REACT BITS (SOFT AURORA) */}
-      <section className="relative overflow-hidden border-b border-hairline bg-canvas dark:bg-[#080A0F]">
+      {/* HERO CINEMATOGRÁFICO FULL-WIDTH COM FUNDO EM MOVIMENTO (GLIMMER + LINE WAVES) */}
+      <section className="relative overflow-hidden border-b border-hairline bg-canvas dark:bg-[#07090E]">
         <SoftAurora />
+        <GlimmerWavesCanvas className="opacity-70 dark:opacity-100" />
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-0 dark:hidden bg-cover bg-center bg-no-repeat opacity-50"
-          style={{ backgroundImage: "url('/login-bg.jpg')" }}
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-canvas dark:from-[#07090E] to-transparent z-[1]"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface/90 dark:bg-white/[0.04] border border-hairline dark:border-white/10 text-xs font-medium backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
-              <ShinyText text="Ciclo 360º · PNCP + Multi-Portais · Lei nº 14.133/2021" />
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.08]">
-              <BlurText text="Inteligência em licitações do edital ao lance vencedor" />
-            </h1>
-
-            <p className="text-base text-ink-secondary leading-relaxed max-w-xl">
-              Pesquise oportunidades reais no PNCP, Portal de Compras Públicas, Compras.gov.br e Diários Oficiais
-              conversando por texto ou voz, cruze certidões no Cofre da Laura, gere dossiês A4 com citação
-              de página e controle seu Kanban e Stop-Loss em um só lugar.
-            </p>
-
-            <div className="space-y-2.5 pt-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/boas-vindas"
-                  className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-all shadow-[0_0_24px_rgba(220,38,38,0.32)] hover:shadow-[0_0_32px_rgba(220,38,38,0.5)] hover:-translate-y-0.5"
-                >
-                  <span>Testar grátis por 15 dias</span>
-                  <ArrowRight size={16} strokeWidth={1.5} />
-                </Link>
-                <Link
-                  href="/login"
-                  className="h-11 px-5 rounded-lg bg-elevated/90 hover:bg-surface border border-hairline-strong text-ink text-sm font-medium inline-flex items-center gap-2 transition-colors"
-                >
-                  <span>Já tenho conta</span>
-                </Link>
-              </div>
-              <p className="text-xs text-ink-muted">
-                Planos a partir de R$ 147/mês após o teste gratuito · Sem cartão para começar.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 pt-5 border-t border-hairline max-w-lg">
-              <div>
-                <p className="text-xl font-bold text-ink tabular-nums">
-                  <CountUp to={16} suffix="+" />
-                </p>
-                <p className="text-xs text-ink-muted">Portais monitorados</p>
-              </div>
-              <div>
-                <p className="text-xl font-bold text-ink tabular-nums">
-                  <CountUp to={27} suffix=" UFs" />
-                </p>
-                <p className="text-xs text-ink-muted">Radar Brasil ao vivo</p>
-              </div>
-              <div>
-                <p className="text-xl font-bold text-ink tabular-nums">
-                  <CountUp to={944} />
-                </p>
-                <p className="text-xs text-ink-muted">Artigos do Planalto</p>
-              </div>
-            </div>
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 lg:py-28 text-center flex flex-col items-center space-y-7">
+          {/* Selo executivo com telemetria */}
+          <div className="inline-flex flex-wrap items-center justify-center gap-2.5 px-4 py-1.5 rounded-full bg-surface/90 dark:bg-white/[0.04] border border-hairline dark:border-white/12 text-xs font-medium backdrop-blur-md shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
+            <ShinyText text="Ciclo 360º · Inteligência em Licitações" />
+            <span className="hidden sm:inline text-hairline-strong">·</span>
+            <DecryptedText
+              text="PNCP · PCP · DOU · OBSCURA"
+              className="hidden sm:inline font-mono text-[10.5px] tracking-wider text-ink-muted"
+            />
           </div>
 
-          {/* Preview Visual 3D da Plataforma */}
-          <div className="lg:col-span-6">
-            <SpotlightCard
-              spotlightColor="rgba(220, 38, 38, 0.16)"
-              className="rounded-xl border border-hairline-strong dark:border-white/12 bg-elevated/95 dark:bg-[#10131A]/95 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
-            >
-              <div className="px-4 h-10 border-b border-hairline bg-surface/80 dark:bg-white/[0.03] flex items-center justify-between gap-2 text-xs text-ink-muted">
-                <span className="font-medium text-ink truncate inline-flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Oráculo Nacional · Ao vivo
-                </span>
-                <DecryptedText
-                  text="PNCP · PCP · DOU · OBSCURA"
-                  className="font-mono text-[10.5px] tracking-wider text-ink-muted shrink-0"
-                />
-              </div>
-              <div className="aspect-video w-full overflow-hidden bg-[#0E1117]">
-                <img
-                  src="/carousel-1.jpg"
-                  alt="Radar PNCP e Dossiê Prospect-On"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+          {/* Headline Display de Alto Impacto (Space Grotesk + Plus Jakarta Sans) */}
+          <h1
+            className="text-4xl sm:text-6xl lg:text-[66px] font-bold tracking-[-0.035em] text-ink leading-[1.04] max-w-4xl"
+            style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', var(--font-sans), sans-serif" }}
+          >
+            <BlurText text="Inteligência em licitações" className="block" />
+            <GradientText className="mt-1">do edital ao lance vencedor</GradientText>
+          </h1>
+
+          <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-2xl mx-auto">
+            Pesquise oportunidades reais em 16+ portais oficiais conversando por texto ou voz,
+            cruze certidões no Cofre da Laura, gere dossiês A4 com citação literal de página e
+            proteja sua margem com Stop-Loss e Reforma Tributária 2027.
+          </p>
+
+          {/* CTAs centralizados */}
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3.5">
+              <Link
+                href="/boas-vindas"
+                className="h-12 px-7 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-all shadow-[0_0_28px_rgba(220,38,38,0.38)] hover:shadow-[0_0_40px_rgba(220,38,38,0.58)] hover:-translate-y-0.5"
+              >
+                <span>Testar grátis por 15 dias</span>
+                <ArrowRight size={16} strokeWidth={2} />
+              </Link>
+              <Link
+                href="/login"
+                className="h-12 px-6 rounded-xl bg-elevated/90 dark:bg-white/[0.04] hover:bg-surface dark:hover:bg-white/[0.08] border border-hairline-strong dark:border-white/12 text-ink text-sm font-medium inline-flex items-center gap-2 backdrop-blur-md transition-colors"
+              >
+                <span>Já tenho conta</span>
+              </Link>
+            </div>
+            <p className="text-xs text-ink-muted">
+              Planos a partir de R$ 147/mês após o teste gratuito · Sem cartão para começar.
+            </p>
+          </div>
+
+          {/* Métricas em cards glassmorphic */}
+          <div className="grid grid-cols-3 gap-3 sm:gap-5 pt-4 w-full max-w-2xl">
+            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/10 bg-surface/75 dark:bg-white/[0.03] backdrop-blur-md px-4 py-3.5 text-center">
+              <p
+                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
+                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              >
+                <CountUp to={16} suffix="+" />
+              </p>
+              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Portais monitorados</p>
+            </SpotlightCard>
+            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/10 bg-surface/75 dark:bg-white/[0.03] backdrop-blur-md px-4 py-3.5 text-center">
+              <p
+                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
+                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              >
+                <CountUp to={27} suffix=" UFs" />
+              </p>
+              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Radar Brasil ao vivo</p>
+            </SpotlightCard>
+            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/10 bg-surface/75 dark:bg-white/[0.03] backdrop-blur-md px-4 py-3.5 text-center">
+              <p
+                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
+                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              >
+                <CountUp to={944} />
+              </p>
+              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Artigos do Planalto</p>
             </SpotlightCard>
           </div>
         </div>
@@ -330,26 +326,55 @@ export default function LandingPage() {
             </ul>
           </div>
           <div className="lg:col-span-7">
-            <div className="rounded-xl overflow-hidden border border-hairline bg-[#FAF7F2] shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5 aspect-video">
-              <img
-                src="/carousel-2.jpg"
-                alt="Análise de editais e dossiê A4"
-                className="w-full h-full object-contain dark:brightness-[0.94]"
-              />
-            </div>
+            <SpotlightCard
+              spotlightColor="rgba(220, 38, 38, 0.16)"
+              className="rounded-xl border border-hairline-strong dark:border-white/12 bg-elevated dark:bg-[#0D1017] shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
+            >
+              <div className="px-4 h-10 border-b border-hairline bg-surface/80 dark:bg-white/[0.03] flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink truncate inline-flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Oráculo Nacional · Ao vivo
+                </span>
+                <DecryptedText
+                  text="PNCP · PCP · DOU · OBSCURA"
+                  className="font-mono text-[10.5px] tracking-wider text-ink-muted shrink-0"
+                />
+              </div>
+              <div className="aspect-video w-full overflow-hidden bg-[#090B10]">
+                <img
+                  src="/blog/pncp-radar-ia.jpg"
+                  alt="Radar Nacional PNCP e Oráculo Multi-Portal Prospect-On"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </SpotlightCard>
           </div>
         </div>
 
         {/* Bloco 2: Cofre Multi-Empresa */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 order-2 lg:order-1">
-            <div className="rounded-xl overflow-hidden border border-hairline bg-[#FAF7F2] shadow-lg transition-transform duration-300 lg:hover:-translate-y-0.5 aspect-video">
-              <img
-                src="/carousel-3.jpg"
-                alt="Planilha isolada e controle documental"
-                className="w-full h-full object-contain dark:brightness-[0.94]"
-              />
-            </div>
+            <SpotlightCard
+              spotlightColor="rgba(16, 185, 129, 0.14)"
+              className="rounded-xl border border-hairline-strong dark:border-white/12 bg-elevated dark:bg-[#0D1017] shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
+            >
+              <div className="px-4 h-10 border-b border-hairline bg-surface/80 dark:bg-white/[0.03] flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink truncate inline-flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  Cofre Multi-Empresa (Laura) · Auditoria Ativa
+                </span>
+                <span className="font-mono text-[10.5px] tracking-wider text-ink-muted shrink-0">
+                  CNPJ · CND · ATESTADOS
+                </span>
+              </div>
+              <div className="aspect-video w-full overflow-hidden bg-[#090B10]">
+                <img
+                  src="/blog/habilitacao-cofre.jpg"
+                  alt="Cofre Multi-Empresa da Laura e controle documental"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </SpotlightCard>
           </div>
           <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
             <div className="w-10 h-10 rounded-lg bg-surface border border-hairline flex items-center justify-center text-brand-ink">

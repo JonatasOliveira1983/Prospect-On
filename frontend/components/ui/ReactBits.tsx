@@ -283,3 +283,192 @@ export function RevealOnScroll({
     </motion.div>
   );
 }
+
+/**
+ * GradientText — Texto com gradiente metálico animado (estilo React Bits)
+ */
+export function GradientText({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`inline-block bg-clip-text text-transparent bg-[length:240%_100%] animate-[grad-flow_6s_ease_infinite] ${className}`}
+      style={{
+        backgroundImage:
+          "linear-gradient(100deg, #ffffff 0%, #f87171 32%, #dc2626 52%, #fca5a5 74%, #ffffff 100%)",
+        WebkitBackgroundClip: "text",
+      }}
+    >
+      <style jsx>{`
+        @keyframes grad-flow {
+          0% {
+            background-position: 0% 50%;
+          }
+          50% {
+            background-position: 100% 50%;
+          }
+          100% {
+            background-position: 0% 50%;
+          }
+        }
+      `}</style>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * GlimmerWavesCanvas — Fundo animado em Canvas 60fps inspirado no React Bits Pro
+ * (Glimmer Wrap + Line Waves): ondas de luz fluidas + campo de partículas cintilantes
+ * com reação suave ao mouse. Leve, sem WebGL pesado e compatível com mobile.
+ */
+export function GlimmerWavesCanvas({ className = "" }: { className?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    const mouse = { x: 0.5, y: 0.4, active: false };
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const onMouseMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        mouse.x = (e.clientX - rect.left) / rect.width;
+        mouse.y = (e.clientY - rect.top) / rect.height;
+        mouse.active = true;
+      }
+    };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+    const particleCount = 75;
+    const particles = Array.from({ length: particleCount }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.00018,
+      vy: -0.00008 - Math.random() * 0.00022,
+      r: 0.8 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.015 + Math.random() * 0.025,
+      tint: i % 5 === 0 ? "220, 38, 38" : i % 7 === 0 ? "16, 185, 129" : "226, 232, 240",
+    }));
+
+    const waves = [
+      { amp: 44, freq: 0.0022, speed: 0.00065, yRatio: 0.32, color: "rgba(220, 38, 38, 0.24)", lw: 1.6 },
+      { amp: 58, freq: 0.0017, speed: -0.00048, yRatio: 0.48, color: "rgba(244, 63, 94, 0.16)", lw: 1.2 },
+      { amp: 36, freq: 0.0028, speed: 0.00082, yRatio: 0.62, color: "rgba(148, 163, 184, 0.14)", lw: 1.1 },
+      { amp: 48, freq: 0.002, speed: -0.00055, yRatio: 0.74, color: "rgba(16, 185, 129, 0.13)", lw: 1.0 },
+      { amp: 28, freq: 0.0033, speed: 0.00095, yRatio: 0.4, color: "rgba(255, 255, 255, 0.1)", lw: 0.9 },
+    ];
+
+    let t = 0;
+    const draw = () => {
+      if (!width || !height) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Ondas luminosas fluidas (Line Waves)
+      const mxShift = mouse.active ? (mouse.x - 0.5) * 40 : 0;
+      const myShift = mouse.active ? (mouse.y - 0.5) * 24 : 0;
+
+      for (const w of waves) {
+        ctx.beginPath();
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = w.lw;
+        const baseY = height * w.yRatio + myShift * 0.45;
+        for (let x = 0; x <= width; x += 14) {
+          const y =
+            baseY +
+            Math.sin(x * w.freq + t * w.speed * 60 + mxShift * 0.015) * w.amp +
+            Math.cos(x * w.freq * 0.55 - t * w.speed * 35) * (w.amp * 0.35);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 2. Campo de partículas cintilantes (Glimmer Wrap)
+      for (const p of particles) {
+        if (!prefersReduced) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.phase += p.speed;
+          if (p.y < -0.02) {
+            p.y = 1.02;
+            p.x = Math.random();
+          }
+          if (p.x < -0.02) p.x = 1.02;
+          if (p.x > 1.02) p.x = -0.02;
+        }
+        const px = p.x * width;
+        const py = p.y * height;
+        const twinkle = 0.22 + 0.78 * Math.pow((Math.sin(p.phase) + 1) * 0.5, 2);
+
+        // Brilho extra próximo ao cursor
+        let boost = 0;
+        if (mouse.active) {
+          const dx = px - mouse.x * width;
+          const dy = py - mouse.y * height;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 160) boost = (1 - dist / 160) * 0.55;
+        }
+
+        const alpha = Math.min(1, twinkle * 0.7 + boost);
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${p.tint}, ${alpha.toFixed(3)})`;
+        ctx.arc(px, py, p.r + boost * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (!prefersReduced) {
+        t += 1;
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("mousemove", onMouseMove);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 w-full h-full ${className}`}
+    />
+  );
+}
