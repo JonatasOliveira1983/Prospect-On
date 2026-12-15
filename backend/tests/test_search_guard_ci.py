@@ -248,3 +248,91 @@ def test_ci_dou_falls_back_to_obscura_js_when_static_html_empty(monkeypatch):
     assert "SEBRAE" in items[0]["source_portal"]
     assert "in.gov.br/web/dou/-/" in items[0]["link_sistema_origem"]
 
+
+def test_ci_post_enrichment_min_value_and_cross_portal_dedup(monkeypatch):
+    """Garante filtro min_value pós-enriquecimento e deduplicação PNCP × PCP sem CNPJ."""
+    async def _mock_portal(client, keyword, uf, modality, page, page_size, open_only=False):
+        return {
+            "total": 2,
+            "items": [
+                {
+                    "numero_controle_pncp": "MT-PUB-PNCP",
+                    "orgao_cnpj": "03238920000105",
+                    "ano": 2026,
+                    "numero_sequencial": 1,
+                    "orgao_nome": "MUNICIPIO DE NOVA SANTA HELENA",
+                    "uf": "MT",
+                    "municipio_nome": "Nova Santa Helena",
+                    "description": "[Portal de Compras Públicas] - Contratação de agência de publicidade e propaganda",
+                    "valor_global": None,  # descoberto no enriquecimento como 1.500.000
+                    "data_publicacao_pncp": _past_iso(1),
+                    "data_fim_vigencia": _future_iso(15),
+                },
+                {
+                    "numero_controle_pncp": "MT-PUB-SMALL",
+                    "orgao_cnpj": "99999999000199",
+                    "ano": 2026,
+                    "numero_sequencial": 2,
+                    "orgao_nome": "Prefeitura Pequena",
+                    "uf": "MT",
+                    "municipio_nome": "Cuiabá",
+                    "description": "Contratação de agência de publicidade e propaganda",
+                    "valor_global": None,  # descoberto no enriquecimento como 200.000 (< 1M)
+                    "data_publicacao_pncp": _past_iso(1),
+                    "data_fim_vigencia": _future_iso(15),
+                },
+            ],
+        }
+
+    _isolate_network(monkeypatch, _mock_portal)
+
+    async def _mock_items_val(client, cnpj, ano, seq):
+        if cnpj == "03238920000105":
+            return {"estimated_value": 1500000.0, "orcamento_sigiloso": False, "items_count": 1}
+        if cnpj == "99999999000199":
+            return {"estimated_value": 200000.0, "orcamento_sigiloso": False, "items_count": 1}
+        return {"estimated_value": 0.0, "orcamento_sigiloso": False, "items_count": 0}
+
+    monkeypatch.setattr(cbs, "_fetch_pncp_items_value", _mock_items_val)
+
+    # Também injeta o mesmo edital de Nova Santa Helena via PCP (sem CNPJ e valor 0)
+    import httpx
+    orig_get = httpx.AsyncClient.get
+
+    async def _with_pcp_dup(self, url, *args, **kwargs):
+        if "portaldecompraspublicas" in str(url):
+            return httpx.Response(
+                200,
+                json={
+                    "result": [
+                        {
+                            "codigoLicitacao": 999,
+                            "numero": "01/2026",
+                            "resumo": "Contratação de agência de publicidade e propaganda",
+                            "razaoSocial": "Prefeitura Municipal de Nova Santa Helena",
+                            "unidadeCompradora": {"uf": "MT", "cidade": "Nova Santa Helena"},
+                            "dataHoraPublicacao": _past_iso(1),
+                            "dataHoraFinalPropostas": _future_iso(15),
+                        }
+                    ],
+                    "nextPage": False,
+                },
+            )
+        return await orig_get(self, url, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", _with_pcp_dup)
+
+    res = asyncio.run(
+        cbs.search_pncp_cloud(
+            keyword="publicidade",
+            uf="MT",
+            open_only=True,
+            min_value=1_000_000.0,
+            limit=10,
+        )
+    )
+    ids = [it["pncp_id"] for it in res["items"]]
+    assert ids == ["MT-PUB-PNCP"]
+    assert res["items"][0]["estimated_value"] == 1500000.0
+
+

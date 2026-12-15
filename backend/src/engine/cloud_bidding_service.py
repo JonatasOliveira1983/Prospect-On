@@ -275,14 +275,32 @@ def _extract_yyyymmdd(raw_val: Any) -> str:
     return digits[:8] if len(digits) >= 8 else ""
 
 
+def _strip_portal_prefix(objeto: str) -> str:
+    """Remove prefixos de bolsa espelhada no objeto (ex.: '[Portal de Compras Públicas] - ')."""
+    return re.sub(r"^\s*\[[^\]]{2,45}\]\s*[-–—:]?\s*", "", str(objeto or "")).strip()
+
+
 def _opportunity_dedup_key(cnpj: str, orgao: str, objeto: str, session_date: str = "") -> str:
     """Chave de deduplicação para evitar exibir a mesma licitação republicada com IDs distintos."""
     org_key = re.sub(r"\D", "", str(cnpj or "")) or _strip_accents(str(orgao or ""))[:60]
-    obj_norm = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", _strip_accents(str(objeto or "")))).strip()[:160]
+    obj_clean = _strip_portal_prefix(objeto)
+    obj_norm = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", _strip_accents(obj_clean))).strip()[:160]
     if not obj_norm:
         return ""
     ses_key = _extract_yyyymmdd(session_date)
     return f"{org_key}|{obj_norm}|{ses_key}"
+
+
+def _cross_portal_dedup_key(uf: str, city: str, objeto: str, session_date: str = "") -> str:
+    """Chave secundária (UF + cidade + objeto sem prefixo + data) para fundir PNCP × PCP/Compras.gov."""
+    uf_k = _strip_accents(str(uf or "")).upper()
+    city_k = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", _strip_accents(str(city or "")))).strip()
+    obj_clean = _strip_portal_prefix(objeto)
+    obj_k = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", _strip_accents(obj_clean))).strip()[:120]
+    if not (uf_k and city_k and obj_k):
+        return ""
+    ses_k = _extract_yyyymmdd(session_date)
+    return f"{uf_k}|{city_k}|{obj_k}|{ses_k}"
 
 
 def _build_relevance_matcher(
@@ -1184,9 +1202,22 @@ async def search_pncp_cloud(
             "source": "Portal de Compras Públicas" if is_pcp else "PNCP API Oficial",
         })
 
-    # Passagem final de deduplicação após enriquecimento (mantém o registro mais completo)
+    # Reaplica filtro de faixa de valor após enriquecimento (PNCP /api/search/ retorna valor_global=None)
+    if min_value is not None or max_value is not None:
+        val_filtered: List[Dict[str, Any]] = []
+        for r_it in results:
+            ev = float(r_it.get("estimated_value") or 0.0)
+            if min_value is not None and ev > 0 and ev < float(min_value):
+                continue
+            if max_value is not None and ev > 0 and ev > float(max_value):
+                continue
+            val_filtered.append(r_it)
+        results = val_filtered
+
+    # Passagem final de deduplicação após enriquecimento (org/CNPJ + cross-portal UF/cidade/objeto)
     deduped_results: List[Dict[str, Any]] = []
     seen_final_fp: Dict[str, int] = {}
+    seen_cross_fp: Dict[str, int] = {}
     for res_it in results:
         fp = _opportunity_dedup_key(
             res_it.get("cnpj_orgao", ""),
@@ -1194,19 +1225,45 @@ async def search_pncp_cloud(
             res_it.get("objeto", ""),
             res_it.get("session_date", ""),
         )
-        if not fp:
+        cfp = _cross_portal_dedup_key(
+            res_it.get("uf", ""),
+            res_it.get("city", ""),
+            res_it.get("objeto", ""),
+            res_it.get("session_date", ""),
+        )
+        match_idx = None
+        if fp and fp in seen_final_fp:
+            match_idx = seen_final_fp[fp]
+        elif cfp and cfp in seen_cross_fp:
+            match_idx = seen_cross_fp[cfp]
+
+        if match_idx is None:
+            new_idx = len(deduped_results)
             deduped_results.append(res_it)
-            continue
-        if fp not in seen_final_fp:
-            seen_final_fp[fp] = len(deduped_results)
-            deduped_results.append(res_it)
+            if fp:
+                seen_final_fp[fp] = new_idx
+            if cfp:
+                seen_cross_fp[cfp] = new_idx
         else:
-            prev_idx = seen_final_fp[fp]
-            prev = deduped_results[prev_idx]
-            prev_rich = (1 if prev.get("process_number") else 0) + len(prev.get("edital_links") or []) + (1 if float(prev.get("estimated_value") or 0) > 0 else 0)
-            curr_rich = (1 if res_it.get("process_number") else 0) + len(res_it.get("edital_links") or []) + (1 if float(res_it.get("estimated_value") or 0) > 0 else 0)
+            prev = deduped_results[match_idx]
+            prev_rich = (
+                (1 if prev.get("cnpj_orgao") else 0)
+                + (1 if prev.get("process_number") else 0)
+                + len(prev.get("edital_links") or [])
+                + (2 if float(prev.get("estimated_value") or 0) > 0 else 0)
+            )
+            curr_rich = (
+                (1 if res_it.get("cnpj_orgao") else 0)
+                + (1 if res_it.get("process_number") else 0)
+                + len(res_it.get("edital_links") or [])
+                + (2 if float(res_it.get("estimated_value") or 0) > 0 else 0)
+            )
             if curr_rich > prev_rich:
-                deduped_results[prev_idx] = res_it
+                deduped_results[match_idx] = res_it
+            if fp:
+                seen_final_fp[fp] = match_idx
+            if cfp:
+                seen_cross_fp[cfp] = match_idx
     results = deduped_results
 
     # Ordenação pela data da sessão mais próxima (disputas mais urgentes primeiro; sem data ao final)
