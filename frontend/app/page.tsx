@@ -26,16 +26,11 @@ import LgpdBanner from "../components/LgpdBanner";
 import { ReformaMcpSpotlightBanner } from "../components/DashboardBanners";
 import MonitoredEcosystemBanner from "../components/MonitoredEcosystemBanner";
 import ToolsBrandCarousel from "../components/ToolsBrandCarousel";
+import EnterpriseHero from "../components/EnterpriseHero";
 import {
-  BlurText,
-  CountUp,
   DecryptedText,
-  GradientText,
   RevealOnScroll,
-  ShinyText,
-  SoftAurora,
   SpotlightCard,
-  WaveLetteringCanvas,
 } from "../components/ui/ReactBits";
 
 const TESTIMONIALS = [
@@ -191,116 +186,8 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* HERO FULL-VIEWPORT (100svh) COM MAR DE PALAVRAS 3D (WAVE LETTERING) */}
-      <section className="relative min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden border-b border-hairline bg-canvas dark:bg-[#06080D]">
-        <SoftAurora />
-        <WaveLetteringCanvas className="opacity-85 dark:opacity-100" />
-        {/* Vinheta radial sutil atrás do texto principal para 100% de legibilidade */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-[1] hidden dark:block"
-          style={{
-            background:
-              "radial-gradient(ellipse 62% 52% at 50% 40%, rgba(6,8,13,0.82) 0%, rgba(6,8,13,0.42) 58%, transparent 100%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-canvas dark:from-[#06080D] to-transparent z-[1]"
-        />
-
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16 text-center space-y-7">
-          {/* Selo executivo com telemetria */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-2.5 px-4 py-1.5 rounded-full bg-surface/90 dark:bg-[#0B0E16]/85 border border-hairline dark:border-white/15 text-xs font-medium backdrop-blur-md shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
-            <ShinyText text="Ciclo 360º · Inteligência em Licitações" />
-            <span className="hidden sm:inline text-hairline-strong">·</span>
-            <DecryptedText
-              text="PNCP · PCP · DOU · OBSCURA"
-              className="hidden sm:inline font-mono text-[10.5px] tracking-wider text-ink-muted"
-            />
-          </div>
-
-          {/* Headline Display Opção A (Space Grotesk + Plus Jakarta Sans) */}
-          <h1
-            className="text-4xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.035em] text-ink leading-[1.03] max-w-4xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]"
-            style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', var(--font-sans), sans-serif" }}
-          >
-            <BlurText text="Navegue um mar de oportunidades" className="block" />
-            <GradientText className="mt-1.5">do edital ao lance vencedor</GradientText>
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-2xl mx-auto">
-            Pesquise licitações reais em 16+ portais oficiais conversando por texto ou voz,
-            cruze certidões no Cofre da Laura, gere dossiês A4 com citação literal de página e
-            proteja sua margem com Stop-Loss e Reforma Tributária 2027.
-          </p>
-
-          {/* CTAs centralizados */}
-          <div className="space-y-3 pt-1">
-            <div className="flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="/boas-vindas"
-                className="h-12 px-7 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-all shadow-[0_0_28px_rgba(220,38,38,0.42)] hover:shadow-[0_0_42px_rgba(220,38,38,0.65)] hover:-translate-y-0.5"
-              >
-                <span>Testar grátis por 15 dias</span>
-                <ArrowRight size={16} strokeWidth={2} />
-              </Link>
-              <Link
-                href="/login"
-                className="h-12 px-6 rounded-xl bg-elevated/90 dark:bg-[#0B0E16]/85 hover:bg-surface dark:hover:bg-white/[0.1] border border-hairline-strong dark:border-white/15 text-ink text-sm font-medium inline-flex items-center gap-2 backdrop-blur-md transition-colors"
-              >
-                <span>Já tenho conta</span>
-              </Link>
-            </div>
-            <p className="text-xs text-ink-muted">
-              Planos a partir de R$ 147/mês após o teste gratuito · Sem cartão para começar.
-            </p>
-          </div>
-
-          {/* Métricas em cards glassmorphic */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-5 pt-2 w-full max-w-2xl">
-            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/12 bg-surface/80 dark:bg-[#0B0E16]/75 backdrop-blur-md px-4 py-3.5 text-center shadow-lg">
-              <p
-                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <CountUp to={16} suffix="+" />
-              </p>
-              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Portais monitorados</p>
-            </SpotlightCard>
-            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/12 bg-surface/80 dark:bg-[#0B0E16]/75 backdrop-blur-md px-4 py-3.5 text-center shadow-lg">
-              <p
-                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <CountUp to={27} suffix=" UFs" />
-              </p>
-              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Radar Brasil ao vivo</p>
-            </SpotlightCard>
-            <SpotlightCard className="rounded-xl border border-hairline dark:border-white/12 bg-surface/80 dark:bg-[#0B0E16]/75 backdrop-blur-md px-4 py-3.5 text-center shadow-lg">
-              <p
-                className="text-2xl sm:text-3xl font-bold text-ink tabular-nums"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <CountUp to={944} />
-              </p>
-              <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">Artigos do Planalto</p>
-            </SpotlightCard>
-          </div>
-        </div>
-
-        {/* Indicador sutil de scroll no rodapé da Hero 100svh */}
-        <div className="relative z-10 pb-5 flex justify-center">
-          <a
-            href="#vitrine"
-            className="inline-flex flex-col items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-ink transition-colors group"
-          >
-            <span>Role para explorar o Ciclo 360º</span>
-            <ChevronDown size={15} className="animate-bounce text-brand-ink" />
-          </a>
-        </div>
-      </section>
+      {/* HERO HALLMARK MODERN-MINIMAL (100svh · PALCO INTERATIVO DO ORÁCULO) */}
+      <EnterpriseHero />
 
       {/* VITRINE INTERATIVA DAS 7 MARCAS & CICLO 360º */}
       <section id="vitrine" className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-4">
