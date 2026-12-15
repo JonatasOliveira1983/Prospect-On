@@ -178,7 +178,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/boas-vindas"
-              className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="h-9 px-4 rounded-lg bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>Testar 15 dias grátis</span>
             </Link>
