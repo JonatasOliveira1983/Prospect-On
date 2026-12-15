@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Globe2 } from "lucide-react";
+import { SpotlightCard } from "./ui/ReactBits";
 
 interface OfficialBrandLogo {
   id: string;
@@ -163,19 +164,20 @@ export default function MonitoredEcosystemBanner({
         )}
       </div>
 
-      {/* Grade de Logotipos Oficiais Reais (quadro branco puro de alto contraste para nitidez total no modo claro e escuro) */}
+      {/* Grade de Logotipos Oficiais Reais com integração dark-mode elegante */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3">
         {OFFICIAL_LOGOS.map((b) => (
-          <div
+          <SpotlightCard
             key={b.id}
-            className="group rounded-xl border border-hairline bg-surface hover:border-brand/45 p-2.5 flex flex-col justify-between gap-2 transition-all hover:shadow-sm"
+            spotlightColor="rgba(220, 38, 38, 0.12)"
+            className="group rounded-xl border border-hairline bg-surface p-2.5 flex flex-col justify-between gap-2"
           >
-            <div className="h-12 w-full rounded-lg bg-white border border-slate-200/70 flex items-center justify-center px-2.5 overflow-hidden">
+            <div className="h-12 w-full rounded-lg bg-slate-50/95 dark:bg-zinc-900/90 border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-center px-2.5 overflow-hidden transition-colors group-hover:dark:bg-zinc-800/90">
               <img
                 src={b.src}
                 alt={b.name}
                 loading="lazy"
-                className={`object-contain transition-transform duration-200 group-hover:scale-105 ${b.imgClass || "h-7 max-w-[110px]"}`}
+                className={`object-contain transition-all duration-300 dark:opacity-85 dark:group-hover:opacity-100 group-hover:scale-105 ${b.imgClass || "h-7 max-w-[110px]"}`}
               />
             </div>
             <div className="min-w-0 px-0.5">
@@ -186,7 +188,7 @@ export default function MonitoredEcosystemBanner({
                 {b.category}
               </p>
             </div>
-          </div>
+          </SpotlightCard>
         ))}
       </div>
 

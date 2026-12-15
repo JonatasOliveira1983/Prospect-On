@@ -4,12 +4,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Search } from "lucide-react";
 import ProspectLogo from "../../components/ProspectLogo";
-import { ReformaMcpSpotlightBanner } from "../../components/DashboardBanners";
 import MonitoredEcosystemBanner from "../../components/MonitoredEcosystemBanner";
-import {
-  BlogHorizontalBanner,
-  BlogVerticalBanner,
-} from "../../components/BlogPromoBanners";
+import { BlogVerticalBanner } from "../../components/BlogPromoBanners";
+import { BlurText, ShinyText, SpotlightCard } from "../../components/ui/ReactBits";
 import { api } from "../../lib/api";
 import {
   BlogPostItem,
@@ -114,18 +111,15 @@ export default function BlogIndexPage() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-        {/* Banner Informativo Suite 2026: Reforma Tributária, Vade Mecum & MCP */}
-        <ReformaMcpSpotlightBanner variant="blog" />
-
-        {/* Cabeçalho + Busca */}
+        {/* Cabeçalho editorial limpo (sem banner promocional competindo no topo) */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-hairline pb-6">
           <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-medium text-brand-ink inline-flex items-center gap-1.5">
-              <BookOpen size={14} />
-              Conteúdo &amp; Inteligência em Licitações · Assinado por Dr. Li
-            </p>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface dark:bg-white/[0.04] border border-hairline text-xs font-medium">
+              <BookOpen size={13} className="text-brand-ink" />
+              <ShinyText text="Editorial GovTech · Assinado por Dr. Li" />
+            </div>
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-              Blog Prospect-On | Licitações e Lei 14.133
+              <BlurText text="Blog Prospect-On | Licitações e Lei 14.133" />
             </h1>
           </div>
 
@@ -190,57 +184,60 @@ export default function BlogIndexPage() {
               </div>
             ) : (
               posts.map((post) => (
-                <article
+                <SpotlightCard
                   key={post.id}
-                  className="rounded-xl border border-hairline bg-elevated overflow-hidden hover:border-brand/40 transition-colors grid grid-cols-1 sm:grid-cols-12"
+                  className="group rounded-xl border border-hairline bg-elevated overflow-hidden"
                 >
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="sm:col-span-5 block bg-surface overflow-hidden min-h-[150px]"
-                  >
-                    <img
-                      src={post.image_url || "/blog/foto-dispensa.jpg"}
-                      alt={post.title}
-                      className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  </Link>
-                  <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-medium text-brand-ink truncate">
-                          {post.tag_label || post.category}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-ink-muted shrink-0">
-                          <Clock size={11} />
-                          {post.reading_minutes} min
-                        </span>
+                  <article className="grid grid-cols-1 sm:grid-cols-12">
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="sm:col-span-5 block bg-[#090B10] overflow-hidden min-h-[160px] relative"
+                    >
+                      <img
+                        src={post.image_url || "/blog/foto-dispensa.jpg"}
+                        alt={post.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                    </Link>
+                    <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-medium text-brand-ink truncate">
+                            {post.tag_label || post.category}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-ink-muted shrink-0">
+                            <Clock size={11} />
+                            {post.reading_minutes} min
+                          </span>
+                        </div>
+                        <h2 className="text-base font-semibold text-ink leading-snug">
+                          <Link
+                            href={`/blog/${post.slug}`}
+                            className="hover:text-brand-ink transition-colors"
+                          >
+                            {post.title}
+                          </Link>
+                        </h2>
+                        <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                          {post.summary}
+                        </p>
                       </div>
-                      <h2 className="text-base font-semibold text-ink leading-snug">
+
+                      <div className="flex items-center justify-between text-[11px] pt-2 border-t border-hairline">
+                        <span className="text-ink-muted">
+                          Por <strong className="text-ink">{post.author_name || DR_LI_AUTHOR.name}</strong>
+                        </span>
                         <Link
                           href={`/blog/${post.slug}`}
-                          className="hover:text-brand-ink transition-colors"
+                          className="font-medium text-brand-ink inline-flex items-center gap-1 hover:underline"
                         >
-                          {post.title}
+                          Ler mais <ArrowRight size={12} />
                         </Link>
-                      </h2>
-                      <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
-                        {post.summary}
-                      </p>
+                      </div>
                     </div>
-
-                    <div className="flex items-center justify-between text-[11px] pt-2 border-t border-hairline">
-                      <span className="text-ink-muted">
-                        Por <strong className="text-ink">{post.author_name || DR_LI_AUTHOR.name}</strong>
-                      </span>
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        className="font-medium text-brand-ink inline-flex items-center gap-1 hover:underline"
-                      >
-                        Ler mais <ArrowRight size={12} />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
+                  </article>
+                </SpotlightCard>
               ))
             )}
           </section>

@@ -30,7 +30,7 @@ export default function LgpdBanner() {
     <div
       role="dialog"
       aria-label="Aviso de Privacidade e LGPD"
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-3xl z-50 rounded-xl bg-elevated/95 backdrop-blur-md border border-hairline-strong p-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-3xl z-50 rounded-xl bg-white/[0.97] dark:bg-[#0B0E14]/[0.97] backdrop-blur-xl border border-slate-200 dark:border-white/15 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <p className="text-xs text-ink-secondary leading-relaxed">
         Utilizamos armazenamento local essencial para manter sua sessão, preferências de tema e

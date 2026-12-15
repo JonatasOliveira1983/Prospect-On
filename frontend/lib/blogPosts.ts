@@ -62,7 +62,7 @@ export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
         caption: "Fluxo estruturado de análise do Termo de Referência, habilitação e disputa na Lei nº 14.133/2021.",
       },
       {
-        url: "/carousel-1.jpg",
+        url: "/blog/fluxo-dispensa-ia.jpg",
         caption: "Oráculo PNCP e Dossiê Executivo A4 do Prospect-On para avaliação rápida de dispensas.",
       },
     ],
@@ -155,7 +155,7 @@ No **Prospect-On**, o **Oráculo PNCP (Argos)** filtra dispensas abertas por pal
         caption: "Análise comparativa de preços homologados e composição de custos antes da sessão pública.",
       },
       {
-        url: "/carousel-2.jpg",
+        url: "/blog/fluxo-dispensa-ia.jpg",
         caption: "Extração de exigências e prazos legais diretamente do edital no Prospect-On.",
       },
     ],
@@ -243,7 +243,7 @@ No **Prospect-On**, você pesquisa editais oficiais do **PNCP** e do **Portal de
     image_url: "/blog/habilitacao-cofre.jpg",
     inline_images: [
       {
-        url: "/carousel-3.jpg",
+        url: "/blog/dispensa-eletronica.jpg",
         caption: "Cofre Multi-Empresa (Laura) do Prospect-On monitorando validade de certidões e acervos em PDF.",
       },
       {

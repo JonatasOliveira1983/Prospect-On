@@ -26,6 +26,15 @@ import LgpdBanner from "../components/LgpdBanner";
 import { ReformaMcpSpotlightBanner } from "../components/DashboardBanners";
 import MonitoredEcosystemBanner from "../components/MonitoredEcosystemBanner";
 import ToolsBrandCarousel from "../components/ToolsBrandCarousel";
+import {
+  BlurText,
+  CountUp,
+  DecryptedText,
+  RevealOnScroll,
+  ShinyText,
+  SoftAurora,
+  SpotlightCard,
+} from "../components/ui/ReactBits";
 
 const TESTIMONIALS = [
   {
@@ -180,45 +189,37 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* HERO COM FUNDO 3D CLARO/ESCURO */}
-      <section className="relative overflow-hidden border-b border-hairline">
+      {/* HERO COM FUNDO ATMOSFÉRICO REACT BITS (SOFT AURORA) */}
+      <section className="relative overflow-hidden border-b border-hairline bg-canvas dark:bg-[#080A0F]">
+        <SoftAurora />
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-0 dark:hidden bg-cover bg-center bg-no-repeat"
+          className="pointer-events-none select-none absolute inset-0 z-0 dark:hidden bg-cover bg-center bg-no-repeat opacity-50"
           style={{ backgroundImage: "url('/login-bg.jpg')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-0 hidden dark:block bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/login-bg-dark.svg')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-0 hidden dark:block bg-gradient-to-b from-[#090B0F]/35 via-transparent to-[#090B0F]/70"
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 border border-hairline text-xs font-medium text-ink-secondary">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-              <span>Plataforma Cloud PNCP + Portal de Compras Públicas · Lei nº 14.133/2021</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface/90 dark:bg-white/[0.04] border border-hairline dark:border-white/10 text-xs font-medium backdrop-blur-md">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
+              <ShinyText text="Ciclo 360º · PNCP + Multi-Portais · Lei nº 14.133/2021" />
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.08]">
-              Inteligência em licitações do edital ao lance vencedor
+              <BlurText text="Inteligência em licitações do edital ao lance vencedor" />
             </h1>
 
             <p className="text-base text-ink-secondary leading-relaxed max-w-xl">
-              Pesquise oportunidades reais no PNCP e no Portal de Compras Públicas conversando por texto ou voz, cruze as
-              certidões e CNAEs da sua empresa no Cofre da Laura, gere dossiês A4 com citação
+              Pesquise oportunidades reais no PNCP, Portal de Compras Públicas, Compras.gov.br e Diários Oficiais
+              conversando por texto ou voz, cruze certidões no Cofre da Laura, gere dossiês A4 com citação
               de página e controle seu Kanban e Stop-Loss em um só lugar.
             </p>
 
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/boas-vindas"
-                  className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                  className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-all shadow-[0_0_24px_rgba(220,38,38,0.32)] hover:shadow-[0_0_32px_rgba(220,38,38,0.5)] hover:-translate-y-0.5"
                 >
                   <span>Testar grátis por 15 dias</span>
                   <ArrowRight size={16} strokeWidth={1.5} />
@@ -235,37 +236,52 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-hairline max-w-lg">
+            <div className="grid grid-cols-3 gap-4 pt-5 border-t border-hairline max-w-lg">
               <div>
-                <p className="text-lg font-semibold text-ink tabular-nums">PNCP + Portal</p>
-                <p className="text-xs text-ink-muted">Fontes oficiais</p>
+                <p className="text-xl font-bold text-ink tabular-nums">
+                  <CountUp to={16} suffix="+" />
+                </p>
+                <p className="text-xs text-ink-muted">Portais monitorados</p>
               </div>
               <div>
-                <p className="text-lg font-semibold text-ink tabular-nums">4 Agentes</p>
-                <p className="text-xs text-ink-muted">Argos, Laura, Dr. Li, Atlas</p>
+                <p className="text-xl font-bold text-ink tabular-nums">
+                  <CountUp to={27} suffix=" UFs" />
+                </p>
+                <p className="text-xs text-ink-muted">Radar Brasil ao vivo</p>
               </div>
               <div>
-                <p className="text-lg font-semibold text-ink tabular-nums">Art. 164</p>
-                <p className="text-xs text-ink-muted">Alerta de prazos</p>
+                <p className="text-xl font-bold text-ink tabular-nums">
+                  <CountUp to={944} />
+                </p>
+                <p className="text-xs text-ink-muted">Artigos do Planalto</p>
               </div>
             </div>
           </div>
 
           {/* Preview Visual 3D da Plataforma */}
           <div className="lg:col-span-6">
-            <div className="rounded-xl overflow-hidden border border-hairline-strong bg-elevated/95 dark:bg-[#15171C]/95 shadow-2xl transition-transform duration-300 lg:hover:-translate-y-1">
-              <div className="px-4 h-10 border-b border-hairline bg-surface/80 flex items-center justify-between gap-2 text-xs text-ink-muted">
-                <span className="font-medium text-ink truncate">Oráculo PNCP + Portal de Compras · Ao vivo</span>
-                <span className="font-mono text-[11px] shrink-0">PNCP + Portal + Cofre</span>
+            <SpotlightCard
+              spotlightColor="rgba(220, 38, 38, 0.16)"
+              className="rounded-xl border border-hairline-strong dark:border-white/12 bg-elevated/95 dark:bg-[#10131A]/95 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
+            >
+              <div className="px-4 h-10 border-b border-hairline bg-surface/80 dark:bg-white/[0.03] flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink truncate inline-flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Oráculo Nacional · Ao vivo
+                </span>
+                <DecryptedText
+                  text="PNCP · PCP · DOU · OBSCURA"
+                  className="font-mono text-[10.5px] tracking-wider text-ink-muted shrink-0"
+                />
               </div>
-              <div className="aspect-video w-full overflow-hidden bg-[#FAF7F2]">
+              <div className="aspect-video w-full overflow-hidden bg-[#0E1117]">
                 <img
                   src="/carousel-1.jpg"
                   alt="Radar PNCP e Dossiê Prospect-On"
-                  className="w-full h-full object-contain dark:brightness-[0.94]"
+                  className="w-full h-full object-cover"
                 />
               </div>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
       </section>
@@ -361,34 +377,36 @@ export default function LandingPage() {
         </div>
 
         {/* Bloco 3 e 4: Grid de Agentes & Operação */}
-        <div id="agentes" className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
-          <div className="bg-elevated border border-hairline rounded-xl p-6 space-y-3 transition-transform duration-300 lg:hover:-translate-y-0.5">
-            <Scale size={20} strokeWidth={1.5} className="text-brand-ink" />
-            <h4 className="text-base font-semibold text-ink">Dr. Li · Edital e Jurídico</h4>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Pergunte ao Edital em memória RAM com citação literal da página e gere minutas de
-              Esclarecimento, Impugnação e Recurso na Lei nº 14.133/2021.
-            </p>
-          </div>
+        <RevealOnScroll>
+          <div id="agentes" className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+            <SpotlightCard className="bg-elevated border border-hairline rounded-xl p-6 space-y-3">
+              <Scale size={20} strokeWidth={1.5} className="text-brand-ink" />
+              <h4 className="text-base font-semibold text-ink">Dr. Li · Edital e Jurídico</h4>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                Pergunte ao Edital em memória RAM com citação literal da página e gere minutas de
+                Esclarecimento, Impugnação e Recurso na Lei nº 14.133/2021.
+              </p>
+            </SpotlightCard>
 
-          <div className="bg-elevated border border-hairline rounded-xl p-6 space-y-3 transition-transform duration-300 lg:hover:-translate-y-0.5">
-            <Kanban size={20} strokeWidth={1.5} className="text-brand-ink" />
-            <h4 className="text-base font-semibold text-ink">Kanban MCP via Chat</h4>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Diga &quot;quero participar da oportunidade 1&quot; ou &quot;move para Proposta
-              Enviada&quot; e o Oráculo registra e atualiza todo o seu funil automaticamente.
-            </p>
-          </div>
+            <SpotlightCard className="bg-elevated border border-hairline rounded-xl p-6 space-y-3">
+              <Kanban size={20} strokeWidth={1.5} className="text-brand-ink" />
+              <h4 className="text-base font-semibold text-ink">Kanban MCP via Chat</h4>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                Diga &quot;quero participar da oportunidade 1&quot; ou &quot;move para Proposta
+                Enviada&quot; e o Oráculo registra e atualiza todo o seu funil automaticamente.
+              </p>
+            </SpotlightCard>
 
-          <div className="bg-elevated border border-hairline rounded-xl p-6 space-y-3 transition-transform duration-300 lg:hover:-translate-y-0.5">
-            <Radio size={20} strokeWidth={1.5} className="text-brand-ink" />
-            <h4 className="text-base font-semibold text-ink">Atlas & Sala Sentinela</h4>
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Benchmark de preços PNCP/CATMAT sem outliers e simulador de lances ao vivo com
-              trava de Stop-Loss pela margem mínima da empresa.
-            </p>
+            <SpotlightCard className="bg-elevated border border-hairline rounded-xl p-6 space-y-3">
+              <Radio size={20} strokeWidth={1.5} className="text-brand-ink" />
+              <h4 className="text-base font-semibold text-ink">Atlas &amp; Sala Sentinela</h4>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                Benchmark de preços PNCP/CATMAT sem outliers e simulador de lances ao vivo com
+                trava de Stop-Loss pela margem mínima da empresa.
+              </p>
+            </SpotlightCard>
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* SEÇÃO: MONTE SEU TESTE GRATUITO DE 15 DIAS */}
@@ -435,27 +453,27 @@ export default function LandingPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8 space-y-6">
         <ReformaMcpSpotlightBanner variant="blog" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+          <SpotlightCard className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
             <p className="text-[11px] font-semibold text-brand-ink">LC nº 214/2025 · Receita Federal</p>
             <h3 className="text-sm font-semibold text-ink">Calculadora CBS/IBS &amp; Stop-Loss</h3>
             <p className="text-ink-secondary leading-relaxed">
               Simule a transição tributária 2026–2033 por UF do órgão comprador e trave o preço mínimo de lance sem corroer sua margem.
             </p>
-          </div>
-          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+          </SpotlightCard>
+          <SpotlightCard className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
             <p className="text-[11px] font-semibold text-brand-ink">Planalto Oficial + ctresb/leis</p>
             <h3 className="text-sm font-semibold text-ink">Vade Mecum (944 arts.) &amp; Reequilíbrio Art. 124</h3>
             <p className="text-ink-secondary leading-relaxed">
               Dr. Li consulta literalmente a Lei 14.133, LC 123 e LC 214 e gera Requerimento de Reequilíbrio Econômico-Financeiro em PDF A4.
             </p>
-          </div>
-          <div className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
+          </SpotlightCard>
+          <SpotlightCard className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
             <p className="text-[11px] font-semibold text-brand-ink">Protocolo MCP · Agentes Autônomos</p>
             <h3 className="text-sm font-semibold text-ink">Integração MCP para Hermes &amp; IAs</h3>
             <p className="text-ink-secondary leading-relaxed">
               Conecte agentes externos via MCP para pesquisar editais, consultar artigos oficiais, simular CBS/IBS e gerar PDFs A4 automaticamente.
             </p>
-          </div>
+          </SpotlightCard>
         </div>
         <MonitoredEcosystemBanner />
       </section>
@@ -620,26 +638,35 @@ export default function LandingPage() {
                 img: "/blog/habilitacao-cofre.jpg",
               },
             ].map((art) => (
-              <Link
+              <SpotlightCard
                 key={art.slug}
-                href={`/blog/${art.slug}`}
-                className="rounded-xl border border-hairline bg-surface hover:border-brand/40 transition-colors overflow-hidden flex flex-col justify-between"
+                className="group rounded-xl border border-hairline bg-surface overflow-hidden"
               >
-                <div>
-                  <div className="aspect-video bg-canvas overflow-hidden">
-                    <img src={art.img} alt={art.title} className="w-full h-full object-cover" />
+                <Link
+                  href={`/blog/${art.slug}`}
+                  className="flex flex-col justify-between h-full"
+                >
+                  <div>
+                    <div className="aspect-video bg-[#090B10] overflow-hidden relative">
+                      <img
+                        src={art.img}
+                        alt={art.title}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                    </div>
+                    <div className="p-4 space-y-2">
+                      <span className="text-[11px] font-medium text-brand-ink block">{art.tag}</span>
+                      <p className="text-sm font-semibold text-ink leading-snug group-hover:text-brand-ink transition-colors">{art.title}</p>
+                    </div>
                   </div>
-                  <div className="p-4 space-y-2">
-                    <span className="text-[11px] font-medium text-brand-ink block">{art.tag}</span>
-                    <p className="text-sm font-semibold text-ink leading-snug">{art.title}</p>
+                  <div className="px-4 pb-4">
+                    <span className="text-xs text-brand-ink inline-flex items-center gap-1 font-medium">
+                      Ler artigo <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
+                    </span>
                   </div>
-                </div>
-                <div className="px-4 pb-4">
-                  <span className="text-xs text-brand-ink inline-flex items-center gap-1 font-medium">
-                    Ler artigo <ArrowRight size={12} />
-                  </span>
-                </div>
-              </Link>
+                </Link>
+              </SpotlightCard>
             ))}
           </div>
         </div>
