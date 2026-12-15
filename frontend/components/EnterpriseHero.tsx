@@ -3,255 +3,226 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ChevronRight,
-  Lock,
-  Radio,
-  Search,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
-const PREVIEW_BIDS = [
-  {
-    orgao: "Pref. de Hortolândia · SP",
-    portal: "PNCP",
-    valor: "R$ 8,66M",
-    tag: "Aptidão 96%",
-  },
-  {
-    orgao: "Município de Santos · SP",
-    portal: "Licitações-e",
-    valor: "R$ 9,21M",
-    tag: "Art. 164 OK",
-  },
-  {
-    orgao: "Município de Itaporanga · SP",
-    portal: "BLL · PNCP",
-    valor: "R$ 6,57M",
-    tag: "Dossiê A4",
-  },
+interface GalleryPrint {
+  src: string;
+  label: string;
+}
+
+const ROW_1: GalleryPrint[] = [
+  { src: "/banners/tools/banner-ciclo-360.webp", label: "Ciclo 360º" },
+  { src: "/blog/pncp-radar-ia.jpg", label: "Radar Brasil PNCP" },
+  { src: "/banners/tools/banner-sala-sentinela.webp", label: "Sala Sentinela" },
+  { src: "/blog/habilitacao-cofre.jpg", label: "Cofre da Laura" },
 ];
+
+const ROW_2: GalleryPrint[] = [
+  { src: "/banners/tools/banner-boletim-argos.webp", label: "Boletim Argos" },
+  { src: "/banners/tools/banner-calculadora-2027.webp", label: "Calculadora 2027" },
+  { src: "/blog/fluxo-dispensa-ia.jpg", label: "Oráculo IA" },
+  { src: "/banners/tools/banner-mercado-atlas.webp", label: "Mercado Atlas" },
+];
+
+const ROW_3: GalleryPrint[] = [
+  { src: "/banners/tools/banner-dossies-a4.webp", label: "Dossiês A4 · Dr. Li" },
+  { src: "/blog/foto-dispensa.jpg", label: "Dispensa Eletrônica" },
+  { src: "/banners/tools/banner-codigo-licitatorio.webp", label: "Código Licitatório" },
+  { src: "/blog/dispensa-eletronica.jpg", label: "Lei 14.133/2021" },
+];
+
+function GalleryTrack({
+  items,
+  reverse = false,
+  durationSec = 36,
+}: {
+  items: GalleryPrint[];
+  reverse?: boolean;
+  durationSec?: number;
+}) {
+  const doubled = [...items, ...items];
+  return (
+    <div className="flex w-max gap-4 will-change-transform group-hover:[animation-play-state:paused]"
+      style={{
+        animation: `${reverse ? "hero51-marquee-rev" : "hero51-marquee"} ${durationSec}s linear infinite`,
+      }}
+    >
+      {doubled.map((item, idx) => (
+        <div
+          key={`${item.label}-${idx}`}
+          className="relative w-[220px] sm:w-[270px] lg:w-[300px] aspect-[16/10] shrink-0 rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0B0D12] shadow-[0_18px_45px_rgba(0,0,0,0.65)]"
+        >
+          <img
+            src={item.src}
+            alt={item.label}
+            loading="eager"
+            className="w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          <span className="pointer-events-none absolute bottom-2.5 left-3 text-[10.5px] font-mono font-medium tracking-wide text-white/90 drop-shadow">
+            {item.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function EnterpriseHero() {
   return (
-    <section className="relative min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden border-b border-white/[0.08] bg-[#FAFAFB] dark:bg-[#050507]">
-      {/* Matriz de pontos luminosos nas laterais (estética pro.reactbits.dev) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 opacity-35 dark:opacity-75"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)",
-          backgroundSize: "16px 16px",
-          maskImage:
-            "radial-gradient(ellipse 52% 62% at 50% 42%, transparent 25%, rgba(0,0,0,0.45) 70%, #000 100%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 52% 62% at 50% 42%, transparent 25%, rgba(0,0,0,0.45) 70%, #000 100%)",
-        }}
-      />
+    <section className="relative min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden border-b border-hairline dark:border-white/[0.08] bg-[#FAFAFB] dark:bg-[#050507]">
+      <style jsx global>{`
+        @keyframes hero51-marquee {
+          0% {
+            transform: translate3d(0%, 0, 0);
+          }
+          100% {
+            transform: translate3d(-50%, 0, 0);
+          }
+        }
+        @keyframes hero51-marquee-rev {
+          0% {
+            transform: translate3d(-50%, 0, 0);
+          }
+          100% {
+            transform: translate3d(0%, 0, 0);
+          }
+        }
+      `}</style>
 
-      {/* Glow atmosférico sutil na lateral direita e atrás do palco inferior */}
+      {/* Luz ambiente discreta atrás da parede 3D */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -top-24 right-[-10%] w-[560px] h-[560px] rounded-full blur-[160px] opacity-20 dark:opacity-30"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(220,38,38,0.55) 0%, rgba(127,29,29,0.2) 50%, transparent 75%)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute bottom-[-120px] left-1/2 -translate-x-1/2 w-[900px] h-[360px] rounded-full blur-[140px] opacity-20 dark:opacity-30"
+        className="pointer-events-none select-none absolute top-1/2 right-[5%] -translate-y-1/2 w-[620px] h-[520px] rounded-full blur-[150px] opacity-20 dark:opacity-25"
         style={{
           background:
-            "radial-gradient(circle, rgba(220,38,38,0.5) 0%, rgba(16,185,129,0.18) 55%, transparent 75%)",
+            "radial-gradient(circle, rgba(220,38,38,0.5) 0%, rgba(153,27,27,0.18) 45%, transparent 75%)",
         }}
       />
 
-      {/* BLOCO SUPERIOR: Tipografia de alto impacto alinhada à esquerda (estilo pro.reactbits.dev) */}
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-12 sm:pt-16 lg:pt-20 pb-10">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="max-w-3xl space-y-6"
-        >
-          {/* Micro-tag compacta estilo "New · 16+ Portais" */}
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface dark:bg-white/[0.06] border border-hairline dark:border-white/[0.1] text-[11px] font-medium text-ink-secondary">
-            <span className="px-1.5 py-0.5 rounded-full bg-brand/15 text-brand-ink dark:text-red-400 font-semibold text-[10px]">
-              v9.0
-            </span>
-            <span className="text-ink-muted dark:text-zinc-300">
-              Ciclo 360º · Obscura JS + 16 Portais
-            </span>
-          </div>
-
-          {/* Headline gigante de 2 linhas com cor de destaque vibrante */}
-          <h1
-            className="text-5xl sm:text-6xl lg:text-[72px] font-bold tracking-[-0.04em] leading-[0.98] text-ink dark:text-white"
-            style={{
-              fontFamily:
-                "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif",
-            }}
+      {/* Split Hero 51: Esquerda Editorial + Direita Parede 3D em Perspectiva */}
+      <div className="relative z-10 flex-1 flex items-center">
+        <div className="max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:pl-12 lg:pr-0 py-10 lg:py-0 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-4 items-center">
+          {/* Coluna Esquerda (~42%): Copy de alto impacto */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 space-y-6 z-20"
           >
-            Licitações com IA.
-            <span className="block mt-1 bg-gradient-to-r from-[#FF4D4D] via-[#EF4444] to-[#FB7185] bg-clip-text text-transparent">
-              Vitória previsível.
-            </span>
-          </h1>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface dark:bg-white/[0.06] border border-hairline dark:border-white/[0.1] text-[11px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-full bg-brand/15 text-brand-ink dark:text-red-400 font-semibold text-[10px]">
+                v9.0
+              </span>
+              <span className="text-ink-muted dark:text-zinc-300">
+                Ciclo 360º · 16+ Portais · Obscura JS
+              </span>
+            </div>
 
-          {/* Subtítulo enxuto de 2 linhas */}
-          <p className="text-base sm:text-[17px] text-ink-secondary dark:text-zinc-400 leading-[1.6] max-w-xl">
-            Radar multi-portal em tempo real, auditoria automática de certidões no
-            Cofre da Laura, dossiês A4 e trava Stop-Loss — tudo em uma única
-            plataforma para vencer na Lei nº 14.133.
-          </p>
-
-          {/* Barra de ações estilo pro.reactbits.dev: botão branco sólido + link limpo + prova social */}
-          <div className="flex flex-wrap items-center gap-5 pt-2">
-            <Link
-              href="/boas-vindas"
-              className="h-11 px-6 rounded-lg bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-sm font-semibold inline-flex items-center gap-2 transition-all shadow-[0_0_24px_rgba(255,255,255,0.14)]"
+            <h1
+              className="text-5xl sm:text-6xl xl:text-[66px] font-bold tracking-[-0.04em] leading-[0.98] text-ink dark:text-white"
+              style={{
+                fontFamily:
+                  "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif",
+              }}
             >
-              <span>Testar 15 dias grátis</span>
-            </Link>
+              Licitações com IA.
+              <span className="block mt-1.5 bg-gradient-to-r from-[#FF4D4D] via-[#EF4444] to-[#FB7185] bg-clip-text text-transparent">
+                Vitória previsível.
+              </span>
+            </h1>
 
-            <a
-              href="#vitrine"
-              className="text-sm font-medium text-ink dark:text-zinc-200 hover:text-brand-ink dark:hover:text-white inline-flex items-center gap-1 transition-colors group"
+            <p className="text-base sm:text-[16.5px] text-ink-secondary dark:text-zinc-400 leading-[1.6] max-w-lg">
+              Radar multi-portal em tempo real, auditoria automática de certidões no
+              Cofre da Laura, dossiês A4 e trava Stop-Loss — tudo integrado para
+              vencer na Lei nº 14.133.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-5 pt-2">
+              <Link
+                href="/boas-vindas"
+                className="h-11 px-6 rounded-lg bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-sm font-semibold inline-flex items-center gap-2 transition-all shadow-[0_0_24px_rgba(255,255,255,0.14)]"
+              >
+                <span>Testar 15 dias grátis</span>
+              </Link>
+
+              <a
+                href="#vitrine"
+                className="text-sm font-medium text-ink dark:text-zinc-200 hover:text-brand-ink dark:hover:text-white inline-flex items-center gap-1 transition-colors group"
+              >
+                <span>Explorar plataforma</span>
+                <ChevronRight
+                  size={15}
+                  className="transition-transform group-hover:translate-x-0.5 text-ink-muted"
+                />
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-hairline dark:border-white/[0.08] text-xs font-mono text-ink-muted dark:text-zinc-400">
+              <span>
+                <strong className="text-ink dark:text-white">16+</strong> portais oficiais
+              </span>
+              <span className="text-hairline-strong dark:text-white/20">·</span>
+              <span>
+                <strong className="text-ink dark:text-white">27</strong> UFs ao vivo
+              </span>
+              <span className="text-hairline-strong dark:text-white/20">·</span>
+              <span>
+                <strong className="text-ink dark:text-white">944</strong> artigos Planalto
+              </span>
+            </div>
+          </motion.div>
+
+          {/* Coluna Direita (~58%): Parede de Galeria 3D recuando em perspectiva (Hero 51) */}
+          <div
+            className="lg:col-span-7 relative h-[380px] sm:h-[480px] lg:h-[calc(100svh-120px)] max-h-[760px] flex items-center overflow-hidden group"
+            style={{ perspective: "1100px" }}
+          >
+            {/* Plano 3D inclinado em perspectiva recuando para a direita */}
+            <div
+              className="w-full flex flex-col gap-4 py-6"
+              style={{
+                transform: "rotateY(-24deg) rotateX(4deg) rotateZ(-1deg) scale(1.06)",
+                transformOrigin: "left center",
+                transformStyle: "preserve-3d",
+              }}
             >
-              <span>Explorar plataforma</span>
-              <ChevronRight
-                size={15}
-                className="transition-transform group-hover:translate-x-0.5 text-ink-muted"
-              />
-            </a>
-
-            <span className="hidden sm:inline-block h-4 w-px bg-hairline dark:bg-white/15" />
-
-            <span className="text-xs text-ink-muted dark:text-zinc-500 font-medium">
-              16+ portais · 27 UFs · 944 artigos Planalto
-            </span>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* PALCO INFERIOR LARGO (Browser Frame estilo pro.reactbits.dev ancorado na base da dobra) */}
-      <motion.div
-        initial={{ opacity: 0, y: 28 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-8"
-      >
-        <div className="rounded-t-2xl border border-b-0 border-slate-200/90 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B0C10]/95 backdrop-blur-xl shadow-[0_-10px_80px_rgba(0,0,0,0.55)] overflow-hidden">
-          {/* Barra de endereço minimalista */}
-          <div className="h-10 px-4 border-b border-hairline dark:border-white/[0.08] bg-surface/80 dark:bg-white/[0.02] flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-white/15" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-white/15" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-white/15" />
+              <GalleryTrack items={ROW_1} durationSec={36} />
+              <GalleryTrack items={ROW_2} reverse durationSec={42} />
+              <GalleryTrack items={ROW_3} durationSec={38} />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-canvas/80 dark:bg-white/[0.04] border border-hairline dark:border-white/[0.06] text-[11px] font-mono text-ink-muted">
-              <Lock size={10} className="text-emerald-500" />
-              <span>app.prospect-on.com/oraculo</span>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-mono text-emerald-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>AO VIVO</span>
-            </div>
-          </div>
-
-          {/* Interior do Palco: 3 módulos visuais dark-editorial lado a lado */}
-          <div className="relative p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-4 bg-[#07080B]">
-            {/* Módulo 1: Radar Brasil 3D (arte dark-editorial) */}
-            <div className="md:col-span-4 rounded-xl border border-white/[0.09] bg-[#0D0F14] overflow-hidden relative group min-h-[210px] flex flex-col justify-end">
-              <img
-                src="/blog/pncp-radar-ia.jpg"
-                alt="Radar Nacional PNCP 3D"
-                className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#07080B] via-[#07080B]/45 to-transparent" />
-              <div className="relative z-10 p-4 space-y-1">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-red-400">
-                  <Radio size={11} />
-                  Radar Multi-Portal
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  PNCP, Compras.gov, PCP &amp; DOU
-                </p>
-                <p className="text-[11px] text-zinc-400">
-                  Busca por voz ou texto com relevância real e zero ruído.
-                </p>
-              </div>
-            </div>
-
-            {/* Módulo 2 (Central): Feed vivo do Oráculo */}
-            <div className="md:col-span-5 rounded-xl border border-white/[0.09] bg-[#0D0F14] p-4 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-white">
-                  <Sparkles size={13} className="text-red-400" />
-                  <span>Oráculo Nacional · Resultados</span>
-                </div>
-                <span className="text-[10px] font-mono text-zinc-400 inline-flex items-center gap-1">
-                  <Search size={10} /> SP · Abertas
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {PREVIEW_BIDS.map((b) => (
-                  <div
-                    key={b.orgao}
-                    className="rounded-lg border border-white/[0.06] bg-white/[0.025] px-3 py-2 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-zinc-100 truncate">
-                        {b.orgao}
-                      </p>
-                      <p className="text-[10px] font-mono text-zinc-400">
-                        {b.portal} · <span className="text-emerald-400">{b.tag}</span>
-                      </p>
-                    </div>
-                    <span className="text-xs font-mono font-semibold text-white shrink-0">
-                      {b.valor}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Módulo 3: Cofre da Laura 3D (arte dark-editorial) */}
-            <div className="md:col-span-3 rounded-xl border border-white/[0.09] bg-[#0D0F14] overflow-hidden relative group min-h-[210px] flex flex-col justify-end">
-              <img
-                src="/blog/habilitacao-cofre.jpg"
-                alt="Cofre da Laura 3D"
-                className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#07080B] via-[#07080B]/45 to-transparent" />
-              <div className="relative z-10 p-4 space-y-1">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-emerald-400">
-                  <ShieldCheck size={11} />
-                  Cofre da Laura
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  Habilitação &amp; Stop-Loss
-                </p>
-                <p className="text-[11px] text-zinc-400">
-                  Certidões, CNAEs e margem 2027 auditados na hora.
-                </p>
-              </div>
-            </div>
-
-            {/* Fade suave na base do browser frame (exatamente como pro.reactbits.dev) */}
+            {/* Máscaras de fade suave nos 4 lados (funde a galeria 3D no fundo da Hero) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#050507] to-transparent z-20"
+              className="pointer-events-none absolute inset-y-0 left-0 w-24 sm:w-32 bg-gradient-to-r from-[#FAFAFB] dark:from-[#050507] via-[#FAFAFB]/75 dark:via-[#050507]/75 to-transparent z-10"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-24 sm:w-36 bg-gradient-to-l from-[#FAFAFB] dark:from-[#050507] via-[#FAFAFB]/60 dark:via-[#050507]/70 to-transparent z-10"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FAFAFB] dark:from-[#050507] to-transparent z-10"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FAFAFB] dark:from-[#050507] to-transparent z-10"
             />
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Rodapé discreto da dobra 100svh */}
+      <div className="relative z-20 pb-4 flex justify-center">
+        <a
+          href="#vitrine"
+          className="inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-muted hover:text-ink transition-colors"
+        >
+          <span>Role para explorar o Ciclo 360º</span>
+          <ChevronDown size={14} className="text-brand-ink" />
+        </a>
+      </div>
     </section>
   );
 }
