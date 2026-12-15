@@ -695,3 +695,65 @@ def test_dossier_skips_laura_audit_without_linked_company(monkeypatch):
     assert dossier["laya"]["status"] == ""
     assert dossier["laya"]["score"] == 0
     assert dossier["laya"]["document_checklist"]["items"] == []
+
+
+def test_open_only_without_date_to_keeps_future_closing_bids(monkeypatch):
+    """Regressão do bug de produção: open_only=True sem date_to não pode derrubar licitações futuras."""
+    async def _mock_portal(client, keyword, uf, modality, page, page_size, open_only=False):
+        return {
+            "total": 2,
+            "items": [
+                {
+                    "numero_controle_pncp": "PUB-FUT-1",
+                    "orgao_cnpj": "11111111000111",
+                    "ano": 2026,
+                    "numero_sequencial": 10,
+                    "orgao_nome": "Prefeitura Exemplo",
+                    "uf": "SP",
+                    "municipio_nome": "Campinas",
+                    "description": "Contratação de serviços de publicidade institucional",
+                    "modalidade_licitacao_nome": "Pregão - Eletrônico",
+                    "data_publicacao_pncp": _past_iso(2),
+                    "data_fim_vigencia": _future_iso(15),
+                },
+                {
+                    "numero_controle_pncp": "PUB-PAST-2",
+                    "orgao_cnpj": "22222222000122",
+                    "ano": 2026,
+                    "numero_sequencial": 11,
+                    "orgao_nome": "Prefeitura Encerrada",
+                    "uf": "SP",
+                    "municipio_nome": "Campinas",
+                    "description": "Contratação de agência de publicidade e propaganda",
+                    "modalidade_licitacao_nome": "Pregão - Eletrônico",
+                    "data_publicacao_pncp": _past_iso(20),
+                    "data_fim_vigencia": _past_iso(2),
+                },
+            ],
+        }
+
+    async def _empty_att(*args, **kwargs):
+        return []
+
+    async def _empty_multi(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(cbs, "_query_pncp_search_portal", _mock_portal)
+    monkeypatch.setattr(cbs, "fetch_pncp_attachments", _empty_att)
+    monkeypatch.setattr(cbs, "_semantic_filter_candidates", lambda c, s, items, max_check=12: asyncio.sleep(0, result=items))
+    import src.services.multi_portal_radar as mpr
+    monkeypatch.setattr(mpr, "fetch_multi_portal_opportunities", _empty_multi)
+
+    res = asyncio.run(
+        cbs.search_pncp_cloud(
+            keyword="agencia de publicidade e propaganda",
+            uf="BRASIL",
+            open_only=True,
+            limit=10,
+        )
+    )
+    ids = [it["pncp_id"] for it in res["items"]]
+    assert "PUB-FUT-1" in ids
+    assert "PUB-PAST-2" not in ids
+    for rec in res["sources_receipt"]:
+        assert rec["found"] >= rec["returned"]

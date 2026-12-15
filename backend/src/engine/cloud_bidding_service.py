@@ -247,6 +247,7 @@ _STRONG_NICHE_SINGLE_TERMS = {
     "audiovisual", "imprensa", "paisagismo", "jardinagem", "pavimentacao",
     "serralheria", "marcenaria", "climatizacao", "refrigeracao", "limpeza",
     "vigilancia", "dedetizacao", "impermeabilizacao", "topografia", "terraplenagem",
+    "pintura", "telecomunicacoes", "software", "saas", "hortifruti", "capelania",
 }
 
 _SEARCH_STOP_WORDS = {
@@ -372,11 +373,16 @@ def _build_relevance_matcher(
             1 for ct in core_tokens
             if ct in desc_words or re.search(rf"\b{re.escape(ct)}\w*", desc_norm)
         )
+        strong_core_hit = any(
+            ct in _STRONG_NICHE_SINGLE_TERMS
+            and (ct in desc_words or re.search(rf"\b{re.escape(ct)}\w*", desc_norm))
+            for ct in core_tokens
+        )
         score += core_hits * 5
 
         if len(core_tokens) >= 2:
             needed = max(1, (len(core_tokens) + 1) // 2)
-            if score >= 10 or core_hits >= needed or rel_hits >= 1:
+            if score >= 10 or core_hits >= needed or rel_hits >= 1 or strong_core_hit:
                 return score
             return 0
 
@@ -463,9 +469,9 @@ async def _query_pncp_search_portal(
     """Consulta rápida via API de busca do portal PNCP (/api/search/)."""
     params: Dict[str, Any] = {
         "tipos_documento": "edital",
-        "ordenacao": "-data",
+        "ordenacao": "relevancia" if (keyword or "").strip() else "-data",
         "pagina": max(1, int(page or 1)),
-        "tam_pagina": min(50, max(15, int(page_size or 25))),
+        "tam_pagina": min(50, max(25, int(page_size or 30))),
     }
     if open_only:
         params["status"] = "recebendo_proposta"
@@ -517,8 +523,16 @@ async def search_pncp_cloud(
     priorização por UF com complemento nacional opcional.
     """
     today_yyyymmdd = datetime.now().strftime("%Y%m%d")
-    dt_ini = _normalize_yyyymmdd(date_from, fallback_days_offset=-30)
-    dt_fim = _normalize_yyyymmdd(date_to, fallback_days_offset=0)
+    has_explicit_date_from = bool(date_from and len(re.sub(r"\D", "", str(date_from))) == 8)
+    has_explicit_date_to = bool(date_to and len(re.sub(r"\D", "", str(date_to))) == 8)
+    prelim_ini = _normalize_yyyymmdd(date_from, fallback_days_offset=0 if open_only else -30)
+    effective_open_only = bool(open_only) or (has_explicit_date_from and prelim_ini >= today_yyyymmdd)
+    if effective_open_only:
+        dt_ini = _normalize_yyyymmdd(date_from, fallback_days_offset=0)
+        dt_fim = _normalize_yyyymmdd(date_to, fallback_days_offset=90)
+    else:
+        dt_ini = _normalize_yyyymmdd(date_from, fallback_days_offset=-30)
+        dt_fim = _normalize_yyyymmdd(date_to, fallback_days_offset=0)
     search_term = (keyword or niche or "").strip()
     uf_clean = (uf or "BRASIL").strip().upper() or "BRASIL"
     prefer_uf_clean = (prefer_uf or "").strip().upper()
@@ -540,7 +554,6 @@ async def search_pncp_cloud(
         else:
             mod_list = [""]
 
-    effective_open_only = bool(open_only) or (dt_ini >= today_yyyymmdd)
     score_fn, kw_tokens = _build_relevance_matcher(search_term, related_terms)
 
     def _passes_filters(
@@ -561,9 +574,11 @@ async def search_pncp_cloud(
         if effective_open_only:
             close_digits = _extract_yyyymmdd(close_raw)
             if len(close_digits) == 8:
-                if close_digits < today_yyyymmdd or close_digits < dt_ini:
+                if close_digits < today_yyyymmdd:
                     return None
-                if dt_fim and dt_fim >= today_yyyymmdd and close_digits > dt_fim:
+                if has_explicit_date_from and close_digits < dt_ini:
+                    return None
+                if has_explicit_date_to and dt_fim >= today_yyyymmdd and close_digits > dt_fim:
                     return None
         else:
             pub_digits = _extract_yyyymmdd(pub_raw)
@@ -826,15 +841,20 @@ async def search_pncp_cloud(
     }
 
     def _receipt_bucket(item: Dict[str, Any]) -> str:
-        sp = str(item.get("source_portal") or "")
-        if "Portal de Compras" in sp:
+        pid = str(item.get("pncp_id") or "")
+        if pid.startswith("PCP-"):
             return "Portal de Compras Públicas"
+        if pid.startswith("QD-"):
+            return "Querido Diário"
+        if pid.startswith("DOU3-"):
+            return "DOU · Seção 3"
+        if pid.startswith("CGOV-"):
+            return "Compras.gov.br"
+        sp = str(item.get("source_portal") or "")
         if "Querido" in sp or "Diário Oficial (" in sp:
             return "Querido Diário"
-        if "DOU" in sp or "Sistema S" in sp or str(item.get("pncp_id", "")).startswith("DOU3-"):
+        if "DOU" in sp or "Sistema S" in sp:
             return "DOU · Seção 3"
-        if "Compras.gov" in sp or str(item.get("pncp_id", "")).startswith("CGOV-"):
-            return "Compras.gov.br"
         return "PNCP"
 
     def _merge_external(base: List[Dict[str, Any]], ext: List[Dict[str, Any]]) -> int:
@@ -854,6 +874,25 @@ async def search_pncp_cloud(
                 added += 1
         return added
 
+    def _filter_external_item(ci: Dict[str, Any]) -> bool:
+        if city_norm and city_norm not in _strip_accents(str(ci.get("city") or "")):
+            return False
+        ev = float(ci.get("estimated_value") or 0.0)
+        if min_value is not None and ev > 0 and ev < float(min_value):
+            return False
+        if max_value is not None and ev > float(max_value):
+            return False
+        if effective_open_only:
+            cd = _extract_yyyymmdd(ci.get("session_date"))
+            if len(cd) == 8:
+                if cd < today_yyyymmdd:
+                    return False
+                if has_explicit_date_from and cd < dt_ini:
+                    return False
+                if has_explicit_date_to and dt_fim >= today_yyyymmdd and cd > dt_fim:
+                    return False
+        return True
+
     def _account_external(pcp_list: Any, extra_list: Any) -> List[Dict[str, Any]]:
         combined: List[Dict[str, Any]] = []
         if isinstance(pcp_list, list):
@@ -861,7 +900,9 @@ async def search_pncp_cloud(
         else:
             sources_receipt["Portal de Compras Públicas"]["status"] = "erro"
         if isinstance(extra_list, list):
-            combined.extend(extra_list)
+            for ex in extra_list:
+                if _filter_external_item(ex):
+                    combined.append(ex)
         else:
             for k in ("Compras.gov.br", "DOU · Seção 3", "Querido Diário"):
                 sources_receipt[k]["status"] = "erro"
@@ -874,15 +915,17 @@ async def search_pncp_cloud(
     async with httpx.AsyncClient(follow_redirects=True) as client:
         if prefer_uf_clean and fallback_national:
             # Correção: no modo UF preferencial + nacional, TODAS as fontes oficiais também são varridas em paralelo
-            (pref_items, pref_total), pcp_pref, extra_pref = await asyncio.gather(
+            pref_res, pcp_pref, extra_pref = await asyncio.gather(
                 _fetch_and_filter_scope(client, prefer_uf_clean),
                 _fetch_portal_compras_publicas(client, prefer_uf_clean),
                 fetch_multi_portal_opportunities(client, search_term, prefer_uf_clean),
                 return_exceptions=True,
-            ) if True else (None, None, None)
-            if isinstance(pref_items, BaseException) or not isinstance(pref_items, list):
+            )
+            if isinstance(pref_res, BaseException) or not isinstance(pref_res, tuple):
                 pref_items, pref_total = [], 0
                 sources_receipt["PNCP"]["status"] = "erro"
+            else:
+                pref_items, pref_total = pref_res
             sources_receipt["PNCP"]["found"] += int(pref_total or 0)
             normalized_raw.extend(pref_items)
             ext_pref = _account_external(pcp_pref, extra_pref)
@@ -1060,7 +1103,10 @@ async def search_pncp_cloud(
         if not url_pdf:
             return {}
         try:
-            ext = await _extract_pdf_text_in_memory(url_pdf, max_pages=3, timeout=10.0)
+            ext = await asyncio.wait_for(
+                _extract_pdf_text_in_memory(url_pdf, max_pages=3, timeout=6.0),
+                timeout=7.5,
+            )
             if ext.get("ok") and ext.get("full_text"):
                 return _extract_cover_price_and_date(ext["full_text"])
         except Exception:
@@ -1185,7 +1231,7 @@ async def search_pncp_cloud(
     receipt_list = [
         {
             "source": k,
-            "found": int(v.get("found") or 0),
+            "found": max(int(v.get("found") or 0), int(returned_by_source.get(k, 0))),
             "returned": int(returned_by_source.get(k, 0)),
             "status": v.get("status", "ok"),
         }

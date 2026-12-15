@@ -215,7 +215,7 @@ async def _fetch_compras_gov(
     async def _fetch_mod(mod_code: int) -> List[Dict[str, Any]]:
         params: Dict[str, Any] = {
             "pagina": 1,
-            "tamanhoPagina": 15,
+            "tamanhoPagina": 50,
             "dataPublicacaoPncpInicial": dt_ini,
             "dataPublicacaoPncpFinal": dt_fim,
             "codigoModalidade": mod_code,
@@ -264,7 +264,11 @@ async def _fetch_compras_gov(
                         "process_number": str(it.get("processo") or ""),
                         "estimated_value": val,
                         "publish_date": str(it.get("dataPublicacaoPncp") or "")[:10],
-                        "session_date": str(it.get("dataAberturaPropostaPncp") or "")[:16].replace("T", " "),
+                        "session_date": str(
+                            it.get("dataEncerramentoPropostaPncp")
+                            or it.get("dataAberturaPropostaPncp")
+                            or ""
+                        )[:16].replace("T", " "),
                         "situacao": f"Publicado · {badge}",
                         "link_sistema_origem": link,
                         "source_portal": badge,

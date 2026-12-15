@@ -55,11 +55,48 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "properties": {
                     "keyword": {
                         "type": "string",
-                        "description": "Termo limpo do objeto/nicho (ex: 'pintura predial', 'marketing digital', 'servicos'). Use 'servicos' para busca ampla ou teste de portais.",
+                        "description": "Termo curto e objetivo (1 a 3 palavras) do objeto/nicho (ex: 'pintura predial', 'publicidade', 'construção civil'). NUNCA junte 4+ sinônimos numa única string — use related_terms para sinônimos.",
+                    },
+                    "related_terms": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Opcional: até 2 sinônimos/variações curtas do nicho quando o usuário pedir busca ampliada (ex: ['marketing digital', 'propaganda']).",
                     },
                     "uf": {
                         "type": "string",
                         "description": "Sigla do estado (ex: 'SP', 'MG') ou 'BRASIL' para todo o país.",
+                    },
+                    "prefer_uf": {
+                        "type": "string",
+                        "description": "Opcional: UF prioritária quando o usuário quer primeiro um estado e complemento nacional (ex: 'SP').",
+                    },
+                    "fallback_national": {
+                        "type": "boolean",
+                        "description": "True se puder completar a cota com outros estados do Brasil caso prefer_uf tenha poucos itens.",
+                    },
+                    "city": {
+                        "type": "string",
+                        "description": "Opcional: nome da cidade/município (ex: 'São Paulo', 'Campinas').",
+                    },
+                    "date_from": {
+                        "type": "string",
+                        "description": "Opcional: data inicial no formato YYYY-MM-DD (ex: '2026-12-14').",
+                    },
+                    "date_to": {
+                        "type": "string",
+                        "description": "Opcional: data final/limite no formato YYYY-MM-DD (ex: '2027-02-28' quando o usuário pedir 'até 28/02'). Omita para usar janela padrão aberta.",
+                    },
+                    "modality": {
+                        "type": "string",
+                        "description": "Opcional: '6' (Pregão Eletrônico), '8' (Dispensa), '4' (Concorrência Eletrônica), '9' (Inexigibilidade) ou '' para todas.",
+                    },
+                    "min_value": {
+                        "type": "number",
+                        "description": "Opcional: valor estimado mínimo em reais (ex: 1000000 para 'no mínimo 1 milhão').",
+                    },
+                    "max_value": {
+                        "type": "number",
+                        "description": "Opcional: valor estimado máximo em reais.",
                     },
                     "limit": {
                         "type": "integer",
@@ -71,7 +108,7 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     },
                     "open_only": {
                         "type": "boolean",
-                        "description": "True para apenas licitações abertas recebendo propostas.",
+                        "description": "True para apenas licitações abertas recebendo propostas (padrão True). False se o usuário disser que não precisa estar aberta.",
                     },
                 },
                 "required": ["keyword"],
@@ -535,6 +572,28 @@ async def run_oracle_brain_stream(
                             search_already_executed = True
                             kw = str(args.get("keyword") or "servicos").strip()
                             uf_arg = str(args.get("uf") or "BRASIL").strip().upper()
+                            prefer_uf_arg = str(args.get("prefer_uf") or "").strip().upper()
+                            fallback_nat = bool(args.get("fallback_national", False))
+                            city_arg = str(args.get("city") or "").strip()
+                            date_from_arg = str(args.get("date_from") or "").strip()
+                            date_to_arg = str(args.get("date_to") or "").strip()
+                            modality_arg = str(args.get("modality") or "").strip()
+                            rel_terms_raw = args.get("related_terms")
+                            rel_terms = (
+                                [str(x).strip() for x in rel_terms_raw if str(x).strip()][:3]
+                                if isinstance(rel_terms_raw, list)
+                                else None
+                            )
+                            min_val = args.get("min_value")
+                            max_val = args.get("max_value")
+                            try:
+                                min_val = float(min_val) if min_val is not None and float(min_val) > 0 else None
+                            except (TypeError, ValueError):
+                                min_val = None
+                            try:
+                                max_val = float(max_val) if max_val is not None and float(max_val) > 0 else None
+                            except (TypeError, ValueError):
+                                max_val = None
                             por_portal = int(args.get("por_portal") or 0)
                             lim = min(30, max(2, int(args.get("limit") or (25 if por_portal > 0 else 12))))
                             open_only = bool(args.get("open_only", True))
@@ -543,10 +602,19 @@ async def run_oracle_brain_stream(
                                 keyword=kw,
                                 niche="",
                                 uf=uf_arg,
+                                city=city_arg,
+                                date_from=date_from_arg,
+                                date_to=date_to_arg,
+                                modality=modality_arg,
                                 page=1,
                                 page_size=max(lim, 35 if por_portal > 0 else lim),
                                 limit=max(lim, 35 if por_portal > 0 else lim),
+                                prefer_uf=prefer_uf_arg,
+                                fallback_national=fallback_nat,
                                 open_only=open_only,
+                                related_terms=rel_terms,
+                                min_value=min_val,
+                                max_value=max_val,
                             )
                             items = sr.get("items") or []
                             if por_portal > 0:
@@ -563,6 +631,7 @@ async def run_oracle_brain_stream(
                             enriched = enrich_fn(items, profile, docs, search_filters=sr.get("filters"))
                             sr_out = dict(sr)
                             sr_out["items"] = enriched
+                            sr_out["returned"] = len(enriched)
                             sr_out["total_found"] = len(enriched)
                             emitted_search_result = sr_out
 
@@ -577,14 +646,16 @@ async def run_oracle_brain_stream(
                             summary_str = f"{len(enriched)} oportunidade(s) reais retornadas"
                             tool_output = {
                                 "total_returned": len(enriched),
+                                "filters_applied": sr_out.get("filters"),
                                 "sources_receipt": receipt,
                                 "sample_items": [
                                     {
                                         "portal": it.get("source_portal"),
                                         "orgao": it.get("orgao"),
                                         "uf": it.get("uf"),
+                                        "city": it.get("city"),
                                         "objeto": str(it.get("objeto") or "")[:140],
-                                        "valor_estimado": it.get("valor_estimado"),
+                                        "valor_estimado": it.get("estimated_value"),
                                         "session_date": it.get("session_date"),
                                     }
                                     for it in enriched[:15]
