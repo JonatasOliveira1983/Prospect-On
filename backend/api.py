@@ -4745,7 +4745,7 @@ async def get_admin_system_health_endpoint(
     import asyncio
     import time
     import httpx
-    from datetime import timezone
+    from datetime import timedelta, timezone
 
     now_mono = time.monotonic()
     if (
@@ -4763,7 +4763,8 @@ async def get_admin_system_health_endpoint(
         with db._get_connection() as conn:
             db._run_query(conn, "SELECT 1")
         ms = round((time.perf_counter() - t0) * 1000)
-        db_mode = "Turso LibSQL Cloud" if getattr(db, "use_turso", False) else "SQLite Local"
+        from src.utils.turso_client import is_turso_configured
+        db_mode = "Turso LibSQL Cloud" if is_turso_configured() else "SQLite Local"
         checks.append({
             "id": "database",
             "name": "Banco de Dados",
