@@ -1189,12 +1189,12 @@ class Database:
                 if self.is_postgres:
                     from psycopg2.extras import RealDictCursor
                     cur = conn.cursor(cursor_factory=RealDictCursor)
-                    cur.execute("SELECT id, email, password, name, role, phone, document, created_at FROM users ORDER BY name ASC")
+                    cur.execute("SELECT id, email, name, role, phone, document, created_at FROM users ORDER BY name ASC")
                     rows = cur.fetchall()
                     return [dict(row) for row in rows]
                 else:
                     conn.row_factory = sqlite3.Row
-                    rows = conn.execute("SELECT id, email, password, name, role, phone, document, created_at FROM users ORDER BY name ASC").fetchall()
+                    rows = conn.execute("SELECT id, email, name, role, phone, document, created_at FROM users ORDER BY name ASC").fetchall()
                     return [dict(row) for row in rows]
         except Exception as e:
             logger.error(f"DB: Erro ao listar usuários: {e}")

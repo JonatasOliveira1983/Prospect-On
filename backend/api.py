@@ -295,8 +295,27 @@ async def analyze_lead(lead: LeadData):
         logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Erro no Motor 3.0: {str(e)}")
 
+def _hash_password(plain: str) -> str:
+    """Gera hash seguro PBKDF2-HMAC-SHA256 (stdlib) preservando hashes já existentes."""
+    p = (plain or "").strip()
+    if not p:
+        return ""
+    if p.startswith("$argon2") or p.startswith("$pbkdf2-sha256$"):
+        return p
+    import hashlib
+    import secrets
+    salt = secrets.token_hex(16)
+    iters = 260_000
+    dk = hashlib.pbkdf2_hmac("sha256", p.encode("utf-8"), bytes.fromhex(salt), iters).hex()
+    return f"$pbkdf2-sha256${iters}${salt}${dk}"
+
+
 def _verify_password(plain: str, stored: str) -> bool:
+    import hashlib
+    import hmac
     s = (stored or "").strip()
+    if not s:
+        return False
     if s.startswith("$argon2"):
         try:
             from argon2 import PasswordHasher
@@ -304,14 +323,33 @@ def _verify_password(plain: str, stored: str) -> bool:
             return True
         except Exception:
             return False
-    return plain == s
+    if s.startswith("$pbkdf2-sha256$"):
+        try:
+            _, _, iters_s, salt_hex, expected_hex = s.split("$", 4)
+            dk = hashlib.pbkdf2_hmac(
+                "sha256",
+                (plain or "").encode("utf-8"),
+                bytes.fromhex(salt_hex),
+                int(iters_s),
+            ).hex()
+            return hmac.compare_digest(dk, expected_hex)
+        except Exception:
+            return False
+    return hmac.compare_digest(plain or "", s)
 
 
 @app.post("/api/auth/login")
 async def auth_login(data: UserLoginSchema):
     user = db.get_user_by_email(data.email.strip().lower())
-    if not user or not _verify_password(data.password, user.get("password") or ""):
+    stored_pwd = user.get("password") or "" if user else ""
+    if not user or not _verify_password(data.password, stored_pwd):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
+    # Migração transparente de senha legada em texto claro para hash PBKDF2-SHA256
+    if stored_pwd and not (stored_pwd.startswith("$argon2") or stored_pwd.startswith("$pbkdf2-sha256$")):
+        try:
+            db.admin_update_user_password(user["id"], _hash_password(data.password))
+        except Exception:
+            pass
     is_master_admin = (user.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com"
     if not is_master_admin and user.get("blocked"):
         raise HTTPException(status_code=403, detail="Acesso suspenso pelo administrador.")
@@ -363,7 +401,8 @@ async def update_user_profile(data: UserProfileUpdateSchema, x_user_id: str = He
         raise HTTPException(status_code=401, detail="Não autorizado")
     try:
         user_id = int(x_user_id)
-        success = db.update_user_profile(user_id, data.name, data.phone, data.document, data.password)
+        hashed_pwd = _hash_password(data.password) if (data.password or "").strip() else None
+        success = db.update_user_profile(user_id, data.name, data.phone, data.document, hashed_pwd)
         if success:
             updated_user = db.get_user_by_id(user_id)
             return {"success": True, "user": updated_user}
@@ -375,7 +414,11 @@ async def update_user_profile(data: UserProfileUpdateSchema, x_user_id: str = He
 @app.get("/api/admin/users")
 async def get_admin_users(x_user_id: str = Header(None)):
     _require_master_admin(x_user_id)
-    return db.get_all_users()
+    users = db.get_all_users() or []
+    for u in users:
+        if isinstance(u, dict):
+            u.pop("password", None)
+    return users
 
 @app.post("/api/admin/users")
 async def admin_create_user(data: UserCreateSchema, x_user_id: str = Header(None)):
@@ -383,7 +426,7 @@ async def admin_create_user(data: UserCreateSchema, x_user_id: str = Header(None
     existing = db.get_user_by_email(data.email)
     if existing:
         raise HTTPException(status_code=400, detail="E-mail já cadastrado")
-    user_id = db.create_user(data.email, data.password, data.name, data.role, data.phone, data.document)
+    user_id = db.create_user(data.email, _hash_password(data.password), data.name, data.role, data.phone, data.document)
     if user_id:
         return {"success": True, "id": user_id, "message": "Usuário criado com sucesso!"}
     raise HTTPException(status_code=500, detail="Erro ao criar usuário")
@@ -1799,7 +1842,7 @@ async def auth_register(data: UserRegisterSchema):
                 raise ValueError(pwd_err)
         user = db.register_user_with_voucher(
             email=data.email,
-            password=data.password,
+            password=_hash_password(data.password),
             name=data.name,
             phone=data.phone or "",
             document=data.document or "",
@@ -3310,7 +3353,7 @@ async def admin_reset_user_password(target_user_id: int, data: AdminPasswordRese
     _require_master_admin(x_user_id)
     if not data.password.strip():
         raise HTTPException(status_code=400, detail="Senha não pode ser vazia")
-    db.admin_update_user_password(target_user_id, data.password.strip())
+    db.admin_update_user_password(target_user_id, _hash_password(data.password.strip()))
     u = db.get_user_by_id(target_user_id)
     if u:
         db.log_user_activity(target_user_id, u.get("email", ""), "ADMIN_PASSWORD_RESET", "Senha redefinida pelo administrador")
