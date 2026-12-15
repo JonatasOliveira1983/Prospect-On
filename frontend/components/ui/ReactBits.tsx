@@ -472,3 +472,220 @@ export function GlimmerWavesCanvas({ className = "" }: { className?: string }) {
     />
   );
 }
+
+/**
+ * WaveLetteringCanvas — "Mar de Palavras" em perspectiva 3D (inspirado no React Bits Pro
+ * Wave Lettering): linhas de texto com os portais e agentes reais do Prospect-On ondulando
+ * em swells suaves com profundidade de foco, brilho nas cristas (prata + carmesim + esmeralda)
+ * e reação sutil ao mouse.
+ */
+const PROSPECT_SEA_TERMS = [
+  "PROSPECT-ON",
+  "PNCP OFICIAL",
+  "COMPRAS.GOV.BR",
+  "PORTAL DE COMPRAS PÚBLICAS",
+  "ORÁCULO NACIONAL",
+  "BLL COMPRAS",
+  "LICITANET",
+  "BNC COMPRAS",
+  "LICITAÇÕES-E BB",
+  "DOU SEÇÃO 3",
+  "QUERIDO DIÁRIO",
+  "COFRE DA LAURA",
+  "DR. LI · LEI 14.133",
+  "MERCADO ATLAS",
+  "SALA SENTINELA",
+  "STOP-LOSS",
+  "REFORMA 2027",
+  "SEBRAE",
+  "SENAI",
+  "PETROBRAS",
+  "CAIXA",
+  "OBSCURA JS",
+  "DISPENSA ELETRÔNICA",
+  "PREGÃO ELETRÔNICO",
+];
+
+const HIGHLIGHT_CRIMSON = new Set([
+  "PROSPECT-ON",
+  "PNCP OFICIAL",
+  "ORÁCULO NACIONAL",
+  "STOP-LOSS",
+]);
+
+const HIGHLIGHT_EMERALD = new Set([
+  "COFRE DA LAURA",
+  "DR. LI · LEI 14.133",
+  "OBSCURA JS",
+  "REFORMA 2027",
+]);
+
+export function WaveLetteringCanvas({ className = "" }: { className?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    const mouse = { x: 0.5, y: 0.65, active: false };
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const onMouseMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        mouse.x = (e.clientX - rect.left) / rect.width;
+        mouse.y = (e.clientY - rect.top) / rect.height;
+        mouse.active = true;
+      }
+    };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+    const NUM_ROWS = 20;
+    const rows = Array.from({ length: NUM_ROWS }, (_, r) => {
+      const depth = r / (NUM_ROWS - 1); // 0 = horizonte distante, 1 = primeiro plano
+      const speed = (r % 2 === 0 ? 1 : -1) * (0.14 + depth * 0.24);
+      const startOffset = (r * 7) % PROSPECT_SEA_TERMS.length;
+      const tokens: string[] = [];
+      for (let k = 0; k < 22; k++) {
+        tokens.push(PROSPECT_SEA_TERMS[(startOffset + k) % PROSPECT_SEA_TERMS.length]);
+      }
+      return { depth, speed, tokens, phase: r * 0.42 };
+    });
+
+    let t = 0;
+
+    const draw = () => {
+      if (!width || !height) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+
+      const isDark =
+        typeof document !== "undefined" &&
+        document.documentElement.classList.contains("dark");
+
+      const horizonY = height * 0.44;
+      const seaHeight = height * 0.60;
+      const mx = mouse.active ? (mouse.x - 0.5) * 2 : 0;
+      const my = mouse.active ? (mouse.y - 0.5) * 2 : 0;
+
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+
+      for (const row of rows) {
+        const d = row.depth;
+        // Perspectiva exponencial: linhas mais próximas do horizonte ficam mais juntas
+        const persp = Math.pow(d, 1.55);
+        const baseY = horizonY + persp * seaHeight;
+        const fontSize = Math.round(8.5 + persp * 7.5);
+        const stepX = 118 + persp * 115;
+        const ampY = (10 + persp * 30) * (1 + Math.abs(my) * 0.15);
+
+        ctx.font = `600 ${fontSize}px "JetBrains Mono", "Space Grotesk", monospace`;
+
+        // Curva de foco (depth of field): mais nítido na faixa intermediária-frontal (d ~ 0.45..0.82)
+        const focusBell = Math.exp(-Math.pow((d - 0.64) / 0.34, 2));
+        const horizonFade = Math.min(1, d * 3.2);
+        const bottomFade = d > 0.9 ? Math.max(0.15, (1 - d) * 9) : 1;
+
+        const scrollPx = (t * row.speed * 1.15) % (stepX * row.tokens.length);
+        const colsNeeded = Math.ceil(width / stepX) + 3;
+
+        for (let c = -1; c < colsNeeded; c++) {
+          const x = c * stepX - (scrollPx % stepX);
+          if (x < -140 || x > width + 140) continue;
+
+          const normX = x / Math.max(1, width);
+          // Onda composta suave (swell 3D)
+          const wave1 = Math.sin(normX * 5.2 + t * 0.016 + row.phase + mx * 0.6);
+          const wave2 = Math.cos(normX * 2.9 - t * 0.011 + d * 4.5);
+          const swell = wave1 * 0.65 + wave2 * 0.35; // -1 .. +1
+          const y = baseY + swell * ampY;
+
+          // Iluminação maior na crista da onda (swell negativo = topo da onda)
+          const crest = Math.max(0, (-swell + 1) * 0.5); // 0..1
+          const edgeFade = Math.min(1, Math.min(x + 90, width - x + 90) / 160);
+
+          const tokenIndex =
+            ((c + Math.floor(scrollPx / stepX)) % row.tokens.length + row.tokens.length) %
+            row.tokens.length;
+          const word = row.tokens[tokenIndex];
+
+          // Brilho extra próximo ao cursor
+          let cursorBoost = 0;
+          if (mouse.active) {
+            const dx = x - mouse.x * width;
+            const dy = y - mouse.y * height;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 170) cursorBoost = (1 - dist / 170) * 0.42;
+          }
+
+          const baseAlpha =
+            (0.08 + focusBell * 0.28 + crest * focusBell * 0.42 + cursorBoost) *
+            horizonFade *
+            bottomFade *
+            Math.max(0, edgeFade);
+
+          const alpha = Math.min(isDark ? 0.88 : 0.55, Math.max(0.03, baseAlpha));
+
+          if (HIGHLIGHT_CRIMSON.has(word) && (crest > 0.55 || cursorBoost > 0.15)) {
+            ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(0.95, alpha * 1.25).toFixed(3)})`;
+          } else if (HIGHLIGHT_EMERALD.has(word) && (crest > 0.62 || cursorBoost > 0.18)) {
+            ctx.fillStyle = `rgba(52, 211, 153, ${Math.min(0.9, alpha * 1.15).toFixed(3)})`;
+          } else if (isDark) {
+            const lum = Math.round(145 + crest * 105);
+            ctx.fillStyle = `rgba(${lum}, ${lum + 4}, ${Math.min(255, lum + 12)}, ${alpha.toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(30, 41, 59, ${(alpha * 0.7).toFixed(3)})`;
+          }
+
+          ctx.fillText(word, x, y);
+        }
+      }
+
+      if (!prefersReduced) {
+        t += 1;
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("mousemove", onMouseMove);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 w-full h-full ${className}`}
+    />
+  );
+}
