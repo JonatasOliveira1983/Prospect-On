@@ -70,7 +70,7 @@ function GalleryTrack({
 
 export default function EnterpriseHero() {
   return (
-    <section className="relative min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden border-b border-hairline dark:border-white/[0.08] bg-[#FAFAFB] dark:bg-[#050507]">
+    <section className="relative min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden border-b border-slate-300/70 dark:border-white/[0.08] bg-[#EAECEF] dark:bg-[#050507]">
       <style jsx global>{`
         @keyframes hero51-marquee {
           0% {
@@ -173,9 +173,9 @@ export default function EnterpriseHero() {
             </div>
           </motion.div>
 
-          {/* Coluna Direita (~58%): Parede de Galeria 3D recuando em perspectiva (Hero 51) */}
+          {/* Coluna Direita (~58%): Parede de Galeria 3D (palco escuro arredondado no modo claro + infinito no modo escuro) */}
           <div
-            className="lg:col-span-7 relative h-[380px] sm:h-[480px] lg:h-[calc(100svh-120px)] max-h-[760px] flex items-center overflow-hidden group"
+            className="lg:col-span-7 relative h-[380px] sm:h-[480px] lg:h-[calc(100svh-140px)] max-h-[720px] flex items-center overflow-hidden group rounded-3xl lg:mr-8 bg-[#07090E] border border-black/15 shadow-[0_28px_80px_rgba(15,23,42,0.24)] dark:rounded-none dark:lg:mr-0 dark:bg-transparent dark:border-transparent dark:shadow-none"
             style={{ perspective: "1100px" }}
           >
             {/* Plano 3D inclinado em perspectiva recuando para a direita */}
@@ -192,22 +192,22 @@ export default function EnterpriseHero() {
               <GalleryTrack items={ROW_3} durationSec={38} />
             </div>
 
-            {/* Máscaras de fade suave nos 4 lados (funde a galeria 3D no fundo da Hero) */}
+            {/* Máscaras de fade sempre escuras (zero névoa leitosa no modo claro) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-24 sm:w-32 bg-gradient-to-r from-[#FAFAFB] dark:from-[#050507] via-[#FAFAFB]/75 dark:via-[#050507]/75 to-transparent z-10"
+              className="pointer-events-none absolute inset-y-0 left-0 w-20 sm:w-28 bg-gradient-to-r from-[#07090E] dark:from-[#050507] via-[#07090E]/75 dark:via-[#050507]/75 to-transparent z-10"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-24 sm:w-36 bg-gradient-to-l from-[#FAFAFB] dark:from-[#050507] via-[#FAFAFB]/60 dark:via-[#050507]/70 to-transparent z-10"
+              className="pointer-events-none absolute inset-y-0 right-0 w-20 sm:w-32 bg-gradient-to-l from-[#07090E] dark:from-[#050507] via-[#07090E]/65 dark:via-[#050507]/70 to-transparent z-10"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FAFAFB] dark:from-[#050507] to-transparent z-10"
+              className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#07090E] dark:from-[#050507] to-transparent z-10"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FAFAFB] dark:from-[#050507] to-transparent z-10"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#07090E] dark:from-[#050507] to-transparent z-10"
             />
           </div>
         </div>
