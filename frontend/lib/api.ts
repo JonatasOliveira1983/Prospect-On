@@ -702,6 +702,12 @@ export const api = {
       cache: 'no-store',
       headers: { ...getUserIdHeader() },
     }),
+  adminSearchCanary: (force: boolean = true) =>
+    fetch(`${BACKEND}/api/admin/search-canary${force ? '?force=true' : ''}`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { ...getUserIdHeader() },
+    }),
 };
 
 export const WS_URL = BACKEND

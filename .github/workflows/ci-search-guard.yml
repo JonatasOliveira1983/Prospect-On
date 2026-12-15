@@ -1,0 +1,43 @@
+name: CI · Search & Oracle Guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci-search-guard.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+  workflow_dispatch:
+
+jobs:
+  search-unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Verify Python syntax of core search modules
+        run: |
+          python -m py_compile src/engine/cloud_bidding_service.py src/engine/oracle_brain.py src/services/multi_portal_radar.py api.py
+
+      - name: Run isolated Search & Oracle CI Guard tests
+        run: |
+          python -m pytest tests/test_search_guard_ci.py -v

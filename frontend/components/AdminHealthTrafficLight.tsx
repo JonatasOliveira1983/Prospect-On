@@ -34,8 +34,25 @@ interface SystemHealthPayload {
 export default function AdminHealthTrafficLight() {
   const [health, setHealth] = useState<SystemHealthPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [canaryLoading, setCanaryLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [fetchError, setFetchError] = useState("");
+
+  const runCanary = async () => {
+    setCanaryLoading(true);
+    setFetchError("");
+    try {
+      const res = await api.adminSearchCanary(true);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await runCheck(true);
+      setExpanded(true);
+    } catch (e: any) {
+      setFetchError(e?.message || "Falha ao executar Canário de Busca.");
+      setExpanded(true);
+    } finally {
+      setCanaryLoading(false);
+    }
+  };
 
   const runCheck = async (force: boolean = false) => {
     if (!force) {
@@ -143,6 +160,17 @@ export default function AdminHealthTrafficLight() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={runCanary}
+            disabled={canaryLoading || loading}
+            className="h-8 px-3 rounded-lg border border-brand/40 bg-brand/10 hover:bg-brand/20 text-xs font-semibold text-brand inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            title="Executa 3 buscas reais abertas no PNCP (publicidade, pintura SP e construção civil SP)"
+          >
+            <RefreshCw size={13} className={canaryLoading ? "animate-spin" : ""} />
+            <span>{canaryLoading ? "Testando busca..." : "Rodar Canário"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => runCheck(true)}
             disabled={loading}
             className="h-8 px-3 rounded-lg border border-hairline bg-surface hover:bg-elevated text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
@@ -209,6 +237,9 @@ export default function AdminHealthTrafficLight() {
                   )}
                 </div>
                 <p className="text-ink-secondary pl-5">{c.summary}</p>
+                {c.detail && (
+                  <p className="text-[11px] text-ink-muted pl-5">{c.detail}</p>
+                )}
                 {c.action_hint && (
                   <p className="text-amber-400 pl-5">
                     <strong>Como resolver:</strong> {c.action_hint}

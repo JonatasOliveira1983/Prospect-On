@@ -1,0 +1,15 @@
+name: Prod · Render Keep-Alive (12m)
+
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render Backend Health
+        run: |
+          curl -fsS --max-time 60 "https://prospect-on.onrender.com/api/system/health" | head -c 300
+          echo ""

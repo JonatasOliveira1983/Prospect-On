@@ -5003,6 +5003,109 @@ async def get_admin_system_health_endpoint(
         "action_hint": "",
     })
 
+    # 9. Termômetro de Buscas Zeradas (24h / 7d) — alerta regressões reais em produção
+    try:
+        cutoff_24h = (datetime.now() - timedelta(hours=24)).isoformat()
+        cutoff_7d = (datetime.now() - timedelta(days=7)).isoformat()
+        with db._get_connection() as conn:
+            c24 = db._run_query(
+                conn,
+                "SELECT COUNT(*), SUM(CASE WHEN COALESCE(total_found, 0) = 0 THEN 1 ELSE 0 END) "
+                "FROM bidding_searches WHERE created_at >= ?",
+                (cutoff_24h,),
+            )
+            r24 = c24.fetchone() or (0, 0)
+            c7 = db._run_query(
+                conn,
+                "SELECT COUNT(*), SUM(CASE WHEN COALESCE(total_found, 0) = 0 THEN 1 ELSE 0 END) "
+                "FROM bidding_searches WHERE created_at >= ?",
+                (cutoff_7d,),
+            )
+            r7 = c7.fetchone() or (0, 0)
+            cz = db._run_query(
+                conn,
+                "SELECT query, uf, created_at FROM bidding_searches "
+                "WHERE COALESCE(total_found, 0) = 0 AND created_at >= ? "
+                "ORDER BY id DESC LIMIT 5",
+                (cutoff_7d,),
+            )
+            zero_rows = cz.fetchall() or []
+
+        tot_24 = int(r24[0] or 0)
+        zer_24 = int(r24[1] or 0)
+        tot_7 = int(r7[0] or 0)
+        zer_7 = int(r7[1] or 0)
+        rate_24 = round((zer_24 / tot_24) * 100, 1) if tot_24 > 0 else 0.0
+        rate_7 = round((zer_7 / tot_7) * 100, 1) if tot_7 > 0 else 0.0
+
+        zero_samples = [
+            f"{(zr[0] or '(vazio)')} ({zr[1] or 'BR'})"
+            for zr in zero_rows
+        ]
+        if tot_24 >= 3 and rate_24 >= 50.0:
+            z_status = "error"
+            z_hint = "Taxa crítica de buscas zeradas nas últimas 24h! Rode o Canário de Busca e verifique filtros/PNCP."
+        elif tot_24 >= 3 and rate_24 >= 30.0:
+            z_status = "warn"
+            z_hint = "Taxa elevada de buscas zeradas nas últimas 24h. Monitore os termos e rode o Canário."
+        else:
+            z_status = "ok"
+            z_hint = ""
+
+        checks.append({
+            "id": "search_zero_rate",
+            "name": "Termômetro de Buscas Zeradas",
+            "category": "Busca",
+            "status": z_status,
+            "latency_ms": None,
+            "summary": (
+                f"24h: {tot_24 - zer_24}/{tot_24} com resultados ({rate_24}% zeradas) · "
+                f"7d: {tot_7 - zer_7}/{tot_7} ({rate_7}% zeradas)"
+            ),
+            "detail": (
+                "Últimos termos zerados (7d): " + ", ".join(zero_samples)
+                if zero_samples
+                else "Nenhuma busca zerada registrada nos últimos 7 dias."
+            ),
+            "action_hint": z_hint,
+        })
+    except Exception as exc:
+        checks.append({
+            "id": "search_zero_rate",
+            "name": "Termômetro de Buscas Zeradas",
+            "category": "Busca",
+            "status": "warn",
+            "latency_ms": None,
+            "summary": "Não foi possível calcular taxa de buscas zeradas",
+            "detail": str(exc)[:180],
+            "action_hint": "Verificar tabela bidding_searches no banco.",
+        })
+
+    # 10. Canário Real de Busca (última execução em RAM ou sob demanda)
+    canary_cached = _SEARCH_CANARY_CACHE.get("payload")
+    if canary_cached:
+        checks.append({
+            "id": "search_canary",
+            "name": "Canário Real de Busca (PNCP)",
+            "category": "Busca",
+            "status": canary_cached.get("status", "ok"),
+            "latency_ms": canary_cached.get("total_latency_ms"),
+            "summary": canary_cached.get("summary", "Canário executado"),
+            "detail": canary_cached.get("detail", ""),
+            "action_hint": canary_cached.get("action_hint", ""),
+        })
+    else:
+        checks.append({
+            "id": "search_canary",
+            "name": "Canário Real de Busca (PNCP)",
+            "category": "Busca",
+            "status": "ok",
+            "latency_ms": None,
+            "summary": "Pronto · clique em 'Rodar Canário' ou aguarde o ciclo automático de 6h",
+            "detail": "Valida buscas reais abertas (publicidade, pintura SP e construção civil SP) ponta a ponta.",
+            "action_hint": "",
+        })
+
     error_count = sum(1 for c in checks if c["status"] == "error")
     warn_count = sum(1 for c in checks if c["status"] == "warn")
     ok_count = sum(1 for c in checks if c["status"] == "ok")
@@ -5017,6 +5120,127 @@ async def get_admin_system_health_endpoint(
     _SYSTEM_HEALTH_CACHE["ts"] = time.monotonic()
     _SYSTEM_HEALTH_CACHE["payload"] = payload
     return payload
+
+
+_SEARCH_CANARY_CACHE: dict = {"ts": 0.0, "payload": None}
+_SEARCH_CANARY_TTL_SECONDS = 600.0  # 10 minutos
+
+
+async def _run_search_canary(force: bool = False) -> dict:
+    """
+    Executa 3 buscas reais de controle (open_only=True, sem date_to) contra o motor
+    multi-portal em paralelo para garantir que o PNCP e os filtros estão retornando
+    oportunidades reais em produção.
+    """
+    import asyncio
+    import time
+
+    now_mono = time.monotonic()
+    if (
+        not force
+        and _SEARCH_CANARY_CACHE.get("payload") is not None
+        and (now_mono - float(_SEARCH_CANARY_CACHE.get("ts") or 0.0)) < _SEARCH_CANARY_TTL_SECONDS
+    ):
+        return _SEARCH_CANARY_CACHE["payload"]
+
+    probes = [
+        {"label": "publicidade (BR)", "keyword": "publicidade", "uf": "BRASIL"},
+        {"label": "pintura (SP)", "keyword": "pintura", "uf": "SP"},
+        {"label": "construção civil (SP)", "keyword": "construção civil", "uf": "SP"},
+    ]
+
+    async def _run_one(p: dict) -> dict:
+        t0 = time.perf_counter()
+        try:
+            res = await search_pncp_cloud(
+                keyword=p["keyword"],
+                uf=p["uf"],
+                open_only=True,
+                limit=5,
+            )
+            ms = round((time.perf_counter() - t0) * 1000)
+            returned = int(res.get("returned") or len(res.get("items") or []))
+            return {
+                "label": p["label"],
+                "keyword": p["keyword"],
+                "uf": p["uf"],
+                "returned": returned,
+                "total_registros": int(res.get("total_registros") or 0),
+                "latency_ms": ms,
+                "ok": returned >= 1,
+                "error": "",
+            }
+        except Exception as exc:
+            return {
+                "label": p["label"],
+                "keyword": p["keyword"],
+                "uf": p["uf"],
+                "returned": 0,
+                "total_registros": 0,
+                "latency_ms": round((time.perf_counter() - t0) * 1000),
+                "ok": False,
+                "error": str(exc)[:160],
+            }
+
+    t_all = time.perf_counter()
+    results = await asyncio.gather(*[_run_one(p) for p in probes])
+    total_ms = round((time.perf_counter() - t_all) * 1000)
+    passed = sum(1 for r in results if r["ok"])
+    total_probes = len(results)
+
+    if passed == total_probes:
+        status = "ok"
+        action_hint = ""
+    elif passed > 0:
+        status = "warn"
+        action_hint = "Uma ou mais buscas canário retornaram 0 resultados; conferir PNCP e filtros."
+    else:
+        status = "error"
+        action_hint = "TODAS as buscas canário retornaram 0 resultados! Verificar imediatamente cloud_bidding_service e PNCP."
+
+    detail_parts = [
+        f"{r['label']}: {r['returned']} itens ({r['latency_ms']}ms)"
+        for r in results
+    ]
+    payload = {
+        "status": status,
+        "checked_at": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+        "passed": passed,
+        "total": total_probes,
+        "total_latency_ms": total_ms,
+        "summary": f"{passed}/{total_probes} buscas canário OK em {total_ms}ms",
+        "detail": " · ".join(detail_parts),
+        "action_hint": action_hint,
+        "probes": results,
+    }
+    _SEARCH_CANARY_CACHE["ts"] = time.monotonic()
+    _SEARCH_CANARY_CACHE["payload"] = payload
+    # Invalida cache do semáforo para refletir o novo resultado imediatamente
+    _SYSTEM_HEALTH_CACHE["ts"] = 0.0
+    return payload
+
+
+@app.post("/api/admin/search-canary")
+@app.get("/api/admin/search-canary")
+async def run_admin_search_canary_endpoint(
+    force: bool = True,
+    x_user_id: str = Header(None),
+):
+    _require_master_admin(x_user_id)
+    return await _run_search_canary(force=force)
+
+
+@app.get("/api/system/canary")
+async def public_system_search_canary_endpoint():
+    """
+    Endpoint somente leitura (cache 10 min) usado pelo GitHub Actions Cron (6h)
+    para validar buscas reais em produção. Retorna HTTP 503 se todas falharem.
+    """
+    from fastapi.responses import JSONResponse
+
+    res = await _run_search_canary(force=False)
+    code = 503 if res.get("status") == "error" else 200
+    return JSONResponse(content=res, status_code=code)
 
 
 @app.get("/api/system/version")
