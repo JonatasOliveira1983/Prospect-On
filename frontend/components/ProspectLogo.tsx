@@ -1,44 +1,51 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 interface ProspectLogoProps {
   className?: string;
   height?: number;
-  variant?: "full" | "icon";
+  variant?: "full" | "icon" | "tile";
   forceTheme?: "light" | "dark";
 }
 
-function PowerOnGlyph({
-  powerColor,
-  nColor,
-}: {
-  powerColor: string;
-  nColor: string;
-}) {
+function OnSwitchGlyph({ gradId }: { gradId: string }) {
   return (
     <>
-      {/* Símbolo O (Power) centralizado à esquerda */}
+      <rect x="0" y="0" width="104" height="60" rx="30" fill={`url(#${gradId})`} />
+      <rect
+        x="1"
+        y="1"
+        width="102"
+        height="58"
+        rx="29"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeOpacity="0.22"
+        strokeWidth="1.5"
+      />
+      {/* Pino circular branco com ícone Power vermelho */}
+      <circle cx="30" cy="30" r="23" fill="#FFFFFF" />
       <path
-        d="M52.5 46.5 A24 24 0 1 1 25.5 46.5"
-        stroke={powerColor}
-        strokeWidth="10.5"
+        d="M36.8 23.4 A10 10 0 1 1 23.2 23.4"
+        stroke="#D00000"
+        strokeWidth="4.5"
         strokeLinecap="round"
         fill="none"
       />
       <line
-        x1="39"
-        y1="30"
-        x2="39"
-        y2="56"
-        stroke={powerColor}
-        strokeWidth="10.5"
+        x1="30"
+        y1="16.8"
+        x2="30"
+        y2="27.6"
+        stroke="#D00000"
+        strokeWidth="4.5"
         strokeLinecap="round"
       />
-      {/* Letra n geométrica separada com espaçamento nítido */}
+      {/* Letra n geométrica próxima ao O */}
       <path
-        d="M75 91 V50 H85.5 V56.2 C88.3 51.8 93.1 49.2 98.8 49.2 C108.5 49.2 114 55.6 114 66.5 V91 H103.2 V67.8 C103.2 61.2 100.1 58.2 94.9 58.2 C89.2 58.2 85.8 61.9 85.8 68.4 V91 H75 Z"
-        fill={nColor}
+        d="M59 44.5 V19.5 H65.6 V23.4 C67.5 20.5 70.7 18.8 74.6 18.8 C80.8 18.8 84.6 23.1 84.6 30.2 V44.5 H77.4 V31.1 C77.4 26.8 75.4 24.8 72.1 24.8 C68.3 24.8 66 27.2 66 31.5 V44.5 H59 Z"
+        fill="#FFFFFF"
       />
     </>
   );
@@ -50,12 +57,15 @@ export default function ProspectLogo({
   variant = "full",
   forceTheme,
 }: ProspectLogoProps) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `prospect-on-pill-${uid}`;
+
   const showLight = forceTheme !== "dark";
   const showDark = forceTheme !== "light";
   const lightClass = forceTheme === "light" ? "" : "dark:hidden";
   const darkClass = forceTheme === "dark" ? "" : "hidden dark:inline";
 
-  if (variant === "icon") {
+  if (variant === "tile") {
     return (
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -66,19 +76,49 @@ export default function ProspectLogo({
         role="img"
         aria-label="Prospect-On"
       >
-        {/* Modo Claro: fundo limpo, O Power laranja-avermelhado (#E8450E) + n azul-marinho (#0B1A33) */}
-        {showLight && (
-          <g className={lightClass}>
-            <PowerOnGlyph powerColor="#E8450E" nColor="#0B1A33" />
-          </g>
-        )}
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#EF3333" />
+            <stop offset="100%" stopColor="#B80000" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="128" height="128" rx="28" fill="#0B0C10" />
+        <rect
+          x="1.5"
+          y="1.5"
+          width="125"
+          height="125"
+          rx="26.5"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.12"
+          strokeWidth="2"
+        />
+        <g transform="translate(12, 34)">
+          <OnSwitchGlyph gradId={gradId} />
+        </g>
+      </svg>
+    );
+  }
 
-        {/* Modo Escuro: 100% branco monocromático */}
-        {showDark && (
-          <g className={darkClass}>
-            <PowerOnGlyph powerColor="#FFFFFF" nColor="#FFFFFF" />
-          </g>
-        )}
+  if (variant === "icon") {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 104 60"
+        fill="none"
+        style={{ height, width: "auto" }}
+        className={`shrink-0 select-none ${className}`}
+        role="img"
+        aria-label="Prospect-On"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#EF3333" />
+            <stop offset="100%" stopColor="#B80000" />
+          </linearGradient>
+        </defs>
+        <OnSwitchGlyph gradId={gradId} />
       </svg>
     );
   }
@@ -86,49 +126,56 @@ export default function ProspectLogo({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 520 112"
+      viewBox="0 0 374 88"
       fill="none"
       style={{ height, width: "auto" }}
       className={`shrink-0 select-none ${className}`}
       role="img"
       aria-label="Prospect-On"
     >
-      {/* Modo Claro & PDFs: Prospect- e n em azul-marinho (#0B1A33) + O Power em laranja-avermelhado (#E8450E) */}
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#EF3333" />
+          <stop offset="100%" stopColor="#B80000" />
+        </linearGradient>
+      </defs>
+
+      {/* Modo Claro & PDFs: Prospect em grafite escuro + botão Switch ON vermelho */}
       {showLight && (
         <g className={lightClass}>
           <text
-            x="6"
-            y="84"
-            fontFamily="Inter, Poppins, 'Segoe UI', Arial, sans-serif"
+            x="2"
+            y="64"
+            fontFamily="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
             fontWeight="800"
-            fontSize="74"
-            letterSpacing="-2"
-            fill="#0B1A33"
+            fontSize="58"
+            letterSpacing="-2.2"
+            fill="#141416"
           >
-            Prospect-
+            Prospect
           </text>
-          <g transform="translate(358, -5)">
-            <PowerOnGlyph powerColor="#E8450E" nColor="#0B1A33" />
+          <g transform="translate(262, 14)">
+            <OnSwitchGlyph gradId={gradId} />
           </g>
         </g>
       )}
 
-      {/* Modo Escuro: Logomarca 100% branca monocromática */}
+      {/* Modo Escuro: Prospect em branco puro + botão Switch ON vermelho */}
       {showDark && (
         <g className={darkClass}>
           <text
-            x="6"
-            y="84"
-            fontFamily="Inter, Poppins, 'Segoe UI', Arial, sans-serif"
+            x="2"
+            y="64"
+            fontFamily="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
             fontWeight="800"
-            fontSize="74"
-            letterSpacing="-2"
+            fontSize="58"
+            letterSpacing="-2.2"
             fill="#FFFFFF"
           >
-            Prospect-
+            Prospect
           </text>
-          <g transform="translate(358, -5)">
-            <PowerOnGlyph powerColor="#FFFFFF" nColor="#FFFFFF" />
+          <g transform="translate(262, 14)">
+            <OnSwitchGlyph gradId={gradId} />
           </g>
         </g>
       )}

@@ -171,7 +171,7 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
       aria-label="Vitrine de Ferramentas Prospect-On"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className={`w-full relative overflow-hidden rounded-2xl border border-hairline bg-[#0B101B] text-white shadow-xl ${
+      className={`w-full relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#090A0E] text-white shadow-[0_24px_70px_rgba(0,0,0,0.45)] ${
         variant === "landing"
           ? "h-[400px] sm:h-[400px] lg:h-[420px]"
           : "h-[380px] sm:h-[340px] lg:h-[360px]"
@@ -186,21 +186,21 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
         className="absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none transition-opacity duration-500"
       />
 
-      {/* Véu gradiente protetor: garante 100% de leitura à esquerda sem esconder a cena à direita */}
+      {/* Véu gradiente protetor obsidiana: garante 100% de leitura à esquerda sem esconder a cena à direita */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B101B] via-[#0B101B]/90 sm:via-[#0B101B]/80 to-[#0B101B]/35 sm:to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090A0E] via-[#090A0E]/92 sm:via-[#090A0E]/82 to-[#090A0E]/35 sm:to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B101B]/70 via-transparent to-[#0B101B]/30"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090A0E]/75 via-transparent to-[#090A0E]/35"
       />
 
       {/* Conteúdo padronizado e limpo */}
       <div className="relative z-10 h-full flex flex-col justify-between p-6 sm:p-8 lg:p-10">
         {/* Topo: Assinatura discreta da marca + Controles (Pausar / Voltar / Avançar) */}
         <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0B101B]/75 backdrop-blur-md border border-white/15">
+          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#090A0E]/75 backdrop-blur-md border border-white/15">
             <img
               src={current.logo}
               alt={current.name}
@@ -208,13 +208,13 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
               height={22}
               className="w-5 h-5 rounded-md object-cover shrink-0"
             />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-red-400">
               {current.suite}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="px-2.5 py-1 rounded-lg bg-[#0B101B]/75 backdrop-blur-md border border-white/15 text-[11px] font-mono text-slate-300 tabular-nums">
+            <span className="px-2.5 py-1 rounded-lg bg-[#090A0E]/75 backdrop-blur-md border border-white/15 text-[11px] font-mono text-zinc-300 tabular-nums">
               {activeIdx + 1} / {BRAND_SLIDES.length}
             </span>
             <button
@@ -222,7 +222,7 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
               onClick={() => setPaused((p) => !p)}
               title={paused ? "Retomar rotação automática" : "Pausar rotação"}
               aria-label={paused ? "Retomar rotação" : "Pausar rotação"}
-              className="w-8 h-8 rounded-lg border border-white/15 bg-[#0B101B]/75 backdrop-blur-md hover:bg-white/15 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-[#090A0E]/75 backdrop-blur-md hover:bg-white/15 text-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
             >
               {paused ? <Play size={13} /> : <Pause size={13} />}
             </button>
@@ -230,7 +230,7 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
               type="button"
               onClick={goPrev}
               aria-label="Banner anterior"
-              className="w-8 h-8 rounded-lg border border-white/15 bg-[#0B101B]/75 backdrop-blur-md hover:bg-white/15 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-[#090A0E]/75 backdrop-blur-md hover:bg-white/15 text-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronLeft size={15} />
             </button>
@@ -238,7 +238,7 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
               type="button"
               onClick={goNext}
               aria-label="Próximo banner"
-              className="w-8 h-8 rounded-lg border border-white/15 bg-[#0B101B]/75 backdrop-blur-md hover:bg-white/15 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-[#090A0E]/75 backdrop-blur-md hover:bg-white/15 text-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronRight size={15} />
             </button>
@@ -247,23 +247,29 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
 
         {/* Copy principal alinhada à esquerda (área escura protegida) */}
         <div className="max-w-xl space-y-2.5 my-auto py-2">
-          <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+          <h3
+            className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-white leading-tight"
+            style={{
+              fontFamily:
+                "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif",
+            }}
+          >
             {current.name}
           </h3>
-          <p className="text-[15px] sm:text-base font-medium text-amber-200/95 leading-snug">
+          <p className="text-[15px] sm:text-base font-medium text-zinc-200 leading-snug">
             {current.tagline}
           </p>
-          <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed line-clamp-3">
+          <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed line-clamp-3">
             {current.description}
           </p>
         </div>
 
-        {/* Rodapé limpo: apenas CTA + selo de prova real (sem minis) */}
+        {/* Rodapé limpo: CTA alinhado à identidade Prospect-On + selo de prova real */}
         <div className="flex flex-wrap items-center gap-3">
           {variant === "panel" ? (
             <Link
               href={current.panelHref}
-              className="h-10 px-5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-[#E04400]/30 transition-colors"
+              className="h-10 px-5 rounded-full bg-[#D00000] hover:bg-[#B00000] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-red-900/30 transition-colors"
             >
               <span>{current.panelCta}</span>
               <ArrowRight size={15} />
@@ -272,22 +278,22 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
             <>
               <Link
                 href="/boas-vindas"
-                className="h-10 px-5 rounded-xl bg-[#E04400] hover:bg-[#c83b00] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-[#E04400]/30 transition-colors"
+                className="h-10 px-5 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
               >
                 <span>Testar grátis por 15 dias</span>
                 <ArrowRight size={15} />
               </Link>
               <Link
                 href="/planos"
-                className="h-10 px-4 rounded-xl border border-white/20 bg-[#0B101B]/70 backdrop-blur-md hover:bg-white/15 text-slate-100 text-sm font-medium inline-flex items-center transition-colors"
+                className="h-10 px-4 rounded-full border border-white/20 bg-[#090A0E]/70 backdrop-blur-md hover:bg-white/15 text-zinc-100 text-sm font-medium inline-flex items-center transition-colors"
               >
                 Ver planos
               </Link>
             </>
           )}
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-[#0B101B]/75 backdrop-blur-md text-xs text-slate-200">
-            <ShieldCheck size={14} className="text-amber-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-[#090A0E]/75 backdrop-blur-md text-xs text-zinc-300">
+            <ShieldCheck size={14} className="text-[#E53935] shrink-0" />
             <span>{current.proof}</span>
           </span>
         </div>
@@ -296,7 +302,7 @@ export default function ToolsBrandCarousel({ variant }: ToolsBrandCarouselProps)
       {/* Linha de progresso discreta de 2px na borda inferior */}
       <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-white/10">
         <div
-          className="h-full bg-gradient-to-r from-[#E04400] to-[#F59E0B] transition-all duration-500"
+          className="h-full bg-gradient-to-r from-[#D00000] to-[#EF4444] transition-all duration-500"
           style={{ width: `${((activeIdx + 1) / BRAND_SLIDES.length) * 100}%` }}
         />
       </div>

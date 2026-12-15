@@ -1,11 +1,27 @@
-﻿# Prospect-On `v7.1.0-CLOUD`
+﻿# Prospect-On `v9.1.0-CLOUD`
 ### Plataforma Multi-Tenant de Inteligência em Licitações Públicas (PNCP), IA no Edital, Cofre Documental, Mercado, Sala de Disputa & Controle de Infraestrutura Cloud
 
 Sistema em nuvem projetado para operar gratuitamente com arquitetura **Cloudflare (Workers/OpenNext + DNS `prospect-on.com`) + Render (`prospect-on.onrender.com`) + Turso (`prospect-on` LibSQL Cloud)**, suportando **1.000+ usuários isolados** em **qualquer nicho de mercado** em todo o Brasil, com painel administrativo de telemetria e capacidade em tempo real (`/admin`).
 
 ---
 
-## Novidades da Versão `v7.0.0-CLOUD`
+## Novidades da Versão `v9.1.0-CLOUD` (Nova Identidade Visual, Hero WebGL & Landing Editorial)
+
+1. **Hero 3D Oceano de Partículas em WebGL Nativo (`frontend/components/OceanParticlesCanvas.tsx` + `EnterpriseHero.tsx`):**
+   - Motor gráfico **WebGL puro na GPU (zero dependências externas)** em **2 passos sincronizados**:
+     - **Passo 1 (`OCEAN`):** malha sólida líquida escura (~30% swells amplos com `domain-warp` + ~70% marolas finas) com brilho úmido Fresnel e **oclusão real via Z-buffer**.
+     - **Passo 2 (`FOAM`):** partículas cintilantes com veios orgânicos (`fbmFoam`) em branco-pérola e halo vermelho Prospect-On nas cristas.
+   - **Carrossel calmo de 5 frases em duas cores** (*"Vitória previsível."*, *"Navegue sem tempestades."*, *"Domine esse oceano."*, *"Habilitação blindada."*, *"Disputa sob controle."*) alternando a cada 6,5s com transição blur/fade e pausa no hover, sincronizado com os **4 pilares interativos na base** (`27 UFs`, `944`, `16+`, `100%`) que remodelam as ondas em tempo real.
+2. **Nova Logomarca Toggle Switch "On" & Brand Kit Obsidiana (`frontend/components/ProspectLogo.tsx`):**
+   - Emblema proprietário **Botão Toggle Switch "On"** unindo o ícone Power (`O`) e o `n` geométrico em pílula vermelha compacta, com 3 variantes (`full`, `icon` e `tile` 1:1 com **Fundo Obsidiana**).
+   - Atualização completa dos SVGs oficiais (`app/icon.svg`, `public/logo-prospect-on.svg`, `public/logomarca-prospect-on*.svg`), favicons (`favicon.ico`, `16×16`, `32×32`), ícones PWA (`180×180`, `192×192`, `512×512`) e `manifest.json` (`?v=10`).
+3. **Landing Page Editorial & Vitrine Harmonizada (`frontend/app/page.tsx` + `ToolsBrandCarousel.tsx`):**
+   - Vitrine `#vitrine` harmonizada para obsidiana `#090A0E` + vermelho Prospect-On + CTA pílula branco.
+   - Tipografia display unificada em `Plus Jakarta Sans`, espaçamento editorial amplo (`py-24 lg:py-32`), cabeçalhos centralizados por capítulo (`Ecossistema Ciclo 360º`, `Arquitetura Operacional`, `Suíte Legislativa & IA 2026`), grade de pontos arquitetônica sutil em `#recursos` e glow radial discreto em `#teste-gratis`.
+
+---
+
+## Histórico — Versão `v7.0.0-CLOUD` / `v7.1.0-CLOUD`
 
 1. **Onda 1 — Core Operacional & IA no Edital:**
    - **Pergunte ao Edital** (`/api/bidding/ask-edital`): Q&A factual em memória RAM citando página oficial.

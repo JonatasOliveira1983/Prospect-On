@@ -126,7 +126,7 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-screen bg-canvas text-ink flex flex-col">
       {/* Navbar fixa */}
-      <header className="sticky top-0 z-40 w-full border-b border-hairline bg-canvas/85 dark:bg-[#0B0D12]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 w-full border-b border-hairline bg-canvas/85 dark:bg-[#070709]/85 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center">
             <ProspectLogo height={28} />
@@ -157,7 +157,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="h-9 px-2.5 rounded-lg bg-surface border border-hairline text-ink-secondary hover:text-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-2.5 rounded-full bg-surface border border-hairline text-ink-secondary hover:text-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
             >
               {mounted && theme === "dark" ? (
@@ -172,13 +172,13 @@ export default function LandingPage() {
 
             <Link
               href="/login"
-              className="h-9 px-3.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-xs font-medium text-ink inline-flex items-center transition-colors"
+              className="h-9 px-4 rounded-full bg-surface hover:bg-elevated border border-hairline text-xs font-medium text-ink inline-flex items-center transition-colors"
             >
               Entrar
             </Link>
             <Link
               href="/boas-vindas"
-              className="h-9 px-4 rounded-lg bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="h-9 px-4 rounded-full bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>Testar 15 dias grátis</span>
             </Link>
@@ -186,26 +186,71 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* HERO HALLMARK MODERN-MINIMAL (100svh · PALCO INTERATIVO DO ORÁCULO) */}
+      {/* HERO HALLMARK MODERN-MINIMAL (100svh · OCEANO WEBGL + CARROSSEL 5 FRASES) */}
       <EnterpriseHero />
 
-      {/* VITRINE INTERATIVA DAS 7 MARCAS & CICLO 360º */}
-      <section id="vitrine" className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-4">
-        <ToolsBrandCarousel variant="landing" />
+      {/* VITRINE INTERATIVA DAS 9 FERRAMENTAS & CICLO 360º */}
+      <section id="vitrine" className="w-full bg-canvas dark:bg-[#0A0B0F] border-b border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-32">
+          <RevealOnScroll>
+            <div className="max-w-3xl mx-auto text-center space-y-4 mb-12 lg:mb-16">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-ink">
+                Ecossistema Ciclo 360º
+              </p>
+              <h2
+                className="text-3xl sm:text-4xl lg:text-[44px] font-bold text-ink tracking-[-0.035em] leading-[1.08]"
+                style={{
+                  fontFamily:
+                    "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif",
+                }}
+              >
+                Nove módulos integrados.{" "}
+                <span className="text-[#E53935]">Uma operação completa.</span>
+              </h2>
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-2xl mx-auto">
+                Do radar diário no PNCP à Calculadora da Reforma 2027, dossiês A4 jurídicos e
+                trava Stop-Loss na sala de disputa — explore cada ferramenta da plataforma nos
+                banners abaixo.
+              </p>
+            </div>
+            <ToolsBrandCarousel variant="landing" />
+          </RevealOnScroll>
+        </div>
       </section>
 
-      {/* BLOCOS DE RECURSOS COM IMAGENS E PREVIEWS */}
-      <section id="recursos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 space-y-16 lg:space-y-20">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-medium text-brand-ink">Arquitetura operacional</p>
-          <h2 className="text-3xl font-semibold text-ink tracking-tight">
-            Um comando no chat aciona toda a operação licitatória
-          </h2>
-          <p className="text-sm text-ink-secondary leading-relaxed">
-            Chega de preencher planilhas paralelas. Cada agente executa uma etapa real e
-            atualiza suas telas automaticamente.
-          </p>
-        </div>
+      {/* BLOCOS DE RECURSOS COM FUNDO DE GRADE ARQUITETÔNICA SUTIL */}
+      <section id="recursos" className="relative overflow-hidden bg-canvas dark:bg-[#070709]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.14] dark:opacity-[0.18]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, rgba(148,163,184,0.35) 1px, transparent 0)",
+            backgroundSize: "32px 32px",
+            maskImage:
+              "radial-gradient(ellipse 80% 60% at 50% 35%, #000 30%, transparent 100%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 80% 60% at 50% 35%, #000 30%, transparent 100%)",
+          }}
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-32 space-y-24 lg:space-y-32">
+        <RevealOnScroll>
+          <div className="max-w-3xl mx-auto text-center space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-ink">
+              Arquitetura operacional
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-ink tracking-[-0.035em] leading-[1.1]"
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+            >
+              Um comando no chat aciona toda a operação licitatória
+            </h2>
+            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-2xl mx-auto">
+              Chega de preencher planilhas paralelas. Cada agente executa uma etapa real e
+              atualiza suas telas automaticamente.
+            </p>
+          </div>
+        </RevealOnScroll>
 
         {/* Bloco 1: Oráculo PNCP */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -213,7 +258,10 @@ export default function LandingPage() {
             <div className="w-10 h-10 rounded-lg bg-surface border border-hairline flex items-center justify-center text-brand-ink">
               <Compass size={18} strokeWidth={1.5} />
             </div>
-            <h3 className="text-2xl font-semibold text-ink tracking-tight">
+            <h3
+              className="text-2xl sm:text-[26px] font-bold text-ink tracking-[-0.03em] leading-tight"
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+            >
               Oráculo PNCP + Portal de Compras Públicas (Argos) com voz
             </h3>
             <p className="text-sm text-ink-secondary leading-relaxed">
@@ -287,7 +335,10 @@ export default function LandingPage() {
             <div className="w-10 h-10 rounded-lg bg-surface border border-hairline flex items-center justify-center text-brand-ink">
               <Building2 size={18} strokeWidth={1.5} />
             </div>
-            <h3 className="text-2xl font-semibold text-ink tracking-tight">
+            <h3
+              className="text-2xl sm:text-[26px] font-bold text-ink tracking-[-0.03em] leading-tight"
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+            >
               Cofre Multi-Empresa (Laura) com consulta CNPJ e leitura de PDF
             </h3>
             <p className="text-sm text-ink-secondary leading-relaxed">
@@ -339,50 +390,85 @@ export default function LandingPage() {
             </SpotlightCard>
           </div>
         </RevealOnScroll>
-      </section>
-
-      {/* SEÇÃO: MONTE SEU TESTE GRATUITO DE 15 DIAS */}
-      <section
-        id="teste-gratis"
-        className="border-y border-hairline bg-surface/60 py-16 lg:py-20 px-4 sm:px-6"
-      >
-        <div className="max-w-5xl mx-auto space-y-6">
-          <div className="rounded-2xl bg-elevated border border-hairline p-8 sm:p-10 text-center space-y-5 shadow-lg">
-            <p className="text-xs font-medium text-brand-ink">
-              Experimente na prática antes de escolher um plano
-            </p>
-            <h2 className="text-3xl font-semibold text-ink tracking-tight">
-              Monte seu teste gratuito de 15 dias em menos de 1 minuto
-            </h2>
-            <p className="text-sm text-ink-secondary max-w-2xl mx-auto leading-relaxed">
-              Conheça cada ferramenta do Prospect-On, libere o Oráculo PNCP, Cofre da Laura,
-              Dossiê A4 (Dr. Li) e Kanban sem cadastrar cartão de crédito.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Link
-                href="/boas-vindas"
-                className="h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
-              >
-                <span>Começar teste grátis de 15 dias</span>
-                <ArrowRight size={16} strokeWidth={1.5} />
-              </Link>
-              <Link
-                href="/login"
-                className="h-11 px-5 rounded-lg bg-surface hover:bg-canvas border border-hairline-strong text-ink text-sm font-medium inline-flex items-center transition-colors"
-              >
-                Já tenho conta
-              </Link>
-            </div>
-            <p className="text-xs text-ink-muted">
-              Planos a partir de R$ 147/mês disponíveis dentro da plataforma após o período gratuito.
-            </p>
-          </div>
-
         </div>
       </section>
 
-      {/* SUITE 2026: REFORMA TRIBUTÁRIA (LC 214/2025), VADE MECUM OFICIAL & MCP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8 space-y-6">
+      {/* SEÇÃO: MONTE SEU TESTE GRATUITO DE 15 DIAS (GLOW ATMOSFÉRICO DISCRETO) */}
+      <section
+        id="teste-gratis"
+        className="relative overflow-hidden border-y border-hairline bg-surface/60 dark:bg-[#0B0C10] py-24 lg:py-32 px-4 sm:px-6"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[680px] h-[320px] rounded-full blur-[130px] opacity-15 dark:opacity-20"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(208,0,0,0.65) 0%, rgba(153,27,27,0.2) 50%, transparent 75%)",
+          }}
+        />
+        <RevealOnScroll>
+          <div className="relative z-10 max-w-5xl mx-auto space-y-6">
+            <div className="rounded-3xl bg-elevated/95 dark:bg-[#101218]/90 backdrop-blur-md border border-hairline dark:border-white/[0.09] p-8 sm:p-12 text-center space-y-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-ink">
+                Experimente na prática antes de escolher um plano
+              </p>
+              <h2
+                className="text-3xl sm:text-4xl font-bold text-ink tracking-[-0.03em] leading-[1.1]"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+              >
+                Monte seu teste gratuito de 15 dias em menos de 1 minuto
+              </h2>
+              <p className="text-sm sm:text-[15px] text-ink-secondary max-w-2xl mx-auto leading-relaxed">
+                Conheça cada ferramenta do Prospect-On, libere o Oráculo PNCP, Cofre da Laura,
+                Dossiê A4 (Dr. Li) e Kanban sem cadastrar cartão de crédito.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Link
+                  href="/boas-vindas"
+                  className="h-11 px-6 rounded-full bg-zinc-950 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <span>Começar teste grátis de 15 dias</span>
+                  <ArrowRight size={15} strokeWidth={1.75} />
+                </Link>
+                <Link
+                  href="/login"
+                  className="h-11 px-5 rounded-full bg-surface hover:bg-canvas border border-hairline-strong text-ink text-sm font-medium inline-flex items-center transition-colors"
+                >
+                  Já tenho conta
+                </Link>
+              </div>
+              <p className="text-xs text-ink-muted">
+                Planos a partir de R$ 147/mês disponíveis dentro da plataforma após o período gratuito.
+              </p>
+            </div>
+          </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* SUITE 2026: REFORMA TRIBUTÁRIA (LC 214/2025), VADE MECUM OFICIAL & MCP (ZONA LIMPA DE RESPIRO) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-32 space-y-12">
+        <RevealOnScroll>
+          <div className="max-w-3xl mx-auto text-center space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-ink">
+              Suíte Legislativa &amp; IA 2026
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl font-bold text-ink tracking-[-0.035em] leading-[1.1]"
+              style={{
+                fontFamily:
+                  "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif",
+              }}
+            >
+              Pronto para a Reforma Tributária e a{" "}
+              <span className="text-[#E53935]">Lei nº 14.133</span>
+            </h2>
+            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-2xl mx-auto">
+              Simulador CBS/IBS por UF, 944 artigos oficiais do Planalto e protocolo MCP para
+              agentes autônomos — tudo atualizado na legislação vigente.
+            </p>
+          </div>
+        </RevealOnScroll>
+        <div className="space-y-6">
         <ReformaMcpSpotlightBanner variant="blog" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <SpotlightCard className="rounded-xl border border-hairline bg-elevated p-5 space-y-2">
@@ -408,14 +494,18 @@ export default function LandingPage() {
           </SpotlightCard>
         </div>
         <MonitoredEcosystemBanner />
+        </div>
       </section>
 
       {/* DEPOIMENTOS EM CARROSSEL */}
-      <section id="depoimentos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 space-y-10">
+      <section id="depoimentos" className="max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-32 space-y-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-brand-ink">Prova real de operação</p>
-            <h2 className="text-3xl font-semibold text-ink tracking-tight">
+            <p className="text-xs font-semibold uppercase tracking-widest text-brand-ink">Prova real de operação</p>
+            <h2
+              className="text-3xl font-bold text-ink tracking-[-0.03em]"
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+            >
               Quem já disputa licitações com o Prospect-On
             </h2>
           </div>
@@ -490,12 +580,15 @@ export default function LandingPage() {
       {/* FAQ */}
       <section
         id="faq"
-        className="border-t border-hairline bg-surface/50 py-20 px-6"
+        className="border-t border-hairline bg-surface/50 py-24 lg:py-32 px-6"
       >
-        <div className="max-w-3xl mx-auto space-y-8">
+        <div className="max-w-3xl mx-auto space-y-12">
           <div className="text-center space-y-2">
-            <p className="text-xs font-medium text-brand-ink">Perguntas frequentes</p>
-            <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
+            <p className="text-xs font-semibold uppercase tracking-widest text-brand-ink">Perguntas frequentes</p>
+            <h2
+              className="text-2xl sm:text-3xl font-bold text-ink tracking-[-0.03em]"
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+            >
               Dúvidas sobre planos, PNCP e LGPD
             </h2>
           </div>
@@ -532,12 +625,15 @@ export default function LandingPage() {
       </section>
 
       {/* CONTEÚDO & BLOG */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 lg:pb-20">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-32">
         <div className="rounded-2xl border border-hairline bg-elevated p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-brand-ink">Conteúdo especializado</p>
-              <h2 className="text-2xl font-semibold text-ink tracking-tight">
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-ink">Conteúdo especializado</p>
+              <h2
+                className="text-2xl sm:text-3xl font-bold text-ink tracking-[-0.03em]"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Space Grotesk', var(--font-sans), sans-serif" }}
+              >
                 Blog Prospect-On · Lei 14.133 e Fontes Oficiais
               </h2>
             </div>
