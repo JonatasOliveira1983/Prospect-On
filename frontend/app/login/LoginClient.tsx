@@ -47,8 +47,24 @@ function LoginContent() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingLabel, setLoadingLabel] = useState("Validando acesso...");
   const [savedUser, setSavedUser] = useState<any>(null);
   const [bgIndex, setBgIndex] = useState(0);
+
+  // Pré-aquece o backend em nuvem (Render) assim que a tela de login abre,
+  // evitando travamentos por cold-start na hora em que o usuário clica em Entrar.
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    fetch(`${BACKEND}/api/system/health`, {
+      cache: "no-store",
+      signal: controller.signal,
+    }).catch(() => {});
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -115,11 +131,15 @@ function LoginContent() {
     }
 
     setLoading(true);
+    setLoadingLabel("Validando acesso...");
     setError("");
+
+    const slowTimer = window.setTimeout(() => {
+      setLoadingLabel("Acordando servidor em nuvem...");
+    }, 4000);
+
     try {
-      const endpoint = isVoucherMode
-        ? `${BACKEND}/api/auth/register`
-        : `${BACKEND}/api/auth/login`;
+      const apiPath = isVoucherMode ? "/api/auth/register" : "/api/auth/login";
       const payload = isVoucherMode
         ? {
             email: cleanEmail,
@@ -131,22 +151,71 @@ function LoginContent() {
           }
         : { email: cleanEmail, password: cleanPass };
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const attemptRequest = async (url: string, timeoutMs: number) => {
+        const controller = new AbortController();
+        const tid = window.setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+        } finally {
+          window.clearTimeout(tid);
+        }
+      };
+
+      const endpoints = [`${BACKEND}${apiPath}`, apiPath];
+      let res: Response | null = null;
+      let lastErr: unknown = null;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const targetUrl = endpoints[Math.min(attempt, endpoints.length - 1)];
+        try {
+          if (attempt > 0) {
+            setLoadingLabel("Reconectando ao servidor...");
+          }
+          const candidate = await attemptRequest(targetUrl, attempt === 0 ? 25000 : 30000);
+          // Retenta automaticamente se o Render estiver acordando (502/503/504)
+          if (attempt === 0 && (candidate.status === 502 || candidate.status === 503 || candidate.status === 504)) {
+            await new Promise((r) => window.setTimeout(r, 2500));
+            continue;
+          }
+          res = candidate;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 0) {
+            await new Promise((r) => window.setTimeout(r, 1500));
+          }
+        }
+      }
+
+      if (!res) {
+        const isAbort =
+          lastErr instanceof Error && lastErr.name === "AbortError";
+        throw new Error(
+          isAbort
+            ? "O servidor demorou para responder (inicializando na nuvem). Clique em Entrar novamente."
+            : "Não foi possível conectar ao servidor agora. Tente novamente em instantes."
+        );
+      }
+
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(
           data.detail ||
-            (isVoucherMode
+            (res.status >= 500
+              ? "Servidor inicializando na nuvem. Tente novamente em alguns segundos."
+              : isVoucherMode
               ? "Não foi possível ativar o voucher"
               : "E-mail ou senha incorretos")
         );
       }
 
       if (data.success && data.user) {
+        setLoadingLabel("Acesso liberado! Abrindo painel...");
         if (data.token) {
           localStorage.setItem("authToken", data.token);
         }
@@ -158,6 +227,9 @@ function LoginContent() {
     } catch (err: any) {
       setError(err?.message || "Sem conexão com o servidor");
       setLoading(false);
+      setLoadingLabel("Validando acesso...");
+    } finally {
+      window.clearTimeout(slowTimer);
     }
   };
 
@@ -523,7 +595,7 @@ function LoginContent() {
                   >
                     <span>
                       {loading
-                        ? "Validando acesso..."
+                        ? loadingLabel
                         : isVoucherMode
                         ? "Ativar voucher e entrar"
                         : "Entrar no sistema"}
