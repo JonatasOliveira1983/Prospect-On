@@ -98,8 +98,13 @@ export default function SystemLayout({
         const savedAvatar = emailKey ? localStorage.getItem(`userAvatar:${emailKey}`) : "";
         setAvatarUrl(user?.avatar_url || user?.picture || user?.photo_url || savedAvatar || "");
 
-        const isAdminEmail = emailKey === "jonatasprojetos2013@gmail.com";
-        if ((pathname === "/admin" || pathname === "/configuracoes") && !isAdminEmail) {
+        const roleKey = String(user?.role || "").trim().toLowerCase();
+        const isAdminUser =
+          emailKey === "jonatasprojetos2013@gmail.com" ||
+          roleKey === "admin" ||
+          roleKey === "master" ||
+          roleKey === "superadmin";
+        if ((pathname === "/admin" || pathname === "/configuracoes") && !isAdminUser) {
           router.push("/captacao-oportunidades");
           return;
         }
@@ -125,8 +130,12 @@ export default function SystemLayout({
     );
   }
 
+  const currentRole = String(currentUser?.role || "").trim().toLowerCase();
   const isAdmin =
-    String(currentUser?.email || "").trim().toLowerCase() === "jonatasprojetos2013@gmail.com";
+    String(currentUser?.email || "").trim().toLowerCase() === "jonatasprojetos2013@gmail.com" ||
+    currentRole === "admin" ||
+    currentRole === "master" ||
+    currentRole === "superadmin";
 
   const handleLogout = () => {
     localStorage.removeItem("currentUser");

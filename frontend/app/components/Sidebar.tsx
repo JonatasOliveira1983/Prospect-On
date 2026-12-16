@@ -112,8 +112,12 @@ function SidebarNavContent({
     router.push("/");
   };
 
+  const currentRole = String(currentUser?.role || "").trim().toLowerCase();
   const isAdmin =
-    String(currentUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL;
+    String(currentUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL ||
+    currentRole === "admin" ||
+    currentRole === "master" ||
+    currentRole === "superadmin";
   const currentTab = searchParams.get("tab") || "search";
 
   const workspaceItems = [

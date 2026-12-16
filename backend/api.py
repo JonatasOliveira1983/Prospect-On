@@ -350,7 +350,10 @@ async def auth_login(data: UserLoginSchema):
             db.admin_update_user_password(user["id"], _hash_password(data.password))
         except Exception:
             pass
-    is_master_admin = (user.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com"
+    is_master_admin = (
+        (user.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com"
+        or (user.get("role") or "").strip().lower() in ("admin", "master", "superadmin")
+    )
     if not is_master_admin and user.get("blocked"):
         raise HTTPException(status_code=403, detail="Acesso suspenso pelo administrador.")
     if not is_master_admin and (user.get("plan_tier") or "").upper() in ("TRIAL_VOUCHER", "TRIAL_15D") and user.get("trial_expires_at"):
@@ -436,6 +439,9 @@ async def admin_delete_user(user_id: int, x_user_id: str = Header(None)):
     caller_id = _require_master_admin(x_user_id)
     if caller_id == user_id:
         raise HTTPException(status_code=400, detail="Você não pode excluir o seu próprio usuário administrador")
+    target = db.get_user_by_id(user_id)
+    if target and (target.get("email") or "").strip().lower() == "jonatasprojetos2013@gmail.com":
+        raise HTTPException(status_code=403, detail="Não é permitido excluir o administrador principal")
     success = db.delete_user(user_id)
     if success:
         return {"success": True, "message": "Usuário excluído com sucesso!"}
@@ -1796,8 +1802,9 @@ def _require_master_admin(x_user_id: Optional[str]) -> int:
     uid = _require_user_id(x_user_id)
     caller = db.get_user_by_id(uid)
     email = (caller.get("email") or "").strip().lower() if caller else ""
-    if not caller or email != "jonatasprojetos2013@gmail.com":
-        raise HTTPException(status_code=403, detail="Acesso exclusivo do administrador mestre")
+    role = (caller.get("role") or "").strip().lower() if caller else ""
+    if not caller or (email != "jonatasprojetos2013@gmail.com" and role not in ("admin", "master", "superadmin")):
+        raise HTTPException(status_code=403, detail="Acesso exclusivo de administradores")
     return uid
 
 
@@ -4834,7 +4841,8 @@ async def update_sicaf_partner_config_endpoint(
         raise HTTPException(status_code=401, detail="Autenticação necessária.")
     user = db.get_user_by_id(int(str(x_user_id).strip()))
     email = str((user or {}).get("email") or "").strip().lower()
-    if email != "jonatasprojetos2013@gmail.com":
+    role = str((user or {}).get("role") or "").strip().lower()
+    if email != "jonatasprojetos2013@gmail.com" and role not in ("admin", "master", "superadmin"):
         raise HTTPException(status_code=403, detail="Apenas o administrador pode alterar os links de parceria.")
 
     updated = save_sicaf_partner_config(db, body.dict(exclude_none=True))

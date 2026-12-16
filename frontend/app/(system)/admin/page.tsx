@@ -1734,6 +1734,7 @@ export default function AdminControlPanelPage() {
                       className="h-10 px-3 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink outline-none focus:border-brand"
                     >
                       <option value="user">Usuário comum</option>
+                      <option value="admin">Administrador</option>
                     </select>
                   </div>
                   <div className="flex justify-end gap-2">
@@ -1781,6 +1782,11 @@ export default function AdminControlPanelPage() {
                     const isMaster =
                       String(u.email || "").toLowerCase() ===
                       "jonatasprojetos2013@gmail.com";
+                    const isAdminRow =
+                      isMaster ||
+                      ["admin", "master", "superadmin"].includes(
+                        String(u.role || "").toLowerCase()
+                      );
                     return (
                       <div
                         key={`mob-${u.id}`}
@@ -1794,7 +1800,7 @@ export default function AdminControlPanelPage() {
                             <p className="text-xs text-ink-muted truncate">{u.email}</p>
                           </div>
                           <span className="px-2 py-0.5 rounded-md bg-elevated border border-hairline text-[10px] font-medium text-ink shrink-0">
-                            {isMaster ? "Administrador" : u.plan_tier || "FREE"}
+                            {isAdminRow ? "Administrador" : u.plan_tier || "FREE"}
                           </span>
                         </div>
 
@@ -1872,6 +1878,11 @@ export default function AdminControlPanelPage() {
                         const isMaster =
                           String(u.email || "").toLowerCase() ===
                           "jonatasprojetos2013@gmail.com";
+                        const isAdminRow =
+                          isMaster ||
+                          ["admin", "master", "superadmin"].includes(
+                            String(u.role || "").toLowerCase()
+                          );
                         return (
                           <tr key={u.id}>
                             <td className="py-3 pr-4">
@@ -1889,7 +1900,7 @@ export default function AdminControlPanelPage() {
                             </td>
                             <td className="py-3 pr-4">
                               <p className="font-medium text-ink">
-                                {isMaster ? "Administrador" : u.plan_tier || "FREE"}
+                                {isAdminRow ? "Administrador" : u.plan_tier || "FREE"}
                               </p>
                               {u.voucher_code && (
                                 <p className="text-[11px] font-mono text-brand-ink">
