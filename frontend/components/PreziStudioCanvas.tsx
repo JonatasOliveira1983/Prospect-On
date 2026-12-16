@@ -15,6 +15,7 @@ import {
   Edit3,
   Eye,
   FileCheck2,
+  FileDown,
   FileText,
   Globe2,
   Grid,
@@ -363,17 +364,34 @@ function getStationIcon(node: PreziNode, idx: number) {
   return fallbacks[idx % fallbacks.length];
 }
 
-function ProspectOnLogo({ darkSurface, active = true }: { darkSurface: boolean; active?: boolean }) {
+function ProspectOnLogo({
+  darkSurface,
+  active = true,
+  staticMode = false,
+}: {
+  darkSurface: boolean;
+  active?: boolean;
+  staticMode?: boolean;
+}) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none whitespace-nowrap">
       <div className="relative w-12 h-7 rounded-full bg-gradient-to-br from-[#EF3333] to-[#B80000] p-1 shadow-[0_2px_14px_rgba(239,51,51,0.35)] border border-black/10 flex items-center shrink-0">
-        <motion.div
-          animate={{ x: active ? 20 : 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 22 }}
-          className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow"
-        >
-          <div className="w-2 h-2 rounded-full border-2 border-[#D00000]" />
-        </motion.div>
+        {staticMode ? (
+          <div
+            style={{ transform: `translateX(${active ? 20 : 0}px)` }}
+            className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow"
+          >
+            <div className="w-2 h-2 rounded-full border-2 border-[#D00000]" />
+          </div>
+        ) : (
+          <motion.div
+            animate={{ x: active ? 20 : 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 22 }}
+            className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow"
+          >
+            <div className="w-2 h-2 rounded-full border-2 border-[#D00000]" />
+          </motion.div>
+        )}
       </div>
       <span
         className={`text-lg font-black tracking-tight ${
@@ -928,6 +946,10 @@ export default function PreziStudioCanvas() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportProgress, setExportProgress] = useState("");
+  const pdfDeckRef = useRef<HTMLDivElement>(null);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [vpSize, setVpSize] = useState({ width: 1280, height: 720 });
@@ -1466,6 +1488,95 @@ export default function PreziStudioCanvas() {
     }
   };
 
+  const handleExportPdf = async () => {
+    if (!pres || exportingPdf) return;
+    setExportingPdf(true);
+    setExportProgress("Preparando slides...");
+
+    try {
+      // Aguarda o container off-screen de impressão montar no DOM
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+
+      const container = pdfDeckRef.current;
+      if (!container) throw new Error("Container de PDF não encontrado.");
+
+      // Garante que todas as imagens (locais ou base64) estejam carregadas antes da captura
+      const imgs = Array.from(container.querySelectorAll("img"));
+      await Promise.all(
+        imgs.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+              }
+              const done = () => resolve();
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+              setTimeout(done, 4000);
+            })
+        )
+      );
+
+      const slideElements = Array.from(
+        container.querySelectorAll<HTMLDivElement>("[data-pdf-slide='true']")
+      );
+      if (slideElements.length === 0) throw new Error("Nenhum slide para exportar.");
+
+      const html2canvas = (await import("html2canvas")).default;
+      const { jsPDF } = await import("jspdf");
+
+      // Formato Widescreen 16:9 (13.33" x 7.5" -> 338.67mm x 190.5mm)
+      const pdf = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: [338.67, 190.5],
+        compress: true,
+      });
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const pdfH = pdf.internal.pageSize.getHeight();
+      const currentBg = resolveBgColor(pres.theme, pres.custom_bg);
+
+      for (let i = 0; i < slideElements.length; i++) {
+        setExportProgress(`Slide ${i + 1}/${slideElements.length}`);
+        const el = slideElements[i];
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: currentBg,
+          width: 1280,
+          height: 720,
+          windowWidth: 1280,
+          windowHeight: 720,
+          logging: false,
+        });
+
+        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+        if (i > 0) pdf.addPage([338.67, 190.5], "landscape");
+        pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH, undefined, "FAST");
+      }
+
+      const safeFileName = (pres.title || "Apresentacao_Prospect_On")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9-_]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 70);
+
+      pdf.save(`${safeFileName || "Apresentacao_Prospect_On"}.pdf`);
+      flashNotice("PDF baixado com sucesso!");
+    } catch (err) {
+      console.error("Erro ao exportar PDF:", err);
+      flashNotice("Erro ao gerar o PDF da apresentação.");
+    } finally {
+      setExportingPdf(false);
+      setExportProgress("");
+    }
+  };
+
   const bgColor = pres ? resolveBgColor(pres.theme, pres.custom_bg) : "#FFFFFF";
   const darkSurface = isDarkHex(bgColor);
   const activeNode = activeIndex >= 0 && activeIndex < slides.length ? slides[activeIndex] : null;
@@ -1738,6 +1849,27 @@ export default function PreziStudioCanvas() {
             >
               {saving ? <Loader2 size={13} className="animate-spin" /> : dirty ? <Save size={13} /> : <Check size={13} />}
               {saving ? "Salvando..." : dirty ? "Salvar" : "Salvo"}
+            </button>
+          )}
+
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              disabled={exportingPdf || !pres}
+              className={`h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer disabled:opacity-60 ${
+                darkSurface
+                  ? "border-white/15 bg-white/10 hover:bg-white/15 text-white"
+                  : "border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-sm"
+              }`}
+              title="Baixar apresentação completa em PDF (16:9)"
+            >
+              {exportingPdf ? (
+                <Loader2 size={13} className="animate-spin text-[#EF3333]" />
+              ) : (
+                <FileDown size={13} className="text-[#EF3333]" />
+              )}
+              <span>{exportingPdf ? exportProgress || "Gerando PDF..." : "Baixar PDF"}</span>
             </button>
           )}
 
@@ -2567,6 +2699,405 @@ export default function PreziStudioCanvas() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* DECK OFF-SCREEN 16:9 (1280x720) PARA EXPORTAÇÃO EM PDF */}
+      {exportingPdf && pres && (
+        <div
+          ref={pdfDeckRef}
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            left: "-12000px",
+            top: 0,
+            width: 1280,
+            pointerEvents: "none",
+            zIndex: -1,
+          }}
+        >
+          {/* SLIDE 1: CAPA / VISÃO GERAL */}
+          <div
+            data-pdf-slide="true"
+            style={{
+              width: 1280,
+              height: 720,
+              backgroundColor: bgColor,
+            }}
+            className={`relative overflow-hidden flex flex-col justify-between p-10 ${
+              darkSurface ? "text-white" : "text-slate-900"
+            }`}
+          >
+            {/* Textura de pontos */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                opacity: darkSurface ? 0.14 : 0.35,
+                backgroundImage: darkSurface
+                  ? "radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)"
+                  : "radial-gradient(rgba(15,23,42,0.13) 1px, transparent 1px)",
+                backgroundSize: "34px 34px",
+              }}
+            />
+
+            {/* Header da Capa */}
+            <div className="relative z-10 flex items-center justify-between">
+              <div>
+                {pres.show_logo ? (
+                  <ProspectOnLogo darkSurface={darkSurface} active={true} staticMode={true} />
+                ) : (
+                  <span className="text-sm font-black uppercase tracking-widest text-[#EF3333]">
+                    Apresentação Executiva
+                  </span>
+                )}
+              </div>
+              <div
+                className={`px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider border ${
+                  darkSurface
+                    ? "bg-white/5 border-white/15 text-white/80"
+                    : "bg-white border-slate-200 text-slate-700 shadow-sm"
+                }`}
+              >
+                Visão Geral · {slides.length} Estações
+              </div>
+            </div>
+
+            {/* Corpo da Capa: Mapa/Globo à esquerda + Roteiro das Estações à direita */}
+            <div className="relative z-10 grid grid-cols-12 gap-8 items-center flex-1 my-4">
+              <div className="col-span-5 flex flex-col items-center justify-center text-center">
+                <div
+                  className={`relative w-[330px] h-[330px] rounded-full flex items-center justify-center ${
+                    pres.template === "globe"
+                      ? "shadow-[inset_-24px_-20px_45px_rgba(0,0,0,0.45),0_20px_50px_rgba(15,23,42,0.28)]"
+                      : darkSurface
+                      ? "bg-gradient-to-br from-[#121622] to-[#090B12] border border-white/10 shadow-2xl"
+                      : "bg-gradient-to-br from-white via-slate-50 to-slate-100 border border-slate-200 shadow-xl"
+                  }`}
+                  style={
+                    pres.template === "globe"
+                      ? {
+                          background: darkSurface
+                            ? "radial-gradient(circle at 32% 28%, #334155 0%, #0F172A 55%, #020617 100%)"
+                            : "radial-gradient(circle at 32% 28%, #475569 0%, #1E293B 55%, #0B0F19 100%)",
+                        }
+                      : undefined
+                  }
+                >
+                  <svg viewBox="0 0 600 600" className="w-[245px] h-[245px]">
+                    {BRAZIL_IBGE_STATES.map((st) => {
+                      const isHot = HIGHLIGHT_UFS.has(st.uf);
+                      const fill =
+                        pres.template === "globe"
+                          ? isHot
+                            ? "#EF3333"
+                            : "#FCA5A5"
+                          : darkSurface
+                          ? isHot
+                            ? "#EF3333"
+                            : "#1E293B"
+                          : isHot
+                          ? "#EF3333"
+                          : "#CBD5E1";
+                      return (
+                        <path
+                          key={`pdf-uf-${st.uf}`}
+                          d={st.d}
+                          fill={fill}
+                          fillOpacity={isHot ? 0.92 : 0.82}
+                          stroke={pres.template === "globe" || darkSurface ? "#0F172A" : "#FFFFFF"}
+                          strokeWidth={2}
+                        />
+                      );
+                    })}
+                    {BRAZIL_IBGE_STATES.filter((s) =>
+                      ["SP", "DF", "BA", "AM", "RS"].includes(s.uf)
+                    ).map((st) => (
+                      <g key={`pdf-pin-${st.uf}`}>
+                        <circle cx={st.cx} cy={st.cy} r={14} fill="#EF3333" fillOpacity={0.28} />
+                        <circle
+                          cx={st.cx}
+                          cy={st.cy}
+                          r={5.5}
+                          fill="#FFFFFF"
+                          stroke="#EF3333"
+                          strokeWidth={2.5}
+                        />
+                      </g>
+                    ))}
+                  </svg>
+
+                  <div
+                    className={`absolute -bottom-4 px-4 py-2 rounded-2xl border shadow-lg flex items-center gap-3 ${
+                      darkSurface
+                        ? "bg-[#0F131D] border-white/15 text-white"
+                        : "bg-white border-slate-200 text-slate-900"
+                    }`}
+                  >
+                    <div className="text-center">
+                      <div className="text-sm font-black text-[#EF3333] leading-none">27 UFs</div>
+                      <div className="text-[9px] font-bold opacity-60 mt-0.5">Brasil 100%</div>
+                    </div>
+                    <div className="w-px h-6 bg-current opacity-15" />
+                    <div className="text-center">
+                      <div className="text-sm font-black leading-none">16+ Fontes</div>
+                      <div className="text-[9px] font-bold opacity-60 mt-0.5">PNCP & Estatais</div>
+                    </div>
+                    <div className="w-px h-6 bg-current opacity-15" />
+                    <div className="text-center">
+                      <div className="text-sm font-black leading-none">{slides.length} Etapas</div>
+                      <div className="text-[9px] font-bold opacity-60 mt-0.5">Ciclo 360°</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-span-7 space-y-4">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-widest text-[#EF3333]">
+                    Mapa da Apresentação
+                  </div>
+                  <h1 className="text-3xl font-black tracking-tight leading-tight mt-1">
+                    {pres.title}
+                  </h1>
+                  {pres.description && (
+                    <p
+                      className={`text-sm mt-1.5 ${
+                        darkSurface ? "text-white/70" : "text-slate-600"
+                      }`}
+                    >
+                      {pres.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {slides.map((node, idx) => {
+                    const color = node.accent || STATION_COLORS[idx % STATION_COLORS.length];
+                    const Icon = getStationIcon(node, idx);
+                    return (
+                      <div
+                        key={`pdf-idx-${node.id}`}
+                        className={`rounded-2xl border px-3.5 py-2.5 flex items-center gap-3 ${
+                          darkSurface
+                            ? "bg-[#0E1118]/90 border-white/10"
+                            : "bg-white border-slate-200 shadow-sm"
+                        }`}
+                      >
+                        <div
+                          style={{ backgroundColor: color }}
+                          className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 font-black text-sm shadow"
+                        >
+                          <Icon size={17} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className="text-[10px] font-extrabold uppercase tracking-wider truncate"
+                            style={{ color }}
+                          >
+                            {String(idx + 1).padStart(2, "0")} · {node.shortLabel}
+                          </div>
+                          <div className="text-xs font-bold leading-snug line-clamp-1">
+                            {node.title}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Rodapé da Capa */}
+            <div
+              className={`relative z-10 flex items-center justify-between text-xs pt-3 border-t ${
+                darkSurface
+                  ? "border-white/10 text-white/55"
+                  : "border-slate-200 text-slate-500"
+              }`}
+            >
+              <span className="font-semibold">{pres.title}</span>
+              <span className="font-bold">
+                01 / {String(slides.length + 1).padStart(2, "0")}
+              </span>
+            </div>
+          </div>
+
+          {/* SLIDES 2..N+1: UMA PÁGINA WIDESCREEN POR ESTAÇÃO */}
+          {slides.map((node, idx) => {
+            const color = node.accent || STATION_COLORS[idx % STATION_COLORS.length];
+            const Icon = getStationIcon(node, idx);
+            const pageNum = String(idx + 2).padStart(2, "0");
+            const totalPages = String(slides.length + 1).padStart(2, "0");
+
+            return (
+              <div
+                key={`pdf-slide-${node.id}`}
+                data-pdf-slide="true"
+                style={{
+                  width: 1280,
+                  height: 720,
+                  backgroundColor: bgColor,
+                }}
+                className={`relative overflow-hidden flex flex-col justify-between p-10 ${
+                  darkSurface ? "text-white" : "text-slate-900"
+                }`}
+              >
+                {/* Textura de pontos */}
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    opacity: darkSurface ? 0.14 : 0.35,
+                    backgroundImage: darkSurface
+                      ? "radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)"
+                      : "radial-gradient(rgba(15,23,42,0.13) 1px, transparent 1px)",
+                    backgroundSize: "34px 34px",
+                  }}
+                />
+
+                {/* Barra Superior do Slide */}
+                <div className="relative z-10 flex items-center justify-between">
+                  <div>
+                    {pres.show_logo ? (
+                      <ProspectOnLogo darkSurface={darkSurface} active={true} staticMode={true} />
+                    ) : (
+                      <span className="text-sm font-bold opacity-75">{pres.title}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      style={{ backgroundColor: color }}
+                      className="px-3.5 py-1 rounded-full text-xs font-extrabold text-white shadow-sm"
+                    >
+                      Estação {String(idx + 1).padStart(2, "0")} de{" "}
+                      {String(slides.length).padStart(2, "0")}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Card Executivo Centralizado */}
+                <div className="relative z-10 flex-1 flex items-center justify-center my-4">
+                  <div
+                    style={{ borderColor: color }}
+                    className={`w-full rounded-3xl border-2 p-8 flex flex-col justify-between shadow-xl ${
+                      darkSurface
+                        ? "bg-[#0E1118] text-white"
+                        : "bg-white text-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div
+                          style={{ backgroundColor: color }}
+                          className="w-14 h-14 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md"
+                        >
+                          <Icon size={28} />
+                        </div>
+                        <div>
+                          <span
+                            className="text-xs font-extrabold uppercase tracking-wider"
+                            style={{ color }}
+                          >
+                            {node.tag}
+                          </span>
+                          <h2 className="text-3xl font-black tracking-tight leading-tight mt-0.5">
+                            {node.title}
+                          </h2>
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 w-11 h-11 rounded-full font-black text-lg flex items-center justify-center text-white shadow"
+                        style={{ backgroundColor: color }}
+                      >
+                        {idx + 1}
+                      </span>
+                    </div>
+
+                    {node.subtitle && (
+                      <p
+                        className={`text-base mt-3 leading-relaxed ${
+                          darkSurface ? "text-white/75" : "text-slate-600"
+                        }`}
+                      >
+                        {node.subtitle}
+                      </p>
+                    )}
+
+                    <div className="mt-6 grid grid-cols-12 gap-6 items-center">
+                      <ul className="col-span-7 space-y-3">
+                        {(node.bullets || []).map((b, bi) => (
+                          <li
+                            key={`pdf-${node.id}-b-${bi}`}
+                            className={`flex items-start gap-3 text-base font-medium rounded-xl px-4 py-3 border ${
+                              darkSurface
+                                ? "bg-white/[0.04] border-white/10 text-white/90"
+                                : "bg-slate-50 border-slate-200/80 text-slate-800"
+                            }`}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                              style={{ backgroundColor: color }}
+                            />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="col-span-5">
+                        {node.imageUrl ? (
+                          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm p-1.5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={node.imageUrl}
+                              alt={node.title}
+                              crossOrigin="anonymous"
+                              className="w-full h-[250px] object-contain rounded-xl bg-white"
+                            />
+                          </div>
+                        ) : (
+                          <StationInfographic
+                            node={node}
+                            darkSurface={darkSurface}
+                            stopLossActive={stopLossActive}
+                            onToggleStopLoss={() => {}}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {showNotes && node.speakerNote && (
+                      <div
+                        className={`mt-5 rounded-xl border px-4 py-2.5 text-xs flex items-start gap-2 ${
+                          darkSurface
+                            ? "bg-white/5 border-white/10 text-white/75"
+                            : "bg-slate-50 border-slate-200 text-slate-600"
+                        }`}
+                      >
+                        <Sparkles size={14} className="text-[#EF3333] shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Nota:</strong> {node.speakerNote}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Rodapé do Slide */}
+                <div
+                  className={`relative z-10 flex items-center justify-between text-xs pt-3 border-t ${
+                    darkSurface
+                      ? "border-white/10 text-white/55"
+                      : "border-slate-200 text-slate-500"
+                  }`}
+                >
+                  <span className="font-semibold">
+                    {pres.title} · {node.shortLabel}
+                  </span>
+                  <span className="font-bold">
+                    {pageNum} / {totalPages}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
