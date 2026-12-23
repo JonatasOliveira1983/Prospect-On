@@ -382,4 +382,16 @@ def test_ci_min_value_enriches_larger_pool_before_slicing_limit(monkeypatch):
     assert all(it["estimated_value"] >= 1_000_000.0 for it in res["items"])
 
 
+def test_ci_oracle_exposes_on_demand_dossier_tool_for_sigilosas():
+    tool = next(
+        (t for t in ORACLE_TOOLS_SCHEMA if t.get("function", {}).get("name") == "gerar_dossie_oportunidade"),
+        None,
+    )
+    assert tool is not None
+    props = tool["function"]["parameters"]["properties"]
+    assert "indices" in props
+    assert "apenas_sigilosas" in props
+
+
+
 

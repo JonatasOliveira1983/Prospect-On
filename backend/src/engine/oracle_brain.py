@@ -22,7 +22,11 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx
 
 from src.engine.bid_strategy_engine import calculate_bid_plan
-from src.engine.cloud_bidding_service import DEEPSEEK_API_URL, search_pncp_cloud
+from src.engine.cloud_bidding_service import (
+    DEEPSEEK_API_URL,
+    generate_cloud_dossier,
+    search_pncp_cloud,
+)
 from src.engine.market_intelligence_service import (
     analyze_competitors_and_contracts,
     compute_price_benchmark,
@@ -355,6 +359,32 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "gerar_dossie_oportunidade",
+            "description": (
+                "Lê os PDFs oficiais (Edital, Termo de Referência, Anexos) em memória e gera o Dossiê Executivo "
+                "completo (Obscura Cloud + Laura + Hermes + Benchmark Atlas) para uma ou até 3 oportunidades da "
+                "busca atual — ideal quando o usuário pede 'gera o dossiê da 1' ou 'gera dossiê das sigilosas' "
+                "para descobrir o valor real/porte de editais com orçamento sigiloso e salvar no Kanban."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "indices": {
+                        "type": "array",
+                        "items": {"type": "integer"},
+                        "description": "Lista de índices 1-based das oportunidades da busca atual (ex: [1] ou [1, 2]). Máximo 3 por vez.",
+                    },
+                    "apenas_sigilosas": {
+                        "type": "boolean",
+                        "description": "True se o usuário pedir para gerar dossiê das oportunidades com orçamento sigiloso ou valor não informado na capa (seleciona até 3).",
+                    },
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "consultar_sicaf_empresa",
             "description": (
                 "Consulta a empresa participante ativa na API oficial de Dados Abertos do Compras.gov.br (SICAF) "
@@ -562,6 +592,7 @@ async def run_oracle_brain_stream(
                     "simular_sala_sentinela": "Sala Sentinela (Stop-Loss)",
                     "gerar_boletim_argos": "Boletim Argos (Radar Diário)",
                     "gerar_analise_completa_360": "Ciclo 360º · Prospect-On",
+                    "gerar_dossie_oportunidade": "Obscura + Hermes · Dossiê Oficial",
                     "consultar_sicaf_empresa": "Laura (Central SICAF & Certificado)",
                 }
                 agent_label = agent_map.get(fn_name, "Oráculo")
@@ -691,22 +722,33 @@ async def run_oracle_brain_stream(
                             }
 
                             receipt = sr_out.get("sources_receipt") or []
+                            sigilosas_idx = [
+                                idx_i + 1
+                                for idx_i, it_i in enumerate(enriched)
+                                if float(it_i.get("estimated_value") or 0) <= 0 or bool(it_i.get("orcamento_sigiloso"))
+                            ]
+                            confirmadas_val = len(enriched) - len(sigilosas_idx)
                             summary_str = f"{len(enriched)} oportunidade(s) reais retornadas"
                             tool_output = {
                                 "total_returned": len(enriched),
+                                "valor_confirmado_count": confirmadas_val,
+                                "valor_sigiloso_ou_nao_informado_count": len(sigilosas_idx),
+                                "sigilosas_indices": sigilosas_idx[:10],
                                 "filters_applied": sr_out.get("filters"),
                                 "sources_receipt": receipt,
                                 "sample_items": [
                                     {
+                                        "indice": idx_i + 1,
                                         "portal": it.get("source_portal"),
                                         "orgao": it.get("orgao"),
                                         "uf": it.get("uf"),
                                         "city": it.get("city"),
                                         "objeto": str(it.get("objeto") or "")[:140],
                                         "valor_estimado": it.get("estimated_value"),
+                                        "orcamento_sigiloso": bool(it.get("orcamento_sigiloso")) or float(it.get("estimated_value") or 0) <= 0,
                                         "session_date": it.get("session_date"),
                                     }
-                                    for it in enriched[:15]
+                                    for idx_i, it in enumerate(enriched[:15])
                                 ],
                             }
 
@@ -1137,6 +1179,93 @@ async def run_oracle_brain_stream(
                                 "inexequibilidade_art59_75pct": inexeq_floor,
                                 "onde_baixar_a4": "Escritório do Dr. Li -> Dossiês & Relatórios A4 (PDF A4 e WhatsApp)",
                             }
+
+                    elif fn_name == "gerar_dossie_oportunidade":
+                        pool = list(results_pool or saved_pool or [])
+                        if not pool:
+                            summary_str = "Sem oportunidades carregadas"
+                            tool_output = {
+                                "error": "Não há oportunidades carregadas na busca atual. Peça primeiro uma busca para depois gerar o dossiê."
+                            }
+                        else:
+                            raw_indices = args.get("indices")
+                            apenas_sig = bool(args.get("apenas_sigilosas", False))
+                            chosen_pairs: List[tuple[int, Dict[str, Any]]] = []
+                            if isinstance(raw_indices, list) and raw_indices:
+                                for raw_i in raw_indices:
+                                    try:
+                                        i1 = int(raw_i)
+                                    except (TypeError, ValueError):
+                                        continue
+                                    if 1 <= i1 <= len(pool) and not any(p[0] == i1 for p in chosen_pairs):
+                                        chosen_pairs.append((i1, pool[i1 - 1]))
+                            elif apenas_sig:
+                                for idx_p, opp_p in enumerate(pool):
+                                    if float(opp_p.get("estimated_value") or 0) <= 0 or bool(opp_p.get("orcamento_sigiloso")):
+                                        chosen_pairs.append((idx_p + 1, opp_p))
+                            else:
+                                chosen_pairs.append((1, pool[0]))
+
+                            # Limite seguro de 3 dossiês por turno (protege RAM 512MB no Render Free)
+                            chosen_pairs = chosen_pairs[:3]
+                            if not chosen_pairs:
+                                summary_str = "Nenhuma oportunidade sigilosa encontrada na lista atual"
+                                tool_output = {
+                                    "error": "Nenhuma oportunidade com orçamento sigiloso/valor não informado foi encontrada na lista atual."
+                                }
+                            else:
+                                dossiers_out: List[Dict[str, Any]] = []
+                                for idx_num, opp_item in chosen_pairs:
+                                    dos = await generate_cloud_dossier(opp_item, profile, user_documents=docs)
+                                    ident = dos.get("identificacao") or {}
+                                    laya_b = dos.get("laya") or {}
+                                    hermes_b = dos.get("hermes") or {}
+                                    atlas_b = dos.get("atlas_benchmark") or dos.get("price_benchmark") or {}
+                                    est_found = float(ident.get("estimated_value") or opp_item.get("estimated_value") or 0.0)
+                                    is_sig = bool(ident.get("orcamento_sigiloso", opp_item.get("orcamento_sigiloso")))
+
+                                    if db is not None and user_id is not None and opp_item.get("pncp_id"):
+                                        existing_saved = db.get_saved_opportunity_by_id(int(user_id), str(opp_item["pncp_id"]))
+                                        cur_stage = (existing_saved.get("pipeline_stage") or "").upper() if existing_saved else ""
+                                        promoted_stage = "DOSSIE_GERADO" if cur_stage in ("", "PLANILHA", "ANALISANDO") else cur_stage
+                                        laya_active = bool(laya_b.get("active", True)) and bool(laya_b.get("status"))
+                                        saved_payload = {
+                                            **opp_item,
+                                            "estimated_value": est_found,
+                                            "session_date": ident.get("session_date") or opp_item.get("session_date") or "",
+                                            "process_number": ident.get("process_number") or opp_item.get("process_number") or "",
+                                            "edital_links": (dos.get("fontes_oficiais") or {}).get("anexos", opp_item.get("edital_links", [])),
+                                            "orcamento_sigiloso": is_sig,
+                                            "dossier": dos,
+                                            "laya_status": laya_b.get("status", "") if laya_active else "",
+                                            "laya_score": int(laya_b.get("score") or 0) if laya_active else 0,
+                                            "status": "DOSSIE_GERADO",
+                                            "pipeline_stage": promoted_stage,
+                                        }
+                                        db.save_opportunity(int(user_id), saved_payload)
+                                        emitted_kanban_updated = True
+                                        yield {"type": "kanban_updated", "pipeline_stage": promoted_stage, "item": saved_payload}
+
+                                    dossiers_out.append({
+                                        "indice": idx_num,
+                                        "orgao": opp_item.get("orgao"),
+                                        "uf": opp_item.get("uf"),
+                                        "edital_number": opp_item.get("edital_number"),
+                                        "valor_encontrado_no_edital": est_found,
+                                        "orcamento_sigiloso": is_sig,
+                                        "mediana_atlas": (atlas_b.get("stats") or {}).get("median") if isinstance(atlas_b, dict) else None,
+                                        "session_date": ident.get("session_date") or opp_item.get("session_date"),
+                                        "laya_status": laya_b.get("status") if laya_b.get("active", True) else "Sem empresa ativa",
+                                        "laya_score": laya_b.get("score") if laya_b.get("active", True) else None,
+                                        "escopo_resumo": str(hermes_b.get("resumo_executivo") or hermes_b.get("escopo") or opp_item.get("objeto") or "")[:360],
+                                        "salvo_no_kanban": bool(db is not None and user_id is not None and opp_item.get("pncp_id")),
+                                    })
+
+                                summary_str = f"{len(dossiers_out)} dossiê(s) gerado(s) e salvo(s) no Kanban"
+                                tool_output = {
+                                    "total_gerados": len(dossiers_out),
+                                    "dossies": dossiers_out,
+                                }
 
                     elif fn_name == "consultar_sicaf_empresa":
                         target_comp = active_comp or (companies[0] if companies else None)
