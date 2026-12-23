@@ -235,3 +235,62 @@ def send_funnel_email(
             "to": to_email.strip().lower(),
             "subject": subject,
         }
+
+
+def send_transactional_email(
+    to_email: str,
+    subject: str,
+    body_text: str,
+    recipient_name: str = "",
+    cta_label: str = "Acessar Prospect-On",
+    cta_url: str = "https://prospect-on.com/login",
+    api_key_override: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Envia e-mail transacional (redefinição de senha, acesso temporário, etc.) via Resend."""
+    api_key = (api_key_override or os.environ.get("RESEND_API_KEY") or "").strip()
+    if not api_key:
+        raise RuntimeError("RESEND_API_KEY não configurada no servidor.")
+
+    clean_to = (to_email or "").strip().lower()
+    clean_name = (recipient_name or clean_to.split("@")[0]).strip()
+    plain_text = body_text.replace("{{nome}}", clean_name)
+    html_content = render_funnel_html(
+        subject=subject,
+        body_text=body_text,
+        recipient_name=clean_name,
+        cta_label=cta_label,
+        cta_url=cta_url,
+    )
+    from_email = (os.environ.get("RESEND_FROM_EMAIL") or DEFAULT_FROM_EMAIL).strip()
+
+    with httpx.Client(timeout=20.0) as client:
+        resp = client.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": from_email,
+                "to": [clean_to],
+                "subject": subject,
+                "html": html_content,
+                "text": plain_text,
+            },
+        )
+        data = (
+            resp.json()
+            if resp.headers.get("content-type", "").startswith("application/json")
+            else {"raw": resp.text}
+        )
+        if resp.status_code not in (200, 201):
+            err_msg = data.get("message") or data.get("error") or str(data)
+            raise RuntimeError(f"Resend HTTP {resp.status_code}: {err_msg}")
+
+        logger.info(f"Resend: E-mail transacional '{subject}' enviado para {clean_to} (id={data.get('id')})")
+        return {
+            "success": True,
+            "resend_id": data.get("id"),
+            "to": clean_to,
+            "subject": subject,
+        }

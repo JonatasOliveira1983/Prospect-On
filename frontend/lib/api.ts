@@ -424,11 +424,23 @@ export const api = {
     fetch(`${BACKEND}/api/admin/infra-telemetry${force ? '?force=true' : ''}`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
   adminArchitectureMemory: (force: boolean = false) =>
     fetch(`${BACKEND}/api/admin/architecture-memory${force ? '?force=true' : ''}`, { cache: 'no-store', headers: { ...getUserIdHeader() } }),
-  adminResetPassword: (userId: number, password: string) =>
+  adminResetPassword: (userId: number, password: string, send_email: boolean = false) =>
     fetch(`${BACKEND}/api/admin/users/${userId}/password`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getUserIdHeader() },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ password, send_email }),
+    }),
+  forgotPassword: (email: string) =>
+    fetch(`${BACKEND}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (email: string, code: string, new_password: string) =>
+    fetch(`${BACKEND}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, new_password }),
     }),
   adminUpdateUserAccess: (
     userId: number,

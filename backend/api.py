@@ -338,6 +338,87 @@ def _verify_password(plain: str, stored: str) -> bool:
     return hmac.compare_digest(plain or "", s)
 
 
+class ForgotPasswordSchema(BaseModel):
+    email: str
+
+
+class ResetPasswordSchema(BaseModel):
+    email: str
+    code: str
+    new_password: str
+
+
+@app.post("/api/auth/forgot-password")
+async def auth_forgot_password(data: ForgotPasswordSchema):
+    import hashlib
+    import secrets
+    from src.engine.email_funnel_service import send_transactional_email
+
+    clean_email = (data.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="Informe um e-mail válido")
+
+    user = db.get_user_by_email(clean_email)
+    if user:
+        code = f"{secrets.randbelow(900000) + 100000}"
+        code_hash = hashlib.sha256(f"{clean_email}:{code}".encode("utf-8")).hexdigest()
+        db.create_password_reset_code(int(user["id"]), clean_email, code_hash, ttl_minutes=15)
+        try:
+            send_transactional_email(
+                to_email=clean_email,
+                recipient_name=user.get("name") or "",
+                subject="Código para redefinir sua senha — Prospect-On",
+                body_text=(
+                    "Olá, {{nome}},\n\n"
+                    "Recebemos uma solicitação para redefinir a senha da sua conta no Prospect-On.\n\n"
+                    f"Seu código de verificação (válido por 15 minutos): {code}\n\n"
+                    "Digite este código na tela de login para cadastrar sua nova senha.\n"
+                    "Se você não solicitou esta alteração, pode ignorar este e-mail com segurança."
+                ),
+                cta_label="Ir para a tela de login",
+                cta_url="https://prospect-on.com/login",
+            )
+            db.log_user_activity(int(user["id"]), clean_email, "PASSWORD_RESET_REQUESTED", "Código de redefinição enviado por e-mail")
+        except Exception as exc:
+            logger.error(f"Falha ao enviar código de redefinição para {clean_email}: {exc}")
+            raise HTTPException(
+                status_code=503,
+                detail="Não foi possível enviar o e-mail de redefinição agora. Tente novamente em instantes ou peça suporte ao administrador.",
+            )
+
+    return {
+        "success": True,
+        "message": "Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos válido por 15 minutos.",
+    }
+
+
+@app.post("/api/auth/reset-password")
+async def auth_reset_password(data: ResetPasswordSchema):
+    import hashlib
+    import re
+
+    clean_email = (data.email or "").strip().lower()
+    clean_code = re.sub(r"\D", "", (data.code or "").strip())
+    new_pwd = (data.new_password or "").strip()
+
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="E-mail inválido")
+    if len(clean_code) != 6:
+        raise HTTPException(status_code=400, detail="Informe o código de 6 dígitos enviado para seu e-mail")
+    if len(new_pwd) < 6:
+        raise HTTPException(status_code=400, detail="A nova senha deve ter pelo menos 6 caracteres")
+
+    code_hash = hashlib.sha256(f"{clean_email}:{clean_code}".encode("utf-8")).hexdigest()
+    uid = db.verify_and_consume_password_reset_code(clean_email, code_hash)
+    if not uid:
+        raise HTTPException(status_code=400, detail="Código inválido ou expirado. Solicite um novo código.")
+
+    db.admin_update_user_password(uid, _hash_password(new_pwd))
+    db.log_user_activity(uid, clean_email, "SELF_PASSWORD_RESET", "Senha redefinida pelo usuário via código de e-mail")
+    _admin_cache_invalidate("overview", "infra")
+    return {"success": True, "message": "Senha redefinida com sucesso! Faça login com sua nova senha."}
+
+
 @app.post("/api/auth/login")
 async def auth_login(data: UserLoginSchema):
     user = db.get_user_by_email(data.email.strip().lower())
@@ -3306,6 +3387,7 @@ async def delete_user_saved_opportunity(pncp_id: str, x_user_id: str = Header(No
 
 class AdminPasswordResetSchema(BaseModel):
     password: str
+    send_email: Optional[bool] = False
 
 
 class AdminVoucherCreateSchema(BaseModel):
@@ -3393,14 +3475,38 @@ async def get_admin_architecture_memory_endpoint(force: bool = False, x_user_id:
 @app.put("/api/admin/users/{target_user_id}/password")
 async def admin_reset_user_password(target_user_id: int, data: AdminPasswordResetSchema, x_user_id: str = Header(None)):
     _require_master_admin(x_user_id)
-    if not data.password.strip():
+    clean_pwd = (data.password or "").strip()
+    if not clean_pwd:
         raise HTTPException(status_code=400, detail="Senha não pode ser vazia")
-    db.admin_update_user_password(target_user_id, _hash_password(data.password.strip()))
+    db.admin_update_user_password(target_user_id, _hash_password(clean_pwd))
     u = db.get_user_by_id(target_user_id)
+    email_sent = False
+    email_error = ""
     if u:
         db.log_user_activity(target_user_id, u.get("email", ""), "ADMIN_PASSWORD_RESET", "Senha redefinida pelo administrador")
+        if data.send_email and u.get("email"):
+            try:
+                from src.engine.email_funnel_service import send_transactional_email
+                send_transactional_email(
+                    to_email=u["email"],
+                    recipient_name=u.get("name") or "",
+                    subject="Sua senha temporária de acesso — Prospect-On",
+                    body_text=(
+                        "Olá, {{nome}},\n\n"
+                        "O administrador do Prospect-On redefiniu sua senha de acesso conforme solicitado.\n\n"
+                        f"E-mail de acesso: {u['email']}\n"
+                        f"Senha temporária: {clean_pwd}\n\n"
+                        "Recomendamos alterar esta senha em 'Minha conta' assim que entrar no sistema."
+                    ),
+                    cta_label="Entrar no Prospect-On",
+                    cta_url="https://prospect-on.com/login",
+                )
+                email_sent = True
+            except Exception as exc:
+                email_error = str(exc)
+                logger.warning(f"Admin reset password email falhou para {u.get('email')}: {exc}")
     _admin_cache_invalidate("overview", "infra")
-    return {"success": True}
+    return {"success": True, "email_sent": email_sent, "email_error": email_error}
 
 
 @app.put("/api/admin/users/{target_user_id}/access")

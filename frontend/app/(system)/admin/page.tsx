@@ -84,6 +84,16 @@ export default function AdminControlPanelPage() {
 
   const [resetUserId, setResetUserId] = useState<number | null>(null);
   const [newPass, setNewPass] = useState("");
+  const [resetSendEmail, setResetSendEmail] = useState(true);
+  const [resetSaving, setResetSaving] = useState(false);
+  const [lastResetAccess, setLastResetAccess] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    emailSent: boolean;
+  } | null>(null);
+  const [copiedResetAccess, setCopiedResetAccess] = useState(false);
   const [msg, setMsg] = useState("");
 
   // Criar usuário direto
@@ -667,14 +677,58 @@ export default function AdminControlPanelPage() {
     }
   };
 
-  const handleResetPassword = async (uid: number) => {
-    if (!newPass.trim()) return;
-    const res = await api.adminResetPassword(uid, newPass.trim());
-    if (res.ok) {
-      showNotice(`Senha do usuário #${uid} atualizada`);
-      setResetUserId(null);
-      setNewPass("");
-      loadOverview();
+  const generateTempPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    const arr = new Uint32Array(6);
+    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 100000);
+    }
+    let suffix = "";
+    for (let i = 0; i < arr.length; i++) {
+      suffix += chars[arr[i] % chars.length];
+    }
+    return `Pr0sp-${suffix}`;
+  };
+
+  const buildResetAccessMessage = (acc: { name: string; email: string; password: string }) =>
+    `Olá${acc.name ? `, ${acc.name}` : ""}! Sua nova senha temporária de acesso ao Prospect-On foi gerada:\n\n` +
+    `Acesso: https://prospect-on.com/login\n` +
+    `E-mail: ${acc.email}\n` +
+    `Senha temporária: ${acc.password}\n\n` +
+    `Recomendamos alterar sua senha em "Minha conta" após entrar.`;
+
+  const handleResetPassword = async (u: any) => {
+    const pwd = newPass.trim();
+    if (!pwd || resetSaving) return;
+    setResetSaving(true);
+    try {
+      const res = await api.adminResetPassword(u.id, pwd, resetSendEmail);
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const emailSent = Boolean(d.email_sent);
+        showNotice(
+          emailSent
+            ? `Senha de ${u.name || u.email} redefinida e enviada por e-mail!`
+            : `Senha de ${u.name || u.email} redefinida com sucesso.`
+        );
+        setLastResetAccess({
+          name: u.name || "",
+          email: u.email || "",
+          phone: u.phone || "",
+          password: pwd,
+          emailSent,
+        });
+        setCopiedResetAccess(false);
+        setResetUserId(null);
+        setNewPass("");
+        loadOverview(true);
+      } else {
+        setError(d.detail || "Não foi possível redefinir a senha");
+      }
+    } finally {
+      setResetSaving(false);
     }
   };
 
@@ -1860,6 +1914,59 @@ export default function AdminControlPanelPage() {
                   })}
                 </div>
 
+                {/* Cartão de acesso temporário recém-gerado (Copiar / WhatsApp) */}
+                {lastResetAccess && (
+                  <div className="mb-4 p-4 rounded-xl bg-surface border border-brand/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 text-xs min-w-0">
+                      <p className="font-semibold text-ink">
+                        Senha temporária pronta para {lastResetAccess.name || lastResetAccess.email}
+                        {lastResetAccess.emailSent && (
+                          <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-[var(--status-success-bg)] text-[var(--status-success)] font-medium">
+                            Enviada por e-mail
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-ink-secondary font-mono text-[11px] break-all">
+                        E-mail: <span className="text-ink">{lastResetAccess.email}</span> · Senha:{" "}
+                        <span className="text-ink font-bold">{lastResetAccess.password}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(buildResetAccessMessage(lastResetAccess));
+                          setCopiedResetAccess(true);
+                          setTimeout(() => setCopiedResetAccess(false), 2500);
+                        }}
+                        className="h-8 px-3 rounded-lg bg-elevated hover:bg-canvas border border-hairline-strong text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedResetAccess ? <Check size={13} /> : <Copy size={13} />}
+                        <span>{copiedResetAccess ? "Copiado!" : "Copiar acesso"}</span>
+                      </button>
+                      <a
+                        href={`https://wa.me/${(lastResetAccess.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(
+                          buildResetAccessMessage(lastResetAccess)
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                      >
+                        <Send size={12} />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setLastResetAccess(null)}
+                        className="h-8 px-2 rounded-lg text-ink-muted hover:text-ink cursor-pointer"
+                        title="Fechar"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Tabela completa no Desktop */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -1967,20 +2074,52 @@ export default function AdminControlPanelPage() {
                                   </>
                                 )}
                                 {resetUserId === u.id ? (
-                                  <div className="inline-flex items-center gap-1">
+                                  <div className="inline-flex items-center gap-1 bg-surface border border-hairline-strong rounded-lg p-1">
                                     <input
                                       type="text"
                                       value={newPass}
                                       onChange={(e) => setNewPass(e.target.value)}
                                       placeholder="Nova senha"
-                                      className="w-24 h-8 px-2 rounded-lg bg-canvas border border-hairline-strong text-xs text-ink"
+                                      className="w-28 h-7 px-2 rounded bg-canvas border border-hairline text-xs font-mono text-ink"
                                     />
                                     <button
                                       type="button"
-                                      onClick={() => handleResetPassword(u.id)}
-                                      className="h-8 px-2.5 rounded-lg bg-brand text-white text-[11px] cursor-pointer"
+                                      onClick={() => setNewPass(generateTempPassword())}
+                                      className="h-7 px-2 rounded bg-elevated hover:bg-canvas border border-hairline text-[10px] font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                                      title="Gerar senha temporária segura"
                                     >
-                                      Salvar
+                                      Gerar
+                                    </button>
+                                    <label
+                                      className="inline-flex items-center gap-1 px-1 text-[10px] text-ink-secondary cursor-pointer select-none"
+                                      title="Enviar senha temporária por e-mail (Resend)"
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={resetSendEmail}
+                                        onChange={(e) => setResetSendEmail(e.target.checked)}
+                                        className="rounded"
+                                      />
+                                      <span>E-mail</span>
+                                    </label>
+                                    <button
+                                      type="button"
+                                      disabled={resetSaving || !newPass.trim()}
+                                      onClick={() => handleResetPassword(u)}
+                                      className="h-7 px-2.5 rounded bg-brand text-white text-[11px] font-medium cursor-pointer disabled:opacity-50"
+                                    >
+                                      {resetSaving ? "..." : "Salvar"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setResetUserId(null);
+                                        setNewPass("");
+                                      }}
+                                      className="h-7 px-1.5 rounded text-ink-muted hover:text-ink cursor-pointer"
+                                      title="Cancelar"
+                                    >
+                                      <X size={12} />
                                     </button>
                                   </div>
                                 ) : (
@@ -1988,10 +2127,11 @@ export default function AdminControlPanelPage() {
                                     type="button"
                                     onClick={() => {
                                       setResetUserId(u.id);
-                                      setNewPass("");
+                                      setNewPass(generateTempPassword());
+                                      setResetSendEmail(true);
                                     }}
                                     className="p-1.5 rounded-lg bg-surface border border-hairline text-ink-secondary hover:text-ink cursor-pointer"
-                                    title="Redefinir senha"
+                                    title="Gerar e enviar nova senha temporária"
                                   >
                                     <KeyRound size={13} strokeWidth={1.5} />
                                   </button>

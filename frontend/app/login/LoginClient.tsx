@@ -46,10 +46,17 @@ function LoginContent() {
   const [name, setName] = useState(paramGuest);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [infoNotice, setInfoNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingLabel, setLoadingLabel] = useState("Validando acesso...");
   const [savedUser, setSavedUser] = useState<any>(null);
   const [bgIndex, setBgIndex] = useState(0);
+
+  // Fluxo "Esqueci minha senha" (código de 6 dígitos por e-mail via Resend)
+  const [forgotStep, setForgotStep] = useState<"none" | "request" | "verify">("none");
+  const [resetCode, setResetCode] = useState("");
+  const [resetNewPass, setResetNewPass] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
 
   // Pré-aquece o backend em nuvem (Render) assim que a tela de login abre,
   // evitando travamentos por cold-start na hora em que o usuário clica em Entrar.
@@ -233,15 +240,81 @@ function LoginContent() {
     }
   };
 
+  const handleRequestResetCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Informe um e-mail válido para receber o código.");
+      return;
+    }
+    setForgotLoading(true);
+    setError("");
+    setInfoNotice("");
+    try {
+      const res = await api.forgotPassword(cleanEmail);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "Não foi possível enviar o código agora.");
+      }
+      setInfoNotice(
+        data.message ||
+          "Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos válido por 15 minutos."
+      );
+      setForgotStep("verify");
+    } catch (err: any) {
+      setError(err?.message || "Erro ao solicitar redefinição de senha.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = resetCode.replace(/\D/g, "");
+    const cleanNew = resetNewPass.trim();
+    if (cleanCode.length !== 6) {
+      setError("Digite o código de 6 dígitos enviado para seu e-mail.");
+      return;
+    }
+    if (cleanNew.length < 6) {
+      setError("A nova senha deve ter pelo menos 6 caracteres.");
+      return;
+    }
+    setForgotLoading(true);
+    setError("");
+    setInfoNotice("");
+    try {
+      const res = await api.resetPassword(cleanEmail, cleanCode, cleanNew);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "Código inválido ou expirado.");
+      }
+      setPassword("");
+      setResetCode("");
+      setResetNewPass("");
+      setForgotStep("none");
+      setInfoNotice("Senha redefinida com sucesso! Entre agora com sua nova senha.");
+    } catch (err: any) {
+      setError(err?.message || "Não foi possível redefinir sua senha.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
   const openLoginExpanded = () => {
     setIsVoucherMode(false);
+    setForgotStep("none");
     setError("");
+    setInfoNotice("");
     setIsExpanded(true);
   };
 
   const openVoucherExpanded = () => {
     setIsVoucherMode(true);
+    setForgotStep("none");
     setError("");
+    setInfoNotice("");
     setIsExpanded(true);
   };
 
@@ -567,41 +640,148 @@ function LoginContent() {
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-white/85">
-                      Senha
-                    </label>
-                    <div className="relative">
-                      <Lock
-                        size={15}
-                        strokeWidth={1.5}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
-                      />
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        required
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/45 outline-none focus:border-brand"
-                      />
+                  {infoNotice && (
+                    <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs leading-relaxed">
+                      {infoNotice}
                     </div>
-                  </div>
+                  )}
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors shadow-lg"
-                  >
-                    <span>
-                      {loading
-                        ? loadingLabel
-                        : isVoucherMode
-                        ? "Ativar voucher e entrar"
-                        : "Entrar no sistema"}
-                    </span>
-                    <ArrowRight size={15} strokeWidth={1.75} />
-                  </button>
+                  {forgotStep === "none" ? (
+                    <>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-medium text-white/85">
+                            Senha
+                          </label>
+                          {!isVoucherMode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForgotStep("request");
+                                setError("");
+                                setInfoNotice("");
+                              }}
+                              className="text-[11px] font-medium text-white/70 hover:text-white underline underline-offset-2 cursor-pointer"
+                            >
+                              Esqueci minha senha
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <Lock
+                            size={15}
+                            strokeWidth={1.5}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
+                          />
+                          <input
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            required
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/45 outline-none focus:border-brand"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors shadow-lg"
+                      >
+                        <span>
+                          {loading
+                            ? loadingLabel
+                            : isVoucherMode
+                            ? "Ativar voucher e entrar"
+                            : "Entrar no sistema"}
+                        </span>
+                        <ArrowRight size={15} strokeWidth={1.75} />
+                      </button>
+                    </>
+                  ) : forgotStep === "request" ? (
+                    <div className="space-y-3 pt-1">
+                      <p className="text-xs text-white/75 leading-relaxed">
+                        Enviaremos um código de 6 dígitos para o e-mail informado acima para você criar uma nova senha.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleRequestResetCode}
+                        disabled={forgotLoading}
+                        className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors shadow-lg"
+                      >
+                        <span>{forgotLoading ? "Enviando código..." : "Enviar código por e-mail"}</span>
+                        <ArrowRight size={15} strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotStep("none");
+                          setError("");
+                          setInfoNotice("");
+                        }}
+                        className="w-full text-center text-xs text-white/70 hover:text-white cursor-pointer"
+                      >
+                        Voltar para o login
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 pt-1">
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-white/85">
+                          Código de 6 dígitos (recebido no e-mail)
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={resetCode}
+                          onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="000000"
+                          className="w-full h-10 px-3 rounded-xl bg-white/10 border border-white/20 text-sm font-mono tracking-widest text-white placeholder:text-white/45 outline-none focus:border-brand"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-white/85">
+                          Nova senha (mín. 6 caracteres)
+                        </label>
+                        <div className="relative">
+                          <Lock
+                            size={15}
+                            strokeWidth={1.5}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/55"
+                          />
+                          <input
+                            type="password"
+                            value={resetNewPass}
+                            onChange={(e) => setResetNewPass(e.target.value)}
+                            placeholder="Crie sua nova senha"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/45 outline-none focus:border-brand"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleConfirmResetPassword}
+                        disabled={forgotLoading}
+                        className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors shadow-lg"
+                      >
+                        <span>{forgotLoading ? "Salvando nova senha..." : "Redefinir senha"}</span>
+                        <ArrowRight size={15} strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotStep("none");
+                          setError("");
+                          setInfoNotice("");
+                        }}
+                        className="w-full text-center text-xs text-white/70 hover:text-white cursor-pointer"
+                      >
+                        Voltar para o login
+                      </button>
+                    </div>
+                  )}
                 </form>
 
                 <div className="pt-2.5 border-t border-white/10 text-center">

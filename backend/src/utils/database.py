@@ -3305,6 +3305,77 @@ class Database:
             conn.commit()
         return True
 
+    def _ensure_password_reset_table(self, conn) -> None:
+        self._run_query(
+            conn,
+            """
+            CREATE TABLE IF NOT EXISTS password_reset_codes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                email TEXT NOT NULL,
+                code_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+        )
+
+    def create_password_reset_code(
+        self, user_id: int, email: str, code_hash: str, ttl_minutes: int = 15
+    ) -> bool:
+        now = datetime.now()
+        exp = now + timedelta(minutes=max(5, int(ttl_minutes or 15)))
+        clean_email = (email or "").strip().lower()
+        with self._get_connection() as conn:
+            self._ensure_password_reset_table(conn)
+            # Invalida códigos anteriores não usados do mesmo usuário
+            self._run_query(
+                conn,
+                "UPDATE password_reset_codes SET used = 1 WHERE user_id = ? AND used = 0",
+                (user_id,),
+            )
+            self._run_query(
+                conn,
+                """
+                INSERT INTO password_reset_codes (user_id, email, code_hash, expires_at, used, created_at)
+                VALUES (?, ?, ?, ?, 0, ?)
+                """,
+                (user_id, clean_email, code_hash, exp.isoformat(), now.isoformat()),
+            )
+            conn.commit()
+        return True
+
+    def verify_and_consume_password_reset_code(self, email: str, code_hash: str) -> Optional[int]:
+        clean_email = (email or "").strip().lower()
+        now_iso = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            self._ensure_password_reset_table(conn)
+            cur = self._run_query(
+                conn,
+                """
+                SELECT id, user_id, expires_at
+                FROM password_reset_codes
+                WHERE email = ? AND code_hash = ? AND used = 0
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (clean_email, code_hash),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            tok_id = row[0]
+            uid = int(row[1])
+            exp_at = str(row[2] or "")
+            if exp_at and exp_at < now_iso:
+                self._run_query(conn, "UPDATE password_reset_codes SET used = 1 WHERE id = ?", (tok_id,))
+                conn.commit()
+                return None
+            self._run_query(conn, "UPDATE password_reset_codes SET used = 1 WHERE id = ?", (tok_id,))
+            conn.commit()
+            return uid
+
     def get_admin_overview(self) -> dict:
         stats_sql = """
             SELECT
