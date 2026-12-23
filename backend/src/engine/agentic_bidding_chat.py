@@ -472,6 +472,7 @@ async def stream_agentic_bidding_chat(
                 user_id=user_id,
                 db=db,
                 enrich_fn=enrich_search_items_with_triage,
+                mode=mode,
             ):
                 yield ev
             return
@@ -646,10 +647,18 @@ async def stream_agentic_bidding_chat(
         yield {"type": "search_result", "search_result": sr_out, "filters_applied": sr_out.get("filters"), "page": 1}
 
         receipt_lines = []
-        for src_name, info in receipt.items():
-            cnt = info.get("found", 0) if isinstance(info, dict) else 0
-            st = info.get("status", "ok") if isinstance(info, dict) else "ok"
-            receipt_lines.append(f"• **{src_name}:** {cnt} encontrada(s) ({st})")
+        if isinstance(receipt, dict):
+            for src_name, info in receipt.items():
+                cnt = info.get("found", 0) if isinstance(info, dict) else 0
+                st = info.get("status", "ok") if isinstance(info, dict) else "ok"
+                receipt_lines.append(f"• **{src_name}:** {cnt} encontrada(s) ({st})")
+        elif isinstance(receipt, list):
+            for info in receipt:
+                if isinstance(info, dict):
+                    src_name = info.get("source") or "Portal"
+                    cnt = info.get("found", 0)
+                    st = info.get("status", "ok")
+                    receipt_lines.append(f"• **{src_name}:** {cnt} encontrada(s) ({st})")
         receipt_md = "\n".join(receipt_lines) if receipt_lines else "• Varredura concluída nas fontes oficiais."
 
         reply = (

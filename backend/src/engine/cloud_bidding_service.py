@@ -419,6 +419,7 @@ async def _semantic_filter_candidates(
     search_term: str,
     candidates: List[Dict[str, Any]],
     max_check: int = 12,
+    related_terms: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Gatekeeper semântico rápido via DeepSeek: descarta falsos positivos fora do nicho buscado
@@ -437,10 +438,16 @@ async def _semantic_filter_candidates(
         f'- id="{c.get("pncp_id")}" | objeto="{(c.get("objeto") or "")[:320]}"'
         for c in subset
     ]
+    rel_clean = [str(r).strip() for r in (related_terms or []) if str(r).strip()]
+    niche_desc = (
+        f"'{search_term}' (ou termos correlatos aceitos: {', '.join(rel_clean)})"
+        if rel_clean
+        else f"'{search_term}'"
+    )
     prompt = (
-        f"Você é um auditor rigoroso de aderência de licitações ao nicho '{search_term}'.\n"
+        f"Você é um auditor rigoroso de aderência de licitações ao nicho {niche_desc}.\n"
         "Analise a lista abaixo e mantenha APENAS as licitações cujo objeto seja realmente compatível "
-        f"com prestação de serviços/fornecimento do nicho '{search_term}'.\n"
+        f"com prestação de serviços/fornecimento do nicho {niche_desc}.\n"
         "DESCARTE falsos positivos óbvios de outras áreas (ex.: ao buscar 'marketing digital', descarte "
         "locação de tendas/banheiros químicos/gradil para eventos, telefonia VoIP/PABX/call center, "
         "certificado digital, veículos ou obras).\n\n"
@@ -1004,19 +1011,23 @@ async def search_pncp_cloud(
                 x for x in normalized_raw
                 if _receipt_bucket(x) not in ("Querido Diário", "DOU · Seção 3")
             ]
+            sem_kwargs: Dict[str, Any] = {"max_check": max(target_limit * 3, 12)}
+            if related_terms:
+                sem_kwargs["related_terms"] = related_terms
             filtered_others = await _semantic_filter_candidates(
-                client, search_term, other_items, max_check=max(target_limit * 3, 12)
+                client,
+                search_term,
+                other_items,
+                **sem_kwargs,
             )
             normalized_raw = filtered_others + diary_items
             if prefer_uf_clean and fallback_national:
                 preferred_count = sum(1 for x in normalized_raw[:target_limit] if x["pncp_id"] in pref_id_set)
                 fallback_count = max(0, min(len(normalized_raw), target_limit) - preferred_count)
 
-        # Intercala resultados por portal (round-robin) para garantir que Compras.gov, PCP, DOU e Querido Diário
-        # não fiquem presos no final da fila atrás de dezenas de itens do PNCP.
-        if normalized_raw:
+        def _round_robin_by_portal(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             buckets_rr: Dict[str, List[Dict[str, Any]]] = {}
-            for x in normalized_raw:
+            for x in rows:
                 bname = str(x.get("source_portal") or "PNCP Oficial")
                 buckets_rr.setdefault(bname, []).append(x)
             interleaved: List[Dict[str, Any]] = []
@@ -1027,9 +1038,26 @@ async def search_pncp_cloud(
                         interleaved.append(blist.pop(0))
                     if not blist:
                         del buckets_rr[bname]
-            normalized_raw = interleaved
+            return interleaved
 
-        items_to_enrich = normalized_raw[:target_limit]
+        # Intercala resultados por portal (round-robin) preservando a prioridade de prefer_uf
+        if normalized_raw:
+            if prefer_uf_clean and fallback_national:
+                pref_rows = [x for x in normalized_raw if str(x.get("uf") or "").upper() == prefer_uf_clean]
+                other_rows = [x for x in normalized_raw if str(x.get("uf") or "").upper() != prefer_uf_clean]
+                normalized_raw = _round_robin_by_portal(pref_rows) + _round_robin_by_portal(other_rows)
+            else:
+                normalized_raw = _round_robin_by_portal(normalized_raw)
+
+        # Quando há filtro de faixa de valor (min_value/max_value), enriquece um pool maior antes de
+        # fatiar no target_limit, pois /api/search/ do PNCP frequentemente retorna valor_global=None.
+        has_value_filter = min_value is not None or max_value is not None
+        enrich_limit = (
+            min(len(normalized_raw), max(target_limit * 4, 24))
+            if has_value_filter
+            else target_limit
+        )
+        items_to_enrich = normalized_raw[:enrich_limit]
         attach_tasks = [
             fetch_pncp_attachments(client, it["cnpj"], it["ano"], it["seq"])
             for it in items_to_enrich
@@ -1122,8 +1150,8 @@ async def search_pncp_cloud(
             return {}
         try:
             ext = await asyncio.wait_for(
-                _extract_pdf_text_in_memory(url_pdf, max_pages=3, timeout=6.0),
-                timeout=7.5,
+                _extract_pdf_text_in_memory(url_pdf, max_pages=2, timeout=4.5),
+                timeout=5.5,
             )
             if ext.get("ok") and ext.get("full_text"):
                 return _extract_cover_price_and_date(ext["full_text"])
@@ -1204,15 +1232,20 @@ async def search_pncp_cloud(
 
     # Reaplica filtro de faixa de valor após enriquecimento (PNCP /api/search/ retorna valor_global=None)
     if min_value is not None or max_value is not None:
-        val_filtered: List[Dict[str, Any]] = []
+        known_in_range: List[Dict[str, Any]] = []
+        unknown_value: List[Dict[str, Any]] = []
         for r_it in results:
             ev = float(r_it.get("estimated_value") or 0.0)
             if min_value is not None and ev > 0 and ev < float(min_value):
                 continue
             if max_value is not None and ev > 0 and ev > float(max_value):
                 continue
-            val_filtered.append(r_it)
-        results = val_filtered
+            if ev > 0:
+                known_in_range.append(r_it)
+            else:
+                unknown_value.append(r_it)
+        # Prioriza itens com valor comprovadamente dentro da faixa; só completa com valor não informado se faltar
+        results = known_in_range + unknown_value
 
     # Passagem final de deduplicação após enriquecimento (org/CNPJ + cross-portal UF/cidade/objeto)
     deduped_results: List[Dict[str, Any]] = []
@@ -1266,20 +1299,27 @@ async def search_pncp_cloud(
                 seen_cross_fp[cfp] = match_idx
     results = deduped_results
 
-    # Ordenação pela data da sessão mais próxima (disputas mais urgentes primeiro; sem data ao final)
+    # Ordenação pela data da sessão mais próxima (preservando prefer_uf primeiro quando ativo)
     def _session_sort_key(item: Dict[str, Any]) -> tuple:
+        uf_rank = 0
+        if prefer_uf_clean and fallback_national:
+            uf_rank = 0 if str(item.get("uf") or "").upper() == prefer_uf_clean else 1
         raw = str(item.get("session_date") or "")
         m_br = re.search(r"(\d{2})/(\d{2})/(\d{4})(?:\D+(\d{2}):(\d{2}))?", raw)
         if m_br:
             d, mo, y = m_br.group(1), m_br.group(2), m_br.group(3)
             hh, mm = m_br.group(4) or "00", m_br.group(5) or "00"
-            return (0, f"{y}{mo}{d}{hh}{mm}")
+            return (uf_rank, 0, f"{y}{mo}{d}{hh}{mm}")
         m_iso = re.search(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?", raw)
         if m_iso:
-            return (0, f"{m_iso.group(1)}{m_iso.group(2)}{m_iso.group(3)}{m_iso.group(4) or '00'}{m_iso.group(5) or '00'}")
-        return (1, "99999999")
+            return (uf_rank, 0, f"{m_iso.group(1)}{m_iso.group(2)}{m_iso.group(3)}{m_iso.group(4) or '00'}{m_iso.group(5) or '00'}")
+        return (uf_rank, 1, "99999999")
 
     results.sort(key=_session_sort_key)
+    results = results[:target_limit]
+    if prefer_uf_clean and fallback_national:
+        preferred_count = sum(1 for x in results if str(x.get("uf") or "").upper() == prefer_uf_clean)
+        fallback_count = len(results) - preferred_count
 
     # Itens efetivamente retornados por fonte (após filtros de relevância)
     returned_by_source: Dict[str, int] = {k: 0 for k in sources_receipt}

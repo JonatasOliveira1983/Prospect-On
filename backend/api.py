@@ -3172,50 +3172,85 @@ async def cloud_bidding_chat_stream(data: BiddingChatSchema, x_user_id: str = He
         db.save_bidding_chat_message(uid, "user", data.message.strip(), meta={"mode": data.mode or "auto", "session_id": sid})
 
     async def _event_gen():
-        async for evt in stream_agentic_bidding_chat(
-            message=data.message,
-            history=data.history or [],
-            pending_filters=data.pending_filters,
-            confirmed=bool(data.confirmed),
-            user_profile=profile,
-            user_documents=user_docs,
-            mode=data.mode or "auto",
-            page=data.page or 1,
-            user_id=uid,
-            db=db,
-            companies=companies,
-            active_results=data.active_results or [],
-            saved_opportunities=saved_opps,
-        ):
-            if evt.get("type") == "done":
-                res = evt.get("payload") or {}
-                db.save_bidding_chat_message(
-                    uid,
-                    "assistant",
-                    res.get("reply") or "",
-                    meta={
-                        "tool_calls": res.get("tool_calls") or [],
-                        "proposed_filters": res.get("proposed_filters"),
-                        "motor": res.get("motor") or "Oráculo Nacional",
-                        "session_id": sid,
+        queue: asyncio.Queue = asyncio.Queue()
+        _DONE_SENTINEL = object()
+
+        async def _producer():
+            try:
+                async for evt in stream_agentic_bidding_chat(
+                    message=data.message,
+                    history=data.history or [],
+                    pending_filters=data.pending_filters,
+                    confirmed=bool(data.confirmed),
+                    user_profile=profile,
+                    user_documents=user_docs,
+                    mode=data.mode or "auto",
+                    page=data.page or 1,
+                    user_id=uid,
+                    db=db,
+                    companies=companies,
+                    active_results=data.active_results or [],
+                    saved_opportunities=saved_opps,
+                ):
+                    await queue.put(evt)
+            except Exception as exc:
+                logger.error(f"Erro no stream SSE do Oráculo: {exc}")
+                await queue.put({
+                    "type": "done",
+                    "payload": {
+                        "status": "error",
+                        "intent": "error",
+                        "reply": "Ocorreu uma instabilidade momentânea ao consultar os portais. Tente enviar novamente.",
+                        "tool_calls": [],
+                        "motor": "Oráculo Nacional",
                     },
-                )
-                if res.get("status") == "executed":
-                    sr = res.get("search_result") or {}
-                    f = res.get("filters_applied") or {}
-                    db.save_bidding_search(
-                        user_id=uid,
-                        query=f.get("keyword") or "",
-                        niche=profile.get("niche") or f.get("keyword") or "",
-                        uf=f.get("uf") or "BRASIL",
-                        city=f.get("city") or "",
-                        date_from=f.get("date_from") or "",
-                        date_to=f.get("date_to") or "",
-                        modality=f.get("modality") or "TODAS",
-                        total_found=sr.get("returned", 0),
-                        results=sr.get("items", []),
+                })
+            finally:
+                await queue.put(_DONE_SENTINEL)
+
+        prod_task = asyncio.create_task(_producer())
+        try:
+            while True:
+                try:
+                    evt = await asyncio.wait_for(queue.get(), timeout=8.0)
+                except asyncio.TimeoutError:
+                    # Heartbeat SSE para impedir queda de conexão em proxies (Cloudflare/Render/Mobile)
+                    yield ": keep-alive\n\n"
+                    continue
+                if evt is _DONE_SENTINEL:
+                    break
+                if evt.get("type") == "done":
+                    res = evt.get("payload") or {}
+                    db.save_bidding_chat_message(
+                        uid,
+                        "assistant",
+                        res.get("reply") or "",
+                        meta={
+                            "tool_calls": res.get("tool_calls") or [],
+                            "proposed_filters": res.get("proposed_filters"),
+                            "motor": res.get("motor") or "Oráculo Nacional",
+                            "session_id": sid,
+                        },
                     )
-            yield f"data: {json.dumps(evt, ensure_ascii=False)}\n\n"
+                    if res.get("status") == "executed":
+                        sr = res.get("search_result") or {}
+                        f = res.get("filters_applied") or {}
+                        db.save_bidding_search(
+                            user_id=uid,
+                            query=f.get("keyword") or "",
+                            niche=profile.get("niche") or f.get("keyword") or "",
+                            uf=f.get("uf") or "BRASIL",
+                            city=f.get("city") or "",
+                            date_from=f.get("date_from") or "",
+                            date_to=f.get("date_to") or "",
+                            modality=f.get("modality") or "TODAS",
+                            total_found=sr.get("returned", 0),
+                            results=sr.get("items", []),
+                        )
+                yield f"data: {json.dumps(evt, ensure_ascii=False)}\n\n"
+        finally:
+            if not prod_task.done():
+                prod_task.cancel()
 
     return StreamingResponse(
         _event_gen(),

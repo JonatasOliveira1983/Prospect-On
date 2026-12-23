@@ -104,7 +104,7 @@ ORACLE_TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     },
                     "por_portal": {
                         "type": "integer",
-                        "description": "Se > 0 (ex: 2), seleciona até N oportunidades distintas de CADA portal que retornar resultados (ideal para testes multi-portal).",
+                        "description": "SOMENTE preencha se o usuário pedir EXPLICITAMENTE 'N de cada portal' ou 'amostra por portal' (ex: 2). Em buscas normais, OMITA ou deixe 0 para não truncar os resultados.",
                     },
                     "open_only": {
                         "type": "boolean",
@@ -420,6 +420,7 @@ async def run_oracle_brain_stream(
     user_id: Optional[int],
     db: Any,
     enrich_fn: Any,
+    mode: str = "auto",
 ) -> AsyncGenerator[Dict[str, Any], None]:
     """
     Executa o loop agêntico estilo Hermes (DeepSeek Native Tool Calling) transmitindo eventos SSE reais.
@@ -448,13 +449,32 @@ async def run_oracle_brain_stream(
     today_str = datetime.now().strftime("%d/%m/%Y")
     memory_block = _build_persistent_memory_block(db, user_id, active_comp, saved_pool, results_pool)
 
+    mode_clean = (mode or "auto").strip().lower()
+    mode_guidance = ""
+    if mode_clean == "search":
+        mode_guidance = (
+            "\nMODO ATIVO SELECIONADO PELO USUÁRIO: Argos · Busca. "
+            "Priorize executar `buscar_oportunidades_multi_portal` imediatamente para trazer oportunidades reais.\n"
+        )
+    elif mode_clean == "vault":
+        mode_guidance = (
+            "\nMODO ATIVO SELECIONADO PELO USUÁRIO: Laura · Cofre. "
+            "Priorize consultar o Cofre de Certidões (`consultar_raio_x_empresa` ou `consultar_sicaf_empresa`).\n"
+        )
+    elif mode_clean == "legal":
+        mode_guidance = (
+            "\nMODO ATIVO SELECIONADO PELO USUÁRIO: Dr. Li · Normas. "
+            "Priorize consultar o Código Licitatório (`consultar_codigo_licitatorio`) ou Calculadora 2027 (`simular_calculadora_2027`).\n"
+        )
+
     system_prompt = (
         "Você é o Oráculo Nacional do Prospect-On — cérebro agêntico unificado do Ciclo 360º que orquestra "
         "Argos (Radar Multi-Portal e Boletim Diário), Laura (Cofre de Certidões & Raio-X da Empresa), "
         "Mercado Atlas (Benchmark PNCP, Concorrentes e CATMAT/CATSER), Sala Sentinela (Stop-Loss e Art. 59 § 4º), "
         "Planilha/Kanban e Dr. Li (Calculadora 2027 LC 214/2025, Código Licitatório com 944 artigos do Planalto e Dossiês A4).\n\n"
         "Quando o usuário pedir uma 'análise completa', 'ciclo 360', 'relatório completo' ou 'fechar análise do edital com a empresa', "
-        "acione diretamente a ferramenta gerar_analise_completa_360.\n\n"
+        "acione diretamente a ferramenta gerar_analise_completa_360.\n"
+        f"{mode_guidance}\n"
         f"Data de hoje: {today_str}.\n\n"
         f"{ORACLE_CONVERSATION_SKILL_RULES}\n\n"
         "MEMÓRIA PERSISTENTE E CONTEXTO ATUAL DO USUÁRIO:\n"
@@ -633,6 +653,34 @@ async def run_oracle_brain_stream(
                             sr_out["items"] = enriched
                             sr_out["returned"] = len(enriched)
                             sr_out["total_found"] = len(enriched)
+                            # Sincroniza o recibo de varredura com os itens efetivamente exibidos (evita divergência quando por_portal fatia a lista)
+                            raw_receipt = sr.get("sources_receipt") or []
+                            if por_portal > 0 and isinstance(raw_receipt, list):
+                                def _bucket_for_item(it_row: Dict[str, Any]) -> str:
+                                    pid = str(it_row.get("pncp_id") or "")
+                                    if pid.startswith("PCP-"):
+                                        return "Portal de Compras Públicas"
+                                    if pid.startswith("QD-"):
+                                        return "Querido Diário"
+                                    if pid.startswith("DOU3-"):
+                                        return "DOU · Seção 3"
+                                    if pid.startswith("CGOV-"):
+                                        return "Compras.gov.br"
+                                    sp_lbl = str(it_row.get("source_portal") or "")
+                                    if "Querido" in sp_lbl or "Diário Oficial (" in sp_lbl:
+                                        return "Querido Diário"
+                                    if "DOU" in sp_lbl or "Sistema S" in sp_lbl:
+                                        return "DOU · Seção 3"
+                                    return "PNCP"
+                                counts_now: Dict[str, int] = {}
+                                for it_row in enriched:
+                                    bk = _bucket_for_item(it_row)
+                                    counts_now[bk] = counts_now.get(bk, 0) + 1
+                                sr_out["sources_receipt"] = [
+                                    {**entry, "returned": counts_now.get(entry.get("source", ""), 0)}
+                                    if isinstance(entry, dict) else entry
+                                    for entry in raw_receipt
+                                ]
                             emitted_search_result = sr_out
 
                             yield {
@@ -642,7 +690,7 @@ async def run_oracle_brain_stream(
                                 "page": 1,
                             }
 
-                            receipt = sr.get("sources_receipt") or {}
+                            receipt = sr_out.get("sources_receipt") or []
                             summary_str = f"{len(enriched)} oportunidade(s) reais retornadas"
                             tool_output = {
                                 "total_returned": len(enriched),
@@ -748,10 +796,20 @@ async def run_oracle_brain_stream(
                         acao = str(args.get("acao") or "")
                         destino = str(args.get("destino") or "")
                         if acao == "navegar" and destino:
-                            emitted_nav_tab = destino
-                            yield {"type": "navigate", "tab": destino}
-                            summary_str = f"Abrindo {destino}"
-                            tool_output = {"ok": True, "navigated_to": destino}
+                            tab_aliases = {
+                                "boletins": "digest",
+                                "boletim": "digest",
+                                "mercado": "market",
+                                "cofre": "vault",
+                                "planilha": "saved",
+                                "kanban": "saved",
+                                "disputa": "dispute",
+                            }
+                            norm_dest = tab_aliases.get(destino.strip().lower(), destino.strip().lower())
+                            emitted_nav_tab = norm_dest
+                            yield {"type": "navigate", "tab": norm_dest}
+                            summary_str = f"Abrindo {norm_dest}"
+                            tool_output = {"ok": True, "navigated_to": norm_dest}
                         elif acao == "salvar_planilha":
                             if db is not None and user_id is not None and results_pool:
                                 for opp in results_pool:

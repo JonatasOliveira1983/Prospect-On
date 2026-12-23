@@ -543,8 +543,19 @@ def test_search_deduplicates_duplicate_pncp_publications(monkeypatch):
     async def _empty_att(*args, **kwargs):
         return []
 
+    async def _empty_multi(*args, **kwargs):
+        return []
+
+    import httpx
+    from src.services import multi_portal_radar as mpr
+
+    async def _empty_get(self, url, *args, **kwargs):
+        return httpx.Response(200, json={"result": []})
+
     monkeypatch.setattr(cbs, "_query_pncp_search_portal", _mock_portal)
     monkeypatch.setattr(cbs, "fetch_pncp_attachments", _empty_att)
+    monkeypatch.setattr(mpr, "fetch_multi_portal_opportunities", _empty_multi)
+    monkeypatch.setattr(httpx.AsyncClient, "get", _empty_get)
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
     res = asyncio.run(
@@ -740,7 +751,7 @@ def test_open_only_without_date_to_keeps_future_closing_bids(monkeypatch):
 
     monkeypatch.setattr(cbs, "_query_pncp_search_portal", _mock_portal)
     monkeypatch.setattr(cbs, "fetch_pncp_attachments", _empty_att)
-    monkeypatch.setattr(cbs, "_semantic_filter_candidates", lambda c, s, items, max_check=12: asyncio.sleep(0, result=items))
+    monkeypatch.setattr(cbs, "_semantic_filter_candidates", lambda c, s, items, max_check=12, **kw: asyncio.sleep(0, result=items))
     import src.services.multi_portal_radar as mpr
     monkeypatch.setattr(mpr, "fetch_multi_portal_opportunities", _empty_multi)
 

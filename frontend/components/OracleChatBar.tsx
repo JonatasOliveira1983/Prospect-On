@@ -186,6 +186,9 @@ export default function OracleChatBar({
       if (SR) setVoiceSupported(true);
     }
 
+    // Pré-aquece o backend (Render Free) assim que o chat abre para evitar cold start na primeira busca
+    api.ping().catch(() => {});
+
     api
       .biddingChatSessions()
       .then((r) => (r.ok ? r.json() : null))
@@ -326,8 +329,71 @@ export default function OracleChatBar({
       session_id: sessionId,
     };
 
+    const applyFallbackData = (data: any) => {
+      if (data.status === "awaiting_confirmation" && data.proposed_filters) {
+        setPendingFilters(data.proposed_filters);
+      } else if (data.status === "executed") {
+        setPendingFilters(null);
+        setLastExecutedFilters(data.filters_applied || null);
+        if (data.search_result) {
+          onSearchExecuted(data.search_result, data.filters_applied);
+        }
+      } else if (data.status === "cancelled") {
+        setPendingFilters(null);
+      }
+      if (data.kanban_updated && onKanbanUpdated) {
+        onKanbanUpdated();
+      }
+      if (data.dispute_prepared && onDisputePrepared) {
+        onDisputePrepared(data.dispute_prepared);
+      }
+      if (data.navigate_tab && onNavigateTab) {
+        onNavigateTab(data.navigate_tab);
+      }
+      updateAssistant((m) => ({
+        ...m,
+        thinking: "",
+        text: data.reply || "Certo. Como posso ajudar?",
+        toolCalls: data.tool_calls || [],
+        motor: data.motor || "Oráculo",
+      }));
+    };
+
+    const isTransientStatus = (status: number) =>
+      status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 524);
+
+    const openStreamWithRetry = async (): Promise<Response> => {
+      let lastErr: any = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (userAbortedRef.current) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        try {
+          if (attempt > 0) {
+            updateAssistant((m) => ({
+              ...m,
+              thinking: "Acordando servidor na nuvem e reconectando ao Oráculo...",
+            }));
+            await api.ping().catch(() => {});
+            await new Promise((r) => setTimeout(r, 2000 * attempt));
+          }
+          const r = await api.biddingChatStream(payload, controller.signal);
+          if (isTransientStatus(r.status) && attempt < 2) {
+            lastErr = new Error(`Servidor acordando (HTTP ${r.status})`);
+            continue;
+          }
+          return r;
+        } catch (e: any) {
+          if (e?.name === "AbortError") throw e;
+          lastErr = e;
+          if (attempt === 2) throw e;
+        }
+      }
+      throw lastErr || new Error("Não foi possível comunicar com o Oráculo");
+    };
+
     try {
-      const res = await api.biddingChatStream(payload, controller.signal);
+      const res = await openStreamWithRetry();
 
       // Fallback automático para /api/bidding/chat caso /chat/stream não exista (404)
       if (res.status === 404 || !res.body) {
@@ -338,34 +404,7 @@ export default function OracleChatBar({
             err.detail || "Não foi possível comunicar com o Oráculo"
           );
         }
-        const data = await fb.json();
-        if (data.status === "awaiting_confirmation" && data.proposed_filters) {
-          setPendingFilters(data.proposed_filters);
-        } else if (data.status === "executed") {
-          setPendingFilters(null);
-          setLastExecutedFilters(data.filters_applied || null);
-          if (data.search_result) {
-            onSearchExecuted(data.search_result, data.filters_applied);
-          }
-        } else if (data.status === "cancelled") {
-          setPendingFilters(null);
-        }
-        if (data.kanban_updated && onKanbanUpdated) {
-          onKanbanUpdated();
-        }
-        if (data.dispute_prepared && onDisputePrepared) {
-          onDisputePrepared(data.dispute_prepared);
-        }
-        if (data.navigate_tab && onNavigateTab) {
-          onNavigateTab(data.navigate_tab);
-        }
-        updateAssistant((m) => ({
-          ...m,
-          thinking: "",
-          text: data.reply || "Certo. Como posso ajudar?",
-          toolCalls: data.tool_calls || [],
-          motor: data.motor || "Oráculo",
-        }));
+        applyFallbackData(await fb.json());
         return;
       }
 
@@ -379,6 +418,9 @@ export default function OracleChatBar({
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let buffer = "";
+      let receivedDone = false;
+      let receivedSearchEvent = false;
+      let receivedAnyContent = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -418,18 +460,22 @@ export default function OracleChatBar({
               return { ...m, toolCalls: next };
             });
           } else if (evt.type === "question" && evt.proposed_filters) {
+            receivedAnyContent = true;
             setPendingFilters(evt.proposed_filters);
             updateAssistant((m) => ({
               ...m,
               proposedFilters: evt.proposed_filters,
             }));
           } else if (evt.type === "text_delta" && evt.delta) {
+            receivedAnyContent = true;
             updateAssistant((m) => ({
               ...m,
               thinking: "",
               text: (m.text || "") + evt.delta,
             }));
           } else if (evt.type === "search_result" && evt.search_result) {
+            receivedSearchEvent = true;
+            receivedAnyContent = true;
             if (evt.page) setCurrentPage(evt.page);
             onSearchExecuted(evt.search_result, evt.filters_applied);
           } else if (evt.type === "kanban_updated") {
@@ -439,12 +485,17 @@ export default function OracleChatBar({
           } else if (evt.type === "navigate" && evt.tab && onNavigateTab) {
             onNavigateTab(evt.tab);
           } else if (evt.type === "done" && evt.payload) {
+            receivedDone = true;
+            receivedAnyContent = true;
             const p = evt.payload;
             if (p.status === "awaiting_confirmation" && p.proposed_filters) {
               setPendingFilters(p.proposed_filters);
             } else if (p.status === "executed") {
               setPendingFilters(null);
               setLastExecutedFilters(p.filters_applied || null);
+              if (p.search_result && !receivedSearchEvent) {
+                onSearchExecuted(p.search_result, p.filters_applied);
+              }
             } else if (p.status === "cancelled") {
               setPendingFilters(null);
             }
@@ -457,6 +508,20 @@ export default function OracleChatBar({
           }
         }
       }
+
+      // Se o stream SSE encerrou sem evento 'done' nem conteúdo (queda silenciosa de proxy), aciona fallback REST
+      if (!receivedDone && !receivedAnyContent && !userAbortedRef.current) {
+        updateAssistant((m) => ({
+          ...m,
+          thinking: "Reconectando para concluir sua pesquisa...",
+        }));
+        const fb = await api.biddingChat(payload);
+        if (fb.ok) {
+          applyFallbackData(await fb.json());
+        } else {
+          throw new Error("A conexão com o Oráculo foi interrompida antes da resposta.");
+        }
+      }
     } catch (err: any) {
       if (err?.name === "AbortError" && userAbortedRef.current) {
         updateAssistant((m) => ({
@@ -464,28 +529,12 @@ export default function OracleChatBar({
           thinking: "",
           text: m.text || "Execução interrompida pelo usuário.",
         }));
-      } else if (err?.name === "AbortError") {
-        // Fallback automático caso o stream SSE seja interrompido pela rede/mobile sem ação do usuário
+      } else {
+        // Fallback automático caso o stream SSE falhe por rede/cold start sem ação do usuário
         try {
           const fb = await api.biddingChat(payload);
           if (fb.ok) {
-            const data = await fb.json();
-            if (data.status === "awaiting_confirmation" && data.proposed_filters) {
-              setPendingFilters(data.proposed_filters);
-            } else if (data.status === "executed") {
-              setPendingFilters(null);
-              setLastExecutedFilters(data.filters_applied || null);
-              if (data.search_result) {
-                onSearchExecuted(data.search_result, data.filters_applied);
-              }
-            }
-            updateAssistant((m) => ({
-              ...m,
-              thinking: "",
-              text: data.reply || "Certo. Como posso ajudar?",
-              toolCalls: data.tool_calls || [],
-              motor: data.motor || "Oráculo",
-            }));
+            applyFallbackData(await fb.json());
             return;
           }
         } catch {}
@@ -494,15 +543,8 @@ export default function OracleChatBar({
           thinking: "",
           text:
             m.text ||
-            "Conexão oscilou durante a resposta. Tente enviar novamente.",
-        }));
-      } else {
-        updateAssistant((m) => ({
-          ...m,
-          thinking: "",
-          text:
             err?.message ||
-            "Erro de comunicação com o Oráculo. Verifique se o backend está ativo.",
+            "Conexão oscilou durante a resposta. Tente enviar novamente.",
         }));
       }
     } finally {

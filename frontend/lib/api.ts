@@ -62,6 +62,7 @@ export const api = {
   leadsClear:   () => fetch(`${BACKEND}/api/leads/clear`, { method: 'POST' }),
   usage:        () => fetch(`${BACKEND}/api/usage`, { cache: 'no-store' }),
   health:       () => fetch(`${BACKEND}/api/system/health`, { cache: 'no-store' }),
+  ping:         () => fetch(`${BACKEND}/api/health`, { cache: 'no-store' }),
   analyzeLead:  (body: unknown) =>
     fetch(`${BACKEND}/api/analyze-lead`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   favorite:     (id: string, is_favorite: boolean) =>

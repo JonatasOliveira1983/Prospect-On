@@ -25,7 +25,7 @@ def _isolate_network(monkeypatch, portal_fn):
     async def _empty_multi(*args, **kwargs):
         return []
 
-    async def _noop_sem(client, search_term, candidates, max_check=12):
+    async def _noop_sem(client, search_term, candidates, max_check=12, **kwargs):
         return candidates
 
     async def _empty_items_val(*args, **kwargs):
@@ -334,5 +334,52 @@ def test_ci_post_enrichment_min_value_and_cross_portal_dedup(monkeypatch):
     ids = [it["pncp_id"] for it in res["items"]]
     assert ids == ["MT-PUB-PNCP"]
     assert res["items"][0]["estimated_value"] == 1500000.0
+
+
+def test_ci_min_value_enriches_larger_pool_before_slicing_limit(monkeypatch):
+    """Quando o usuário pede limit=2 acima de 1M, deve enriquecer pool maior antes de fatiar."""
+    async def _mock_portal(client, keyword, uf, modality, page, page_size, open_only=False):
+        return {
+            "total": 5,
+            "items": [
+                {
+                    "numero_controle_pncp": f"SP-TEL-{i}",
+                    "orgao_cnpj": f"1000000000010{i}",
+                    "ano": 2026,
+                    "numero_sequencial": i,
+                    "orgao_nome": f"Prefeitura SP {i}",
+                    "uf": "SP",
+                    "municipio_nome": "São Paulo",
+                    "description": f"Serviços de telecomunicações e infraestrutura lote {i}",
+                    "valor_global": None,
+                    "data_publicacao_pncp": _past_iso(1),
+                    "data_fim_vigencia": _future_iso(10 + i),
+                }
+                for i in range(1, 6)
+            ],
+        }
+
+    _isolate_network(monkeypatch, _mock_portal)
+
+    async def _mock_items_val(client, cnpj, ano, seq):
+        # Primeiros 3 itens abaixo de 1M; itens 4 e 5 acima de 1M
+        val = 250_000.0 if int(seq) <= 3 else 1_800_000.0 + int(seq) * 100_000.0
+        return {"estimated_value": val, "orcamento_sigiloso": False, "items_count": 1}
+
+    monkeypatch.setattr(cbs, "_fetch_pncp_items_value", _mock_items_val)
+
+    res = asyncio.run(
+        cbs.search_pncp_cloud(
+            keyword="telecomunicações",
+            uf="SP",
+            open_only=True,
+            min_value=1_000_000.0,
+            limit=2,
+        )
+    )
+    ids = [it["pncp_id"] for it in res["items"]]
+    assert ids == ["SP-TEL-4", "SP-TEL-5"]
+    assert all(it["estimated_value"] >= 1_000_000.0 for it in res["items"])
+
 
 

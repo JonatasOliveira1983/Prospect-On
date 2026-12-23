@@ -323,7 +323,7 @@ async def _fetch_dou_sistema_s_estatais(
             obscura = ObscuraClient()
             if obscura.is_available():
                 full_dou_url = f"{url}?{urlencode(params)}"
-                rendered = await obscura.fetch_async(full_dou_url, dump_type="html", timeout=10, wait=2)
+                rendered = await obscura.fetch_async(full_dou_url, dump_type="html", timeout=5, wait=1)
                 if rendered:
                     raw_html = rendered
                     m = re.search(r'"jsonArray"\s*:\s*(\[\s*\{.*?\}\s*\])', raw_html, flags=re.DOTALL)
